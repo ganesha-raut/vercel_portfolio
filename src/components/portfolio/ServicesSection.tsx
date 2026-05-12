@@ -1,0 +1,194 @@
+'use client';
+
+import { motion } from 'framer-motion';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { services } from '@/lib/portfolio-data';
+import {
+  CheckCircle,
+  Sparkles,
+  ArrowRight,
+  MessageSquare,
+} from 'lucide-react';
+
+// ─── Types ───────────────────────────────────────────────────────────────────
+
+interface Service {
+  id: string;
+  title: string;
+  description: string;
+  icon: string;
+  price: string;
+  features: string[];
+  popular: boolean;
+}
+
+// ─── ServiceCard ─────────────────────────────────────────────────────────────
+
+function ServiceCard({ service, index }: { service: Service; index: number }) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 40 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: '-50px' }}
+      transition={{ duration: 0.5, delay: index * 0.1 }}
+      className={`neon-border relative rounded-2xl overflow-hidden group ${
+        service.popular
+          ? 'md:scale-105 z-10 ring-2 ring-violet-500/40'
+          : ''
+      }`}
+    >
+      {/* Popular gradient border effect */}
+      {service.popular && (
+        <>
+          <div className="absolute inset-0 rounded-2xl bg-gradient-to-br from-violet-600/20 via-cyan-500/20 to-pink-500/20" />
+          <div className="absolute inset-[1px] rounded-2xl bg-background" />
+        </>
+      )}
+
+      <div
+        className={`relative glass-card rounded-2xl p-6 h-full flex flex-col transition-all duration-300 ${
+          service.popular ? 'border-violet-500/30' : ''
+        }`}
+      >
+        {/* Popular badge */}
+        {service.popular && (
+          <div className="absolute -top-0 left-1/2 -translate-x-1/2">
+            <Badge className="bg-gradient-to-r from-violet-600 to-cyan-500 text-white border-0 px-4 py-1 rounded-b-lg rounded-t-none text-xs font-semibold shadow-lg shadow-violet-500/25">
+              <Sparkles className="size-3 mr-1" />
+              Most Popular
+            </Badge>
+          </div>
+        )}
+
+        {/* Icon */}
+        <div
+          className={`text-5xl mb-4 mt-${service.popular ? '4' : '0'} transition-transform duration-300 group-hover:scale-110`}
+        >
+          {service.icon}
+        </div>
+
+        {/* Title */}
+        <h3 className="text-xl font-bold text-foreground mb-2 group-hover:text-violet-400 transition-colors">
+          {service.title}
+        </h3>
+
+        {/* Description */}
+        <p className="text-sm text-muted-foreground mb-4 leading-relaxed">
+          {service.description}
+        </p>
+
+        {/* Price */}
+        <div className="mb-5">
+          <span className="text-2xl font-extrabold gradient-text">
+            {service.price}
+          </span>
+        </div>
+
+        {/* Features list */}
+        <ul className="space-y-2.5 mb-6 flex-1">
+          {service.features.map((feature) => (
+            <li key={feature} className="flex items-start gap-2.5 text-sm">
+              <CheckCircle className="size-4 text-emerald-400 mt-0.5 shrink-0" />
+              <span className="text-muted-foreground">{feature}</span>
+            </li>
+          ))}
+        </ul>
+
+        {/* CTA Button */}
+        <Button
+          className={`w-full rounded-xl transition-all duration-300 ${
+            service.popular
+              ? 'bg-gradient-to-r from-violet-600 to-cyan-500 text-white hover:shadow-lg hover:shadow-violet-500/25 hover:scale-[1.02] active:scale-[0.98]'
+              : 'bg-white/5 border border-border hover:bg-violet-500/10 hover:border-violet-500/30 hover:text-violet-300'
+          }`}
+        >
+          {service.popular ? (
+            <>
+              <Sparkles className="size-4" />
+              Get Started
+            </>
+          ) : (
+            <>
+              Learn More
+              <ArrowRight className="size-4" />
+            </>
+          )}
+        </Button>
+      </div>
+    </motion.div>
+  );
+}
+
+// ─── ServicesSection ─────────────────────────────────────────────────────────
+
+export default function ServicesSection() {
+  return (
+    <section id="services" className="section-padding relative">
+      <div className="container mx-auto max-w-7xl">
+        {/* Section heading */}
+        <motion.div
+          initial={{ opacity: 0, y: 30 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: '-100px' }}
+          transition={{ duration: 0.6 }}
+          className="text-center mb-12"
+        >
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-violet-500/10 border border-violet-500/20 text-violet-300 text-sm font-medium mb-4">
+            <Sparkles className="size-4" />
+            Services
+          </div>
+          <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold mb-4">
+            What I{' '}
+            <span className="gradient-text">Offer</span>
+          </h2>
+          <p className="text-muted-foreground max-w-2xl mx-auto text-base md:text-lg">
+            Professional development services tailored to your needs. From concept to deployment, I deliver high-quality solutions.
+          </p>
+        </motion.div>
+
+        {/* Services grid */}
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {services.map((service, idx) => (
+            <ServiceCard key={service.id} service={service} index={idx} />
+          ))}
+        </div>
+
+        {/* CTA Banner */}
+        <motion.div
+          initial={{ opacity: 0, y: 30 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: '-50px' }}
+          transition={{ duration: 0.6, delay: 0.3 }}
+          className="mt-16"
+        >
+          <div className="relative glass-card rounded-2xl p-8 md:p-12 text-center overflow-hidden">
+            {/* Background glow */}
+            <div className="absolute inset-0 bg-gradient-to-r from-violet-600/5 via-cyan-500/5 to-pink-500/5" />
+            <div className="absolute top-0 left-1/2 -translate-x-1/2 w-96 h-32 bg-violet-500/10 rounded-full blur-3xl" />
+
+            <div className="relative">
+              <h3 className="text-2xl md:text-3xl font-bold text-foreground mb-3">
+                Have a project in mind?
+              </h3>
+              <p className="text-muted-foreground max-w-lg mx-auto mb-6 text-base">
+                Let&apos;s discuss how I can help bring your ideas to life. I&apos;m always open to new challenges and collaborations.
+              </p>
+              <Button
+                size="lg"
+                className="bg-gradient-to-r from-violet-600 to-cyan-500 text-white hover:shadow-lg hover:shadow-violet-500/25 hover:scale-105 active:scale-95 transition-all duration-300 rounded-xl px-8"
+                onClick={() => {
+                  const el = document.getElementById('contact');
+                  if (el) el.scrollIntoView({ behavior: 'smooth' });
+                }}
+              >
+                <MessageSquare className="size-5 mr-2" />
+                Start a Conversation
+              </Button>
+            </div>
+          </div>
+        </motion.div>
+      </div>
+    </section>
+  );
+}

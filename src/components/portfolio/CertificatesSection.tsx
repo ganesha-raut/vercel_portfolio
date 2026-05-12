@@ -1,0 +1,149 @@
+'use client';
+
+import { useState } from 'react';
+import { certificates } from '@/lib/portfolio-data';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { ExternalLink, Calendar, Building2, Award } from 'lucide-react';
+
+interface CertificateCardProps {
+  certificate: typeof certificates[number];
+}
+
+function CertificateCard({ certificate }: CertificateCardProps) {
+  const [isFlipped, setIsFlipped] = useState(false);
+  const skills = certificate.skills.split(',').map(s => s.trim());
+
+  return (
+    <div
+      className="perspective-1000"
+      onMouseEnter={() => setIsFlipped(true)}
+      onMouseLeave={() => setIsFlipped(false)}
+    >
+      <div
+        className="relative preserve-3d transition-transform duration-700 ease-in-out h-72"
+        style={{ transform: isFlipped ? 'rotateY(180deg)' : 'rotateY(0)' }}
+      >
+        {/* Front Side */}
+        <div className="absolute inset-0 backface-hidden rounded-xl overflow-hidden">
+          <div className="relative w-full h-full group">
+            {/* Certificate Image */}
+            <img
+              src={certificate.image}
+              alt={certificate.title}
+              className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+              loading="lazy"
+            />
+            {/* Gradient Overlay */}
+            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
+            {/* Title Overlay at Bottom */}
+            <div className="absolute bottom-0 left-0 right-0 p-5">
+              <div className="flex items-center gap-2 mb-2">
+                <Award className="w-4 h-4 text-violet-400" />
+                <Badge variant="secondary" className="bg-violet-500/20 text-violet-300 border-violet-500/30 text-xs">
+                  Certificate
+                </Badge>
+              </div>
+              <h3 className="text-lg font-bold text-white mb-1 line-clamp-2">
+                {certificate.title}
+              </h3>
+              <p className="text-sm text-white/70">{certificate.organization}</p>
+            </div>
+            {/* Shimmer Effect */}
+            <div className="absolute inset-0 animate-shimmer opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+            {/* Hover hint */}
+            <div className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+              <div className="bg-black/50 backdrop-blur-sm rounded-full px-2 py-1 text-xs text-white/80">
+                Hover to flip
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Back Side */}
+        <div
+          className="absolute inset-0 backface-hidden rounded-xl glass-card p-6 flex flex-col justify-between"
+          style={{ transform: 'rotateY(180deg)' }}
+        >
+          <div>
+            {/* Title */}
+            <h3 className="text-lg font-bold text-white mb-3">
+              {certificate.title}
+            </h3>
+
+            {/* Organization */}
+            <div className="flex items-center gap-2 mb-2">
+              <Building2 className="w-4 h-4 text-cyan-400" />
+              <span className="text-sm text-white/80">{certificate.organization}</span>
+            </div>
+
+            {/* Issue Date */}
+            <div className="flex items-center gap-2 mb-4">
+              <Calendar className="w-4 h-4 text-emerald-400" />
+              <span className="text-sm text-white/80">Issued: {certificate.issueDate}</span>
+            </div>
+
+            {/* Skills Badges */}
+            <div className="mb-4">
+              <p className="text-xs text-white/50 uppercase tracking-wider mb-2">Skills Gained</p>
+              <div className="flex flex-wrap gap-1.5">
+                {skills.map((skill) => (
+                  <Badge
+                    key={skill}
+                    variant="outline"
+                    className="text-xs border-violet-500/30 bg-violet-500/10 text-violet-300 hover:bg-violet-500/20"
+                  >
+                    {skill}
+                  </Badge>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Verify Button */}
+          <a
+            href={certificate.verifyUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="block"
+          >
+            <Button
+              variant="outline"
+              size="sm"
+              className="w-full border-cyan-500/30 bg-cyan-500/10 text-cyan-300 hover:bg-cyan-500/20 hover:text-cyan-200"
+            >
+              <ExternalLink className="w-3.5 h-3.5 mr-1.5" />
+              Verify Certificate
+            </Button>
+          </a>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function CertificatesSection() {
+  return (
+    <section id="certificates" className="section-padding relative">
+      <div className="container mx-auto">
+        {/* Section Title */}
+        <div className="text-center mb-16">
+          <h2 className="text-3xl md:text-4xl font-bold mb-4">
+            <span className="gradient-text">Certificates & Credentials</span>
+          </h2>
+          <p className="text-white/60 max-w-2xl mx-auto">
+            Professional certifications that validate my expertise and commitment to continuous learning
+          </p>
+          <div className="w-20 h-1 bg-gradient-to-r from-violet-500 to-cyan-500 mx-auto mt-4 rounded-full" />
+        </div>
+
+        {/* Certificates Grid */}
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {certificates.map((cert) => (
+            <CertificateCard key={cert.id} certificate={cert} />
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
