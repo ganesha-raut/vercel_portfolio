@@ -19,6 +19,7 @@ interface Service {
   title: string;
   description: string;
   icon: string;
+  posterImage?: string;
   price: string;
   features: string[];
   popular: boolean;
@@ -52,6 +53,19 @@ function ServiceCard({ service, index }: { service: Service; index: number }) {
           service.popular ? 'border-violet-500/30' : ''
         }`}
       >
+        {/* Poster Image */}
+        {service.posterImage && (
+          <div className="relative -mx-6 -mt-6 mb-4 rounded-t-2xl overflow-hidden h-40">
+            <img
+              src={service.posterImage}
+              alt={service.title}
+              className="w-full h-full object-cover"
+              loading="lazy"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-background/80 to-transparent" />
+          </div>
+        )}
+
         {/* Popular badge */}
         {service.popular && (
           <div className="absolute -top-0 left-1/2 -translate-x-1/2">

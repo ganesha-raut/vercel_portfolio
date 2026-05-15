@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useSyncExternalStore } from 'react';
 import { motion, useMotionValue, useSpring, useInView } from 'framer-motion';
 import { ArrowDown, Mail, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -635,6 +635,55 @@ function AnimatedCounter({ value, suffix }: { value: number; suffix: string }) {
   );
 }
 
+// ─── Floating Tech Icons (client-only to avoid hydration mismatch) ──
+
+function FloatingTechIcons({ techStack }: { techStack: Array<{ name: string; icon: string }> }) {
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  );
+
+  if (!mounted) return null;
+
+  const positions = [
+    { left: '76%', top: '66%' },
+    { left: '30%', top: '78%' },
+    { left: '12%', top: '40%' },
+    { left: '43%', top: '9%' },
+    { left: '84%', top: '31%' },
+  ];
+
+  return (
+    <div className="absolute inset-0 pointer-events-none overflow-hidden">
+      {techStack.slice(0, 5).map((tech, i) => (
+        <motion.div
+          key={i}
+          className="absolute hidden lg:flex items-center justify-center w-10 h-10 rounded-xl glass-card text-lg"
+          style={{
+            left: positions[i]?.left,
+            top: positions[i]?.top,
+          }}
+          initial={{ opacity: 0, scale: 0 }}
+          animate={{
+            opacity: [0, 0.4, 0.4, 0],
+            scale: [0.5, 1, 1, 0.5],
+          }}
+          transition={{
+            duration: 10,
+            delay: 2 + i * 1.5,
+            repeat: Infinity,
+            repeatDelay: 5,
+            ease: 'easeInOut',
+          }}
+        >
+          <span title={tech.name}>{tech.icon}</span>
+        </motion.div>
+      ))}
+    </div>
+  );
+}
+
 // ─── Main Hero Section ─────────────────────────────────────────────
 
 interface HeroSectionProps {
@@ -814,38 +863,8 @@ export default function HeroSection({ onNavigate }: HeroSectionProps) {
         </div>
       </div>
 
-      {/* Floating Tech Icons - subtle, reduced */}
-      <div className="absolute inset-0 pointer-events-none overflow-hidden">
-        {techStack.slice(0, 5).map((tech, i) => {
-          const angle = (i / 5) * Math.PI * 2 + Math.PI / 4;
-          const radiusX = 38 + (i % 2) * 7;
-          const radiusY = 30 + (i % 2) * 7;
-          return (
-            <motion.div
-              key={i}
-              className="absolute hidden lg:flex items-center justify-center w-10 h-10 rounded-xl glass-card text-lg"
-              style={{
-                left: `${50 + Math.cos(angle) * radiusX}%`,
-                top: `${45 + Math.sin(angle) * radiusY}%`,
-              }}
-              initial={{ opacity: 0, scale: 0 }}
-              animate={{
-                opacity: [0, 0.4, 0.4, 0],
-                scale: [0.5, 1, 1, 0.5],
-              }}
-              transition={{
-                duration: 10,
-                delay: 2 + i * 1.5,
-                repeat: Infinity,
-                repeatDelay: 5,
-                ease: 'easeInOut',
-              }}
-            >
-              <span title={tech.name}>{tech.icon}</span>
-            </motion.div>
-          );
-        })}
-      </div>
+      {/* Floating Tech Icons - client-only to avoid hydration mismatch */}
+      <FloatingTechIcons techStack={techStack} />
 
       {/* Scroll indicator */}
       <motion.div

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import ReactMarkdown from 'react-markdown';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
@@ -57,6 +57,31 @@ const formatNumber = (n: number): string => {
   return n.toString();
 };
 
+const LIKED_KEY = 'portfolio_liked_projects';
+
+function isProjectLiked(projectId: string): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    const liked = JSON.parse(localStorage.getItem(LIKED_KEY) || '[]') as string[];
+    return liked.includes(projectId);
+  } catch {
+    return false;
+  }
+}
+
+function setProjectLiked(projectId: string) {
+  if (typeof window === 'undefined') return;
+  try {
+    const liked = JSON.parse(localStorage.getItem(LIKED_KEY) || '[]') as string[];
+    if (!liked.includes(projectId)) {
+      liked.push(projectId);
+      localStorage.setItem(LIKED_KEY, JSON.stringify(liked));
+    }
+  } catch {
+    // Ignore localStorage errors
+  }
+}
+
 // Copy button for code blocks
 function CopyButton({ text }: { text: string }) {
   const [copied, setCopied] = useState(false);
@@ -93,6 +118,49 @@ export default function ProjectDetail({ project, projectId, onBack }: ProjectDet
 
   // Find project by ID if project prop not provided
   const currentProject = project || allProjects.find((p) => p.id === projectId);
+
+  // Like state
+  const [likes, setLikes] = useState(currentProject?.likes ?? 0);
+  const [liked, setLiked] = useState(false);
+  const [isLiking, setIsLiking] = useState(false);
+
+  // Initialize liked state from localStorage on mount
+  useEffect(() => {
+    if (currentProject) {
+      setLiked(isProjectLiked(currentProject.id));
+      setLikes(currentProject.likes);
+    }
+  }, [currentProject?.id, currentProject?.likes]);
+
+  const handleLike = useCallback(async () => {
+    if (!currentProject || liked || isLiking) return;
+
+    setIsLiking(true);
+    setLiked(true);
+    setProjectLiked(currentProject.id);
+    setLikes((prev) => prev + 1);
+
+    try {
+      const res = await fetch(`/api/projects/${currentProject.id}/like`, { method: 'POST' });
+      if (res.ok) {
+        const data = await res.json();
+        setLikes(data.likes);
+      }
+    } catch {
+      // Revert on error
+      setLiked(false);
+      setLikes((prev) => prev - 1);
+      try {
+        const likedProjects = JSON.parse(localStorage.getItem(LIKED_KEY) || '[]') as string[];
+        const filtered = likedProjects.filter((id: string) => id !== currentProject.id);
+        localStorage.setItem(LIKED_KEY, JSON.stringify(filtered));
+      } catch {
+        // Ignore
+      }
+    } finally {
+      setIsLiking(false);
+    }
+  }, [currentProject, liked, isLiking]);
 
   if (!currentProject) {
     return (
@@ -147,7 +215,23 @@ MIT © Ganesh`;
       transition={{ duration: 0.4, ease: 'easeOut' }}
       className="section-padding"
     >
-      <div className="container mx-auto max-w-5xl">
+      <div className="container mx-auto max-w-5xl relative">
+        {/* Close button - top right */}
+        <motion.div
+          initial={{ opacity: 0, scale: 0.8 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ delay: 0.1 }}
+          className="fixed top-6 right-6 z-50"
+        >
+          <button
+            onClick={onBack}
+            className="flex items-center justify-center w-11 h-11 rounded-full bg-background/80 backdrop-blur-sm border border-border shadow-lg hover:bg-destructive/10 hover:border-destructive/30 hover:text-destructive transition-all duration-200 text-muted-foreground"
+            aria-label="Close project detail"
+          >
+            <X className="size-5" />
+          </button>
+        </motion.div>
+
         {/* Back button */}
         <motion.div
           initial={{ opacity: 0, x: -20 }}
@@ -291,7 +375,19 @@ MIT © Ganesh`;
             <div className="w-px h-6 bg-border hidden sm:block" />
             <div className="flex items-center gap-4 text-sm text-muted-foreground">
               <span className="flex items-center gap-1.5"><Eye className="size-4" />{formatNumber(currentProject.views)} views</span>
-              <span className="flex items-center gap-1.5"><Heart className="size-4" />{formatNumber(currentProject.likes)} likes</span>
+              <button
+                onClick={handleLike}
+                disabled={liked || isLiking}
+                className={`flex items-center gap-1.5 transition-all duration-200 rounded-md px-2 py-1 -ml-2 hover:bg-rose-500/10 ${
+                  liked
+                    ? 'text-rose-500 dark:text-rose-400'
+                    : 'text-muted-foreground hover:text-rose-500 dark:hover:text-rose-400'
+                }`}
+                aria-label={liked ? 'Already liked' : 'Like this project'}
+              >
+                <Heart className={`size-4 transition-transform duration-200 ${liked ? 'fill-current scale-110' : ''}`} />
+                {formatNumber(likes)} likes
+              </button>
             </div>
           </div>
         </motion.div>

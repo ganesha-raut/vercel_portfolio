@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
+import { sendEmail, buildConfirmationEmailHtml } from '@/lib/email';
 
 export async function POST(request: NextRequest) {
   try {
@@ -20,6 +21,15 @@ export async function POST(request: NextRequest) {
         subject,
         message,
       },
+    });
+
+    // Send confirmation email (non-blocking, skip if SMTP not configured)
+    sendEmail(
+      email,
+      'Thanks for reaching out!',
+      buildConfirmationEmailHtml(name, subject, message)
+    ).catch((err) => {
+      console.error('Failed to send confirmation email:', err);
     });
 
     return NextResponse.json(

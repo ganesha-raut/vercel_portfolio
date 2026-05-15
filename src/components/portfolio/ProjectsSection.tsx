@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -26,16 +26,46 @@ const formatNumber = (n: number): string => {
   return n.toString();
 };
 
+const LIKED_KEY = 'portfolio_liked_projects';
+
+function isProjectLiked(projectId: string): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    const liked = JSON.parse(localStorage.getItem(LIKED_KEY) || '[]') as string[];
+    return liked.includes(projectId);
+  } catch {
+    return false;
+  }
+}
+
+function setProjectLiked(projectId: string) {
+  if (typeof window === 'undefined') return;
+  try {
+    const liked = JSON.parse(localStorage.getItem(LIKED_KEY) || '[]') as string[];
+    if (!liked.includes(projectId)) {
+      liked.push(projectId);
+      localStorage.setItem(LIKED_KEY, JSON.stringify(liked));
+    }
+  } catch {
+    // Ignore localStorage errors
+  }
+}
+
 // ─── ProjectCard ─────────────────────────────────────────────────────────────
 
 function ProjectCard({
-  project,
+  project: initialProject,
   onSelect,
+  onLike,
 }: {
   project: Project;
   onSelect: () => void;
+  onLike: (projectId: string) => Promise<number | null>;
 }) {
   const [isHovered, setIsHovered] = useState(false);
+  const [likes, setLikes] = useState(initialProject.likes);
+  const [liked, setLiked] = useState(() => isProjectLiked(initialProject.id));
+  const [isLiking, setIsLiking] = useState(false);
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -52,6 +82,38 @@ function ProjectCard({
     e.currentTarget.style.transform =
       'perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)';
     setIsHovered(false);
+  };
+
+  const handleLike = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    e.preventDefault();
+    if (liked || isLiking) return;
+
+    setIsLiking(true);
+    setLiked(true);
+    setProjectLiked(initialProject.id);
+    // Optimistic update
+    setLikes((prev) => prev + 1);
+
+    try {
+      const newCount = await onLike(initialProject.id);
+      if (newCount !== null) {
+        setLikes(newCount);
+      }
+    } catch {
+      // Revert on error
+      setLiked(false);
+      setLikes((prev) => prev - 1);
+      try {
+        const likedProjects = JSON.parse(localStorage.getItem(LIKED_KEY) || '[]') as string[];
+        const filtered = likedProjects.filter((id: string) => id !== initialProject.id);
+        localStorage.setItem(LIKED_KEY, JSON.stringify(filtered));
+      } catch {
+        // Ignore
+      }
+    } finally {
+      setIsLiking(false);
+    }
   };
 
   return (
@@ -73,8 +135,8 @@ function ProjectCard({
       {/* Image area */}
       <div className="relative h-48 overflow-hidden">
         <img
-          src={project.image}
-          alt={project.title}
+          src={initialProject.image}
+          alt={initialProject.title}
           className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
           loading="lazy"
         />
@@ -92,11 +154,11 @@ function ProjectCard({
             variant="secondary"
             className="bg-background/50 text-foreground border-border backdrop-blur-sm text-[10px] px-2 py-0.5"
           >
-            {project.category}
+            {initialProject.category}
           </Badge>
         </div>
 
-        {project.featured && (
+        {initialProject.featured && (
           <div className="absolute top-3 right-3">
             <Badge className="bg-gradient-to-r from-amber-500 to-orange-500 text-white border-0 text-[10px] px-2 py-0.5 shadow-lg">
               <Star className="size-3 mr-0.5 fill-current" />
@@ -113,9 +175,9 @@ function ProjectCard({
               : 'opacity-0 translate-y-4'
           }`}
         >
-          {project.liveUrl && (
+          {initialProject.liveUrl && (
             <a
-              href={project.liveUrl}
+              href={initialProject.liveUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="flex-1"
@@ -131,10 +193,10 @@ function ProjectCard({
             </a>
           )}
           <a
-            href={project.githubUrl}
+            href={initialProject.githubUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className={project.liveUrl ? 'flex-1' : 'flex-1'}
+            className={initialProject.liveUrl ? 'flex-1' : 'flex-1'}
             onClick={(e) => e.stopPropagation()}
           >
             <Button
@@ -152,16 +214,16 @@ function ProjectCard({
       {/* Content */}
       <div className="p-5">
         <h3 className="text-lg font-bold text-foreground mb-2 group-hover:dark:text-violet-400 group-hover:text-violet-600 transition-colors">
-          {project.title}
+          {initialProject.title}
         </h3>
 
         <p className="text-sm text-muted-foreground line-clamp-2 mb-4 leading-relaxed">
-          {project.description}
+          {initialProject.description}
         </p>
 
         {/* Tech stack badges */}
         <div className="flex flex-wrap gap-1.5 mb-4">
-          {project.techStack.slice(0, 4).map((tech) => (
+          {initialProject.techStack.slice(0, 4).map((tech) => (
             <span
               key={tech}
               className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-medium bg-violet-500/10 dark:text-violet-300 text-violet-700 border border-violet-500/20"
@@ -169,9 +231,9 @@ function ProjectCard({
               {tech}
             </span>
           ))}
-          {project.techStack.length > 4 && (
+          {initialProject.techStack.length > 4 && (
             <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-medium bg-muted text-muted-foreground border border-border">
-              +{project.techStack.length - 4}
+              +{initialProject.techStack.length - 4}
             </span>
           )}
         </div>
@@ -181,17 +243,26 @@ function ProjectCard({
           <div className="flex items-center gap-4 text-xs text-muted-foreground">
             <span className="flex items-center gap-1">
               <Eye className="size-3.5" />
-              {formatNumber(project.views)}
+              {formatNumber(initialProject.views)}
             </span>
-            <span className="flex items-center gap-1">
-              <Heart className="size-3.5" />
-              {formatNumber(project.likes)}
-            </span>
+            <button
+              onClick={handleLike}
+              disabled={liked || isLiking}
+              className={`flex items-center gap-1 transition-all duration-200 ${
+                liked
+                  ? 'text-rose-500 dark:text-rose-400'
+                  : 'text-muted-foreground hover:text-rose-500 dark:hover:text-rose-400'
+              }`}
+              aria-label={liked ? 'Already liked' : 'Like this project'}
+            >
+              <Heart className={`size-3.5 transition-transform duration-200 ${liked ? 'fill-current scale-110' : ''}`} />
+              {formatNumber(likes)}
+            </button>
           </div>
 
-          {project.liveUrl && (
+          {initialProject.liveUrl && (
             <a
-              href={project.liveUrl}
+              href={initialProject.liveUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="text-xs dark:text-violet-400 text-violet-600 hover:dark:text-violet-300 hover:text-violet-700 transition-colors font-medium flex items-center gap-1"
@@ -229,6 +300,27 @@ export default function ProjectsSection({ onNavigate }: ProjectsSectionProps) {
     if (activeFilter === 'All') return projects;
     return projects.filter((p) => p.category === activeFilter);
   }, [activeFilter, projects]);
+
+  const handleLike = useCallback(async (projectId: string): Promise<number | null> => {
+    try {
+      const res = await fetch(`/api/projects/${projectId}/like`, { method: 'POST' });
+      if (!res.ok) return null;
+      const data = await res.json();
+      return data.likes;
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const handleSelectProject = useCallback(async (project: Project) => {
+    // Increment views before opening detail view
+    setSelectedProject(project);
+    try {
+      await fetch(`/api/projects/${project.id}/view`, { method: 'POST' });
+    } catch {
+      // Silently fail - view increment is non-critical
+    }
+  }, []);
 
   // If a project is selected, show the detail view
   if (selectedProject) {
@@ -309,7 +401,8 @@ export default function ProjectsSection({ onNavigate }: ProjectsSectionProps) {
               >
                 <ProjectCard
                   project={project}
-                  onSelect={() => setSelectedProject(project)}
+                  onSelect={() => handleSelectProject(project)}
+                  onLike={handleLike}
                 />
               </motion.div>
             ))}

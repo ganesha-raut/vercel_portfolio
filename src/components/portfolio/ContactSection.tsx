@@ -19,6 +19,7 @@ import {
   Loader2,
   ArrowRight,
   ExternalLink,
+  Bell,
 } from 'lucide-react';
 
 export default function ContactSection() {
@@ -34,6 +35,12 @@ export default function ContactSection() {
   });
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+
+  // Subscribe state
+  const [subscribeEmail, setSubscribeEmail] = useState('');
+  const [subscribeLoading, setSubscribeLoading] = useState(false);
+  const [subscribeSuccess, setSubscribeSuccess] = useState(false);
+
   const { toast } = useToast();
 
   const handleChange = (
@@ -97,6 +104,67 @@ export default function ContactSection() {
       });
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleSubscribe = async (e: FormEvent) => {
+    e.preventDefault();
+
+    if (!subscribeEmail) {
+      toast({
+        title: 'Validation Error',
+        description: 'Please enter your email address.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(subscribeEmail)) {
+      toast({
+        title: 'Invalid Email',
+        description: 'Please enter a valid email address.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    setSubscribeLoading(true);
+
+    try {
+      const response = await fetch('/api/subscribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: subscribeEmail }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to subscribe');
+      }
+
+      setSubscribeSuccess(true);
+      setSubscribeEmail('');
+
+      toast({
+        title: 'Subscribed!',
+        description: data.message || 'You have been subscribed successfully.',
+      });
+
+      // Reset success state after 5 seconds
+      setTimeout(() => setSubscribeSuccess(false), 5000);
+    } catch (error) {
+      toast({
+        title: 'Error',
+        description:
+          error instanceof Error
+            ? error.message
+            : 'Something went wrong. Please try again.',
+        variant: 'destructive',
+      });
+    } finally {
+      setSubscribeLoading(false);
     }
   };
 
@@ -228,81 +296,128 @@ export default function ContactSection() {
             </div>
           </div>
 
-          {/* Right: Contact Form */}
-          <div className="glass-card rounded-2xl p-6 md:p-8">
-            {submitted ? (
-              /* Success State */
-              <div className="flex flex-col items-center justify-center py-12 text-center">
-                <div className="w-16 h-16 rounded-full bg-emerald-500/20 flex items-center justify-center mb-4 animate-in zoom-in duration-500">
-                  <CheckCircle2 className="w-8 h-8 dark:text-emerald-400 text-emerald-600" />
+          {/* Right: Contact Form + Subscribe */}
+          <div className="space-y-6">
+            {/* Contact Form */}
+            <div className="glass-card rounded-2xl p-6 md:p-8">
+              {submitted ? (
+                /* Success State */
+                <div className="flex flex-col items-center justify-center py-12 text-center">
+                  <div className="w-16 h-16 rounded-full bg-emerald-500/20 flex items-center justify-center mb-4 animate-in zoom-in duration-500">
+                    <CheckCircle2 className="w-8 h-8 dark:text-emerald-400 text-emerald-600" />
+                  </div>
+                  <h3 className="text-xl font-bold text-foreground mb-2">
+                    Message Sent!
+                  </h3>
+                  <p className="text-muted-foreground text-sm">
+                    Thank you for reaching out. I&apos;ll get back to you soon!
+                  </p>
                 </div>
-                <h3 className="text-xl font-bold text-foreground mb-2">
-                  Message Sent!
-                </h3>
-                <p className="text-muted-foreground text-sm">
-                  Thank you for reaching out. I&apos;ll get back to you soon!
-                </p>
+              ) : (
+                <form onSubmit={handleSubmit} className="space-y-4">
+                  <div className="space-y-2">
+                    <Input
+                      name="name"
+                      placeholder="Your Name"
+                      value={formData.name}
+                      onChange={handleChange}
+                      className="bg-input border-border text-foreground placeholder:text-muted-foreground focus-visible:border-violet-500/50 focus-visible:ring-violet-500/20"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Input
+                      type="email"
+                      name="email"
+                      placeholder="Your Email"
+                      value={formData.email}
+                      onChange={handleChange}
+                      className="bg-input border-border text-foreground placeholder:text-muted-foreground focus-visible:border-violet-500/50 focus-visible:ring-violet-500/20"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Input
+                      name="subject"
+                      placeholder="Subject"
+                      value={formData.subject}
+                      onChange={handleChange}
+                      className="bg-input border-border text-foreground placeholder:text-muted-foreground focus-visible:border-violet-500/50 focus-visible:ring-violet-500/20"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Textarea
+                      name="message"
+                      placeholder="Your Message"
+                      rows={5}
+                      value={formData.message}
+                      onChange={handleChange}
+                      className="bg-input border-border text-foreground placeholder:text-muted-foreground focus-visible:border-violet-500/50 focus-visible:ring-violet-500/20 resize-none"
+                    />
+                  </div>
+                  <Button
+                    type="submit"
+                    disabled={loading}
+                    className="w-full bg-gradient-to-r from-violet-600 to-cyan-600 hover:from-violet-500 hover:to-cyan-500 text-white font-medium transition-all duration-300 hover:shadow-lg hover:shadow-violet-500/20"
+                    size="lg"
+                  >
+                    {loading ? (
+                      <>
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        Sending...
+                      </>
+                    ) : (
+                      <>
+                        <Send className="w-4 h-4 mr-2" />
+                        Send Message
+                      </>
+                    )}
+                  </Button>
+                </form>
+              )}
+            </div>
+
+            {/* Subscribe Section */}
+            <div className="glass-card rounded-2xl p-6 md:p-8">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-violet-500/20 to-cyan-500/20 flex items-center justify-center">
+                  <Bell className="w-5 h-5 dark:text-violet-400 text-violet-600" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-bold text-foreground">Stay Updated</h3>
+                  <p className="text-muted-foreground text-xs">
+                    Subscribe to get updates on new projects and articles
+                  </p>
+                </div>
               </div>
-            ) : (
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="space-y-2">
-                  <Input
-                    name="name"
-                    placeholder="Your Name"
-                    value={formData.name}
-                    onChange={handleChange}
-                    className="bg-input border-border text-foreground placeholder:text-muted-foreground focus-visible:border-violet-500/50 focus-visible:ring-violet-500/20"
-                  />
+              {subscribeSuccess ? (
+                <div className="flex items-center gap-3 p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
+                  <CheckCircle2 className="w-5 h-5 dark:text-emerald-400 text-emerald-600 shrink-0" />
+                  <p className="text-sm dark:text-emerald-400 text-emerald-600 font-medium">
+                    You&apos;re subscribed! Welcome aboard.
+                  </p>
                 </div>
-                <div className="space-y-2">
+              ) : (
+                <form onSubmit={handleSubscribe} className="flex gap-2">
                   <Input
                     type="email"
-                    name="email"
-                    placeholder="Your Email"
-                    value={formData.email}
-                    onChange={handleChange}
-                    className="bg-input border-border text-foreground placeholder:text-muted-foreground focus-visible:border-violet-500/50 focus-visible:ring-violet-500/20"
+                    placeholder="Enter your email"
+                    value={subscribeEmail}
+                    onChange={(e) => setSubscribeEmail(e.target.value)}
+                    className="bg-input border-border text-foreground placeholder:text-muted-foreground focus-visible:border-violet-500/50 focus-visible:ring-violet-500/20 flex-1"
                   />
-                </div>
-                <div className="space-y-2">
-                  <Input
-                    name="subject"
-                    placeholder="Subject"
-                    value={formData.subject}
-                    onChange={handleChange}
-                    className="bg-input border-border text-foreground placeholder:text-muted-foreground focus-visible:border-violet-500/50 focus-visible:ring-violet-500/20"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Textarea
-                    name="message"
-                    placeholder="Your Message"
-                    rows={5}
-                    value={formData.message}
-                    onChange={handleChange}
-                    className="bg-input border-border text-foreground placeholder:text-muted-foreground focus-visible:border-violet-500/50 focus-visible:ring-violet-500/20 resize-none"
-                  />
-                </div>
-                <Button
-                  type="submit"
-                  disabled={loading}
-                  className="w-full bg-gradient-to-r from-violet-600 to-cyan-600 hover:from-violet-500 hover:to-cyan-500 text-white font-medium transition-all duration-300 hover:shadow-lg hover:shadow-violet-500/20"
-                  size="lg"
-                >
-                  {loading ? (
-                    <>
-                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                      Sending...
-                    </>
-                  ) : (
-                    <>
-                      <Send className="w-4 h-4 mr-2" />
-                      Send Message
-                    </>
-                  )}
-                </Button>
-              </form>
-            )}
+                  <Button
+                    type="submit"
+                    disabled={subscribeLoading}
+                    className="bg-gradient-to-r from-violet-600 to-cyan-600 hover:from-violet-500 hover:to-cyan-500 text-white font-medium shrink-0"
+                  >
+                    {subscribeLoading ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      'Subscribe'
+                    )}
+                  </Button>
+                </form>
+              )}
+            </div>
           </div>
         </div>
       </div>

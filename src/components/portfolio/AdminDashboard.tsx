@@ -19,8 +19,8 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import {
-  LayoutDashboard, FolderKanban, Wrench, Award, Briefcase, MessageSquareQuote, Clock, Link2, Mail, Settings, Shield,
-  Plus, Pencil, Trash2, Loader2, LogOut, Menu, Star, StarOff, Eye, EyeOff, MailOpen, MailX, Search,
+  LayoutDashboard, FolderKanban, Wrench, Award, Briefcase, MessageSquareQuote, Clock, Link2, Mail, Settings, Shield, Bot,
+  Plus, Pencil, Trash2, Loader2, LogOut, Menu, Star, StarOff, Eye, EyeOff, MailOpen, MailX, Search, Send,
   ChevronDown, ExternalLink, TestTube2, Save, X, Check
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -62,11 +62,15 @@ interface SocialLink {
 
 interface ContactMessage {
   id: string; name: string; email: string; subject: string; message: string;
-  read: boolean; starred: boolean; createdAt: string;
+  read: boolean; starred: boolean; reply: string; repliedAt: string | null; createdAt: string;
 }
 
 interface SmtpConfig {
   smtp_host: string; smtp_port: string; smtp_user: string; smtp_pass: string;
+}
+
+interface ChatbotConfig {
+  chatbot_provider: string; chatbot_api_key: string; chatbot_model: string; chatbot_system_prompt: string;
 }
 
 interface SiteConfigData {
@@ -76,7 +80,7 @@ interface SiteConfigData {
   [key: string]: unknown;
 }
 
-type AdminTab = 'dashboard' | 'projects' | 'skills' | 'certificates' | 'services' | 'testimonials' | 'timeline' | 'social-links' | 'messages' | 'smtp' | 'site-settings';
+type AdminTab = 'dashboard' | 'projects' | 'skills' | 'certificates' | 'services' | 'testimonials' | 'timeline' | 'social-links' | 'messages' | 'smtp' | 'chatbot' | 'site-settings';
 
 interface AdminState {
   isLoggedIn: boolean;
@@ -90,6 +94,7 @@ interface AdminState {
   socialLinks: SocialLink[];
   contactMessages: ContactMessage[];
   smtpConfig: SmtpConfig;
+  chatbotConfig: ChatbotConfig;
   siteConfig: SiteConfigData;
   loading: boolean;
   loginLoading: boolean;
@@ -106,6 +111,7 @@ const ADMIN_TABS: { id: AdminTab; label: string; icon: React.ElementType }[] = [
   { id: 'social-links', label: 'Social Links', icon: Link2 },
   { id: 'messages', label: 'Messages', icon: Mail },
   { id: 'smtp', label: 'SMTP Settings', icon: Settings },
+  { id: 'chatbot', label: 'Chatbot', icon: Bot },
   { id: 'site-settings', label: 'Site Settings', icon: Shield },
 ];
 
@@ -127,6 +133,7 @@ export default function AdminDashboard() {
     socialLinks: [],
     contactMessages: [],
     smtpConfig: { smtp_host: '', smtp_port: '', smtp_user: '', smtp_pass: '' },
+    chatbotConfig: { chatbot_provider: 'Groq', chatbot_api_key: '', chatbot_model: 'llama-3.3-70b-versatile', chatbot_system_prompt: '' },
     siteConfig: {},
     loading: false,
     loginLoading: false,
@@ -148,6 +155,12 @@ export default function AdminDashboard() {
   // Message detail dialog
   const [messageDetailOpen, setMessageDetailOpen] = useState(false);
   const [selectedMessage, setSelectedMessage] = useState<ContactMessage | null>(null);
+
+  // Reply dialog
+  const [replyDialogOpen, setReplyDialogOpen] = useState(false);
+  const [replyMessage, setReplyMessage] = useState<ContactMessage | null>(null);
+  const [replyText, setReplyText] = useState('');
+  const [replySending, setReplySending] = useState(false);
 
   // Search
   const [searchQuery, setSearchQuery] = useState('');
@@ -181,6 +194,16 @@ export default function AdminDashboard() {
         apiFetch('/api/smtp'),
         apiFetch('/api/site-config'),
       ]);
+
+      // Extract chatbot config from siteConfig
+      const sc = siteConfig as Record<string, unknown>;
+      const chatbotConfig: ChatbotConfig = {
+        chatbot_provider: (sc.chatbot_provider as string) || 'Groq',
+        chatbot_api_key: (sc.chatbot_api_key as string) || '',
+        chatbot_model: (sc.chatbot_model as string) || 'llama-3.3-70b-versatile',
+        chatbot_system_prompt: (sc.chatbot_system_prompt as string) || '',
+      };
+
       setState(s => ({
         ...s,
         projects,
@@ -192,6 +215,7 @@ export default function AdminDashboard() {
         socialLinks,
         contactMessages,
         smtpConfig,
+        chatbotConfig,
         siteConfig,
         loading: false,
       }));
@@ -308,7 +332,7 @@ export default function AdminDashboard() {
 
   if (!state.isLoggedIn) {
     return (
-      <div className="section-padding flex items-center justify-center min-h-[60vh]">
+      <div className="fixed inset-0 z-[100] bg-background flex items-center justify-center">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -355,6 +379,16 @@ export default function AdminDashboard() {
               Sign In
             </Button>
           </form>
+          <div className="mt-4 text-center">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-muted-foreground hover:text-foreground"
+              onClick={() => { window.location.hash = 'hero'; }}
+            >
+              <X className="w-4 h-4 mr-1" /> Back to Portfolio
+            </Button>
+          </div>
         </motion.div>
       </div>
     );
@@ -411,6 +445,7 @@ export default function AdminDashboard() {
                       <div className="flex items-center gap-2">
                         <span className="font-medium text-foreground text-sm">{msg.name}</span>
                         {!msg.read && <Badge variant="default" className="text-[10px] px-1.5 py-0">New</Badge>}
+                        {msg.reply && <Badge className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-[10px] px-1.5 py-0">Replied</Badge>}
                         {msg.starred && <Star className="w-3 h-3 text-yellow-500 fill-yellow-500" />}
                       </div>
                       <p className="text-xs text-muted-foreground truncate">{msg.subject || msg.message}</p>
@@ -894,6 +929,26 @@ export default function AdminDashboard() {
 
   // ==================== RENDER: CONTACT MESSAGES ====================
 
+  const handleReply = async () => {
+    if (!replyMessage || !replyText.trim()) return;
+    setReplySending(true);
+    try {
+      await apiFetch('/api/contact-messages/reply', {
+        method: 'POST',
+        body: JSON.stringify({ id: replyMessage.id, reply: replyText.trim() }),
+      });
+      toast({ title: 'Reply Sent', description: 'Your reply has been sent to ' + replyMessage.email });
+      setReplyDialogOpen(false);
+      setReplyMessage(null);
+      setReplyText('');
+      await fetchAllData();
+    } catch (err) {
+      toast({ title: 'Error', description: (err as Error).message || 'Failed to send reply', variant: 'destructive' });
+    } finally {
+      setReplySending(false);
+    }
+  };
+
   const renderMessages = () => {
     const toggleRead = async (msg: ContactMessage) => {
       await apiFetch('/api/contact-messages', {
@@ -909,6 +964,12 @@ export default function AdminDashboard() {
         body: JSON.stringify({ id: msg.id, starred: !msg.starred }),
       });
       await fetchAllData();
+    };
+
+    const openReplyDialog = (msg: ContactMessage) => {
+      setReplyMessage(msg);
+      setReplyText('');
+      setReplyDialogOpen(true);
     };
 
     return (
@@ -946,12 +1007,22 @@ export default function AdminDashboard() {
                     <TableCell className="text-muted-foreground text-sm max-w-xs truncate">{msg.subject || '—'}</TableCell>
                     <TableCell className="text-muted-foreground text-sm">{new Date(msg.createdAt).toLocaleDateString()}</TableCell>
                     <TableCell>
-                      <Badge variant={msg.read ? 'outline' : 'default'} className={cn(!msg.read && 'bg-primary text-primary-foreground')}>
-                        {msg.read ? 'Read' : 'Unread'}
-                      </Badge>
+                      <div className="flex items-center gap-1 flex-wrap">
+                        <Badge variant={msg.read ? 'outline' : 'default'} className={cn(!msg.read && 'bg-primary text-primary-foreground')}>
+                          {msg.read ? 'Read' : 'Unread'}
+                        </Badge>
+                        {msg.reply && (
+                          <Badge className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-[10px]">
+                            Replied
+                          </Badge>
+                        )}
+                      </div>
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end gap-1" onClick={e => e.stopPropagation()}>
+                        <Button size="icon" variant="ghost" className="h-8 w-8 text-muted-foreground hover:text-emerald-500" onClick={() => openReplyDialog(msg)} title="Reply">
+                          <Mail className="w-4 h-4" />
+                        </Button>
                         <Button size="icon" variant="ghost" className="h-8 w-8 text-muted-foreground hover:text-foreground" onClick={() => toggleRead(msg)} title={msg.read ? 'Mark unread' : 'Mark read'}>
                           {msg.read ? <MailX className="w-4 h-4" /> : <MailOpen className="w-4 h-4" />}
                         </Button>
@@ -1005,9 +1076,22 @@ export default function AdminDashboard() {
                     <p className="text-foreground text-sm whitespace-pre-wrap">{selectedMessage.message}</p>
                   </div>
                 </div>
+                {selectedMessage.reply && (
+                  <div>
+                    <Label className="text-emerald-500 text-xs flex items-center gap-1">
+                      <Check className="w-3 h-3" /> Reply sent {selectedMessage.repliedAt && `on ${new Date(selectedMessage.repliedAt).toLocaleString()}`}
+                    </Label>
+                    <div className="mt-1 p-3 rounded-lg bg-emerald-500/5 border border-emerald-500/20">
+                      <p className="text-foreground text-sm whitespace-pre-wrap">{selectedMessage.reply}</p>
+                    </div>
+                  </div>
+                )}
                 <div className="flex items-center justify-between text-xs text-muted-foreground">
                   <span>{new Date(selectedMessage.createdAt).toLocaleString()}</span>
                   <div className="flex items-center gap-2">
+                    <Button size="sm" variant="outline" onClick={() => { openReplyDialog(selectedMessage); setMessageDetailOpen(false); }}>
+                      <Mail className="w-3 h-3 mr-1" /> Reply
+                    </Button>
                     <Button size="sm" variant="outline" onClick={() => { toggleRead(selectedMessage); setMessageDetailOpen(false); }}>
                       {selectedMessage.read ? <EyeOff className="w-3 h-3 mr-1" /> : <Eye className="w-3 h-3 mr-1" />}
                       {selectedMessage.read ? 'Mark Unread' : 'Mark Read'}
@@ -1018,6 +1102,47 @@ export default function AdminDashboard() {
             )}
           </DialogContent>
         </Dialog>
+
+        {/* Reply Dialog */}
+        <Dialog open={replyDialogOpen} onOpenChange={setReplyDialogOpen}>
+          <DialogContent className="bg-card border-border max-w-lg">
+            <DialogHeader>
+              <DialogTitle className="text-foreground">Reply to {replyMessage?.name}</DialogTitle>
+              <DialogDescription className="text-muted-foreground">{replyMessage?.email} &middot; Re: {replyMessage?.subject || 'No subject'}</DialogDescription>
+            </DialogHeader>
+            {replyMessage && (
+              <div className="space-y-3">
+                <div className="p-3 rounded-lg bg-muted/30 border border-border">
+                  <p className="text-muted-foreground text-xs mb-1">Original message:</p>
+                  <p className="text-foreground text-sm line-clamp-3">{replyMessage.message}</p>
+                </div>
+                <div>
+                  <Label className="text-muted-foreground text-xs">Your Reply</Label>
+                  <Textarea
+                    value={replyText}
+                    onChange={(e) => setReplyText(e.target.value)}
+                    placeholder="Type your reply here..."
+                    rows={5}
+                    className="mt-1 bg-input border-border text-foreground placeholder:text-muted-foreground resize-none"
+                  />
+                </div>
+              </div>
+            )}
+            <DialogFooter>
+              <Button variant="outline" onClick={() => { setReplyDialogOpen(false); setReplyMessage(null); setReplyText(''); }} className="border-border">
+                Cancel
+              </Button>
+              <Button
+                onClick={handleReply}
+                disabled={replySending || !replyText.trim()}
+                className="bg-gradient-to-r from-violet-500 to-cyan-500 text-white hover:from-violet-600 hover:to-cyan-600"
+              >
+                {replySending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Send className="w-4 h-4 mr-2" />}
+                Send Reply
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
     );
   };
@@ -1026,6 +1151,12 @@ export default function AdminDashboard() {
 
   const renderSmtpSettings = () => (
     <SmtpSettingsPanel smtpConfig={state.smtpConfig} apiFetch={apiFetch} toast={toast} fetchAllData={fetchAllData} />
+  );
+
+  // ==================== RENDER: CHATBOT SETTINGS ====================
+
+  const renderChatbotSettings = () => (
+    <ChatbotSettingsPanel chatbotConfig={state.chatbotConfig} apiFetch={apiFetch} toast={toast} fetchAllData={fetchAllData} />
   );
 
   // ==================== RENDER: SITE SETTINGS ====================
@@ -1083,6 +1214,7 @@ export default function AdminDashboard() {
       case 'social-links': return renderSocialLinks();
       case 'messages': return renderMessages();
       case 'smtp': return renderSmtpSettings();
+      case 'chatbot': return renderChatbotSettings();
       case 'site-settings': return renderSiteSettings();
       default: return renderDashboard();
     }
@@ -1141,18 +1273,56 @@ export default function AdminDashboard() {
   // ==================== MAIN LAYOUT ====================
 
   return (
-    <div className="min-h-[80vh] flex pt-16">
-      {/* Desktop Sidebar */}
-      <aside className="hidden lg:block w-64 border-r border-border bg-card/50 backdrop-blur-sm fixed top-16 bottom-0 overflow-hidden">
-        <SidebarContent />
-      </aside>
+    <div className="fixed inset-0 z-[100] bg-background overflow-auto">
+      {/* Top bar */}
+      <div className="sticky top-0 z-50 bg-card/95 backdrop-blur-sm border-b border-border">
+        <div className="flex items-center justify-between px-4 h-14">
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-500 to-cyan-500 flex items-center justify-center">
+              <Shield className="w-4 h-4 text-white" />
+            </div>
+            <div className="hidden sm:block">
+              <p className="font-semibold text-foreground text-sm">Admin Panel</p>
+              <p className="text-xs text-muted-foreground">Portfolio Manager</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              className="border-border text-muted-foreground hover:text-foreground"
+              onClick={() => {
+                handleLogout();
+                window.location.hash = 'hero';
+              }}
+            >
+              <LogOut className="w-4 h-4 mr-2" /> Sign Out
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-muted-foreground hover:text-foreground"
+              onClick={() => {
+                window.location.hash = 'hero';
+              }}
+            >
+              <X className="w-4 h-4 mr-2" /> Back to Portfolio
+            </Button>
+          </div>
+        </div>
+      </div>
 
-      {/* Mobile Sidebar */}
-      <div className="lg:hidden fixed top-16 left-0 right-0 z-40 bg-card/80 backdrop-blur-sm border-b border-border px-4 py-2">
-        <div className="flex items-center justify-between">
+      <div className="flex" style={{ height: 'calc(100vh - 3.5rem)' }}>
+        {/* Desktop Sidebar */}
+        <aside className="hidden lg:block w-64 border-r border-border bg-card/50 overflow-y-auto shrink-0">
+          <SidebarContent />
+        </aside>
+
+        {/* Mobile Sidebar */}
+        <div className="lg:hidden fixed bottom-4 left-4 z-40">
           <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
             <SheetTrigger asChild>
-              <Button variant="ghost" size="sm" className="text-muted-foreground">
+              <Button variant="outline" size="sm" className="bg-card/95 backdrop-blur-sm border-border shadow-lg">
                 <Menu className="w-4 h-4 mr-2" /> Menu
               </Button>
             </SheetTrigger>
@@ -1161,24 +1331,23 @@ export default function AdminDashboard() {
               <SidebarContent />
             </SheetContent>
           </Sheet>
-          <span className="text-sm font-medium text-foreground">{ADMIN_TABS.find(t => t.id === state.activeTab)?.label}</span>
         </div>
-      </div>
 
-      {/* Main Content */}
-      <main className="flex-1 lg:ml-64 p-4 lg:p-6 pt-20 lg:pt-6">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={state.activeTab}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.2 }}
-          >
-            {renderContent()}
-          </motion.div>
-        </AnimatePresence>
-      </main>
+        {/* Main Content */}
+        <main className="flex-1 overflow-y-auto p-4 lg:p-6">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={state.activeTab}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.2 }}
+            >
+              {renderContent()}
+            </motion.div>
+          </AnimatePresence>
+        </main>
+      </div>
 
       {/* CRUD Dialog */}
       <Dialog open={dialogOpen} onOpenChange={(open) => { setDialogOpen(open); if (!open) setEditingItem(null); }}>
@@ -1454,6 +1623,7 @@ function ServiceForm({ item, saving, onSave, onClose }: {
     title: service?.title || '',
     description: service?.description || '',
     icon: service?.icon || '',
+    posterImage: (service as Record<string, unknown>)?.posterImage as string || '',
     price: service?.price || '',
     features: Array.isArray(service?.features) ? (service?.features as string[]).join('\n') : '',
     popular: service?.popular || false,
@@ -1486,6 +1656,15 @@ function ServiceForm({ item, saving, onSave, onClose }: {
         <div className="space-y-2">
           <Label>Icon (emoji)</Label>
           <Input value={form.icon} onChange={e => setForm(s => ({ ...s, icon: e.target.value }))} className="bg-input border-border" placeholder="💻" />
+        </div>
+        <div className="space-y-2">
+          <Label>Poster Image URL</Label>
+          <Input value={form.posterImage} onChange={e => setForm(s => ({ ...s, posterImage: e.target.value }))} className="bg-input border-border" placeholder="https://example.com/poster.jpg" />
+          {form.posterImage && (
+            <div className="mt-2 rounded-lg overflow-hidden h-24">
+              <img src={form.posterImage} alt="Poster preview" className="w-full h-full object-cover" />
+            </div>
+          )}
         </div>
         <div className="space-y-2">
           <Label>Price</Label>
@@ -1914,6 +2093,118 @@ function SiteSettingsPanel({ siteConfig, apiFetch, toast, fetchAllData }: {
             </div>
           ))}
           {statsList.length === 0 && <p className="text-sm text-muted-foreground">No stats configured. Click &quot;Add Stat&quot; to add one.</p>}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+// ==================== CHATBOT SETTINGS PANEL ====================
+
+function ChatbotSettingsPanel({ chatbotConfig, apiFetch, toast, fetchAllData }: {
+  chatbotConfig: ChatbotConfig;
+  apiFetch: (url: string, options?: RequestInit) => Promise<unknown>;
+  toast: (props: { title: string; description: string; variant?: 'destructive' | 'default' | null }) => void;
+  fetchAllData: () => Promise<void>;
+}) {
+  const [config, setConfig] = useState(chatbotConfig);
+  const [saving, setSaving] = useState(false);
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      await apiFetch('/api/site-config', {
+        method: 'PUT',
+        body: JSON.stringify({
+          chatbot_provider: config.chatbot_provider,
+          chatbot_api_key: config.chatbot_api_key,
+          chatbot_model: config.chatbot_model,
+          chatbot_system_prompt: config.chatbot_system_prompt,
+        }),
+      });
+      toast({ title: 'Saved', description: 'Chatbot settings saved successfully' });
+      await fetchAllData();
+    } catch (err) {
+      toast({ title: 'Error', description: (err as Error).message, variant: 'destructive' });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <h2 className="text-2xl font-bold text-foreground">Chatbot Settings</h2>
+      <p className="text-muted-foreground text-sm">Configure AI chatbot provider, API key, model, and behavior</p>
+      <Card className="glass-card border-border">
+        <CardContent className="p-6 space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label>API Provider</Label>
+              <Select value={config.chatbot_provider || 'Groq'} onValueChange={v => setConfig(s => ({ ...s, chatbot_provider: v }))}>
+                <SelectTrigger className="bg-input border-border"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Groq">Groq</SelectItem>
+                  <SelectItem value="OpenAI">OpenAI</SelectItem>
+                  <SelectItem value="Custom">Custom</SelectItem>
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground">Select your AI provider. Groq uses the OpenAI-compatible API.</p>
+            </div>
+            <div className="space-y-2">
+              <Label>Model</Label>
+              <Input
+                placeholder="llama-3.3-70b-versatile"
+                value={config.chatbot_model}
+                onChange={e => setConfig(s => ({ ...s, chatbot_model: e.target.value }))}
+                className="bg-input border-border"
+              />
+              <p className="text-xs text-muted-foreground">Model name for the selected provider</p>
+            </div>
+            <div className="space-y-2 sm:col-span-2">
+              <Label>API Key</Label>
+              <Input
+                type="password"
+                placeholder="Enter your API key"
+                value={config.chatbot_api_key}
+                onChange={e => setConfig(s => ({ ...s, chatbot_api_key: e.target.value }))}
+                className="bg-input border-border"
+              />
+              <p className="text-xs text-muted-foreground">Your API key is stored securely in the database and never exposed to the client</p>
+            </div>
+            <div className="space-y-2 sm:col-span-2">
+              <Label>System Prompt (Optional)</Label>
+              <Textarea
+                placeholder="You are an AI assistant for a portfolio website. You are friendly, professional, and knowledgeable..."
+                value={config.chatbot_system_prompt}
+                onChange={e => setConfig(s => ({ ...s, chatbot_system_prompt: e.target.value }))}
+                rows={5}
+                className="bg-input border-border"
+              />
+              <p className="text-xs text-muted-foreground">Custom system prompt for the chatbot. If empty, a default prompt with portfolio context will be used.</p>
+            </div>
+          </div>
+
+          <Separator className="bg-border" />
+
+          <div className="rounded-lg bg-muted/30 border border-border p-4 space-y-2">
+            <div className="flex items-center gap-2 text-sm font-medium text-foreground">
+              <Bot className="w-4 h-4" />
+              How it works
+            </div>
+            <ul className="text-xs text-muted-foreground space-y-1 list-disc list-inside">
+              <li>If an API key is set and provider is &quot;Groq&quot; or &quot;Custom&quot;, the chatbot will use the Groq API directly</li>
+              <li>If no API key is set, the chatbot falls back to the default AI provider</li>
+              <li>Portfolio data (projects, skills, services) is automatically included as context for the AI</li>
+              <li>The system prompt is prepended with portfolio context so the AI can answer questions about your work</li>
+            </ul>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <Button onClick={handleSave} disabled={saving} className="bg-gradient-to-r from-violet-500 to-cyan-500 text-white hover:from-violet-600 hover:to-cyan-600">
+              {saving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
+              Save Settings
+            </Button>
+          </div>
         </CardContent>
       </Card>
     </div>
