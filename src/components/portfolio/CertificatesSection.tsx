@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { ExternalLink, Calendar, Building2, Award } from 'lucide-react';
 
 interface CertificateCardProps {
-  certificate: typeof certificates[number];
+  certificate: typeof fallbackCertificates[number];
 }
 
 function CertificateCard({ certificate }: CertificateCardProps) {
@@ -40,7 +40,7 @@ function CertificateCard({ certificate }: CertificateCardProps) {
             {/* Title Overlay at Bottom */}
             <div className="absolute bottom-0 left-0 right-0 p-5">
               <div className="flex items-center gap-2 mb-2">
-                <Award className="w-4 h-4 text-violet-400" />
+                <Award className="w-4 h-4 dark:text-violet-400 text-violet-600" />
                 <Badge variant="secondary" className="bg-violet-500/20 dark:text-violet-300 text-violet-600 border-violet-500/30 text-xs">
                   Certificate
                 </Badge>
@@ -74,13 +74,13 @@ function CertificateCard({ certificate }: CertificateCardProps) {
 
             {/* Organization */}
             <div className="flex items-center gap-2 mb-2">
-              <Building2 className="w-4 h-4 text-cyan-400" />
+              <Building2 className="w-4 h-4 dark:text-cyan-400 text-cyan-600" />
               <span className="text-sm text-foreground/80">{certificate.organization}</span>
             </div>
 
             {/* Issue Date */}
             <div className="flex items-center gap-2 mb-4">
-              <Calendar className="w-4 h-4 text-emerald-400" />
+              <Calendar className="w-4 h-4 dark:text-emerald-400 text-emerald-600" />
               <span className="text-sm text-foreground/80">Issued: {certificate.issueDate}</span>
             </div>
 
@@ -111,7 +111,7 @@ function CertificateCard({ certificate }: CertificateCardProps) {
             <Button
               variant="outline"
               size="sm"
-              className="w-full border-cyan-500/30 bg-cyan-500/10 text-cyan-300 hover:bg-cyan-500/20 hover:text-cyan-200"
+              className="w-full border-cyan-500/30 bg-cyan-500/10 dark:text-cyan-300 text-cyan-600 hover:bg-cyan-500/20 dark:hover:text-cyan-200 hover:text-cyan-700"
             >
               <ExternalLink className="w-3.5 h-3.5 mr-1.5" />
               Verify Certificate

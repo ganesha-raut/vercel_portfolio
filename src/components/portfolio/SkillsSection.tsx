@@ -50,7 +50,7 @@ const itemVariants = {
   visible: {
     opacity: 1,
     y: 0,
-    transition: { duration: 0.5, ease: 'easeOut' },
+    transition: { duration: 0.5, ease: 'easeOut' as const },
   },
 };
 
@@ -60,7 +60,7 @@ function CustomTooltip({ active, payload, label }: { active?: boolean; payload?:
   return (
     <div className="glass-card rounded-lg px-3 py-2 text-sm">
       <p className="font-semibold text-foreground">{label}</p>
-      <p className="text-purple-400">
+      <p className="dark:text-purple-400 text-purple-600">
         Average: <span className="font-mono font-bold">{payload[0].value}%</span>
       </p>
     </div>
@@ -77,7 +77,7 @@ export default function SkillsSection() {
     return { category: cat.name, level: avg, fullMark: 100 };
   });
 
-  const sectionRef = useRef<HTMLElement>(null);
+  const sectionRef = useRef<HTMLDivElement>(null);
   const isInView = useInView(sectionRef, { once: true, margin: '-100px' });
 
   const radarRef = useRef<HTMLDivElement>(null);

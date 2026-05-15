@@ -151,7 +151,7 @@ function ProjectCard({
 
       {/* Content */}
       <div className="p-5">
-        <h3 className="text-lg font-bold text-foreground mb-2 group-hover:text-violet-400 transition-colors">
+        <h3 className="text-lg font-bold text-foreground mb-2 group-hover:dark:text-violet-400 group-hover:text-violet-600 transition-colors">
           {project.title}
         </h3>
 
@@ -194,7 +194,7 @@ function ProjectCard({
               href={project.liveUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-xs text-violet-400 hover:text-violet-300 transition-colors font-medium flex items-center gap-1"
+              className="text-xs dark:text-violet-400 text-violet-600 hover:dark:text-violet-300 hover:text-violet-700 transition-colors font-medium flex items-center gap-1"
               onClick={(e) => e.stopPropagation()}
             >
               View

@@ -3,7 +3,6 @@
 import { useState, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import { ThemeProvider } from 'next-themes';
-import { AnimatePresence, motion } from 'framer-motion';
 import Navigation from '@/components/portfolio/Navigation';
 import HeroSection from '@/components/portfolio/HeroSection';
 import AboutSection from '@/components/portfolio/AboutSection';
@@ -19,7 +18,7 @@ import Footer from '@/components/portfolio/Footer';
 import AIChatbot from '@/components/portfolio/AIChatbot';
 import { PortfolioProvider } from '@/components/portfolio/PortfolioDataProvider';
 
-// Dynamic import for the massive AdminDashboard (93KB) to reduce initial bundle
+// Dynamic import for the massive AdminDashboard to reduce initial bundle
 const AdminDashboard = dynamic(
   () => import('@/components/portfolio/AdminDashboard'),
   { ssr: false, loading: () => <div className="min-h-screen flex items-center justify-center"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-violet-500" /></div> }
@@ -30,13 +29,6 @@ const ProjectDetail = dynamic(
   () => import('@/components/portfolio/ProjectDetail'),
   { ssr: false, loading: () => <div className="min-h-screen flex items-center justify-center"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-violet-500" /></div> }
 );
-
-const sectionFadeIn = {
-  initial: { opacity: 0, y: 20 },
-  animate: { opacity: 1, y: 0 },
-  exit: { opacity: 0, y: -20 },
-  transition: { duration: 0.35, ease: 'easeOut' },
-};
 
 export default function Home() {
   const [activeSection, setActiveSection] = useState(() => {
@@ -63,71 +55,58 @@ export default function Home() {
     if (section.startsWith('project-')) {
       setSelectedProjectId(section.replace('project-', ''));
       setActiveSection('project-detail');
+      window.location.hash = 'project-detail';
     } else {
       setSelectedProjectId(null);
       setActiveSection(section);
+      window.location.hash = section;
+    }
+  };
+
+  const renderSection = () => {
+    switch (activeSection) {
+      case 'hero':
+        return <HeroSection onNavigate={handleNavigate} />;
+      case 'about':
+        return <AboutSection />;
+      case 'projects':
+        return <ProjectsSection onNavigate={handleNavigate} />;
+      case 'project-detail':
+        return selectedProjectId ? (
+          <ProjectDetail projectId={selectedProjectId} onBack={() => handleNavigate('projects')} />
+        ) : null;
+      case 'skills':
+        return (
+          <>
+            <SkillsSection />
+            <TechStackSlider />
+            <CareerBanner onNavigate={handleNavigate} />
+          </>
+        );
+      case 'services':
+        return <ServicesSection onNavigate={handleNavigate} />;
+      case 'certificates':
+        return <CertificatesSection />;
+      case 'contact':
+        return <ContactSection />;
+      case 'admin':
+        return <AdminDashboard />;
+      default:
+        return <HeroSection onNavigate={handleNavigate} />;
     }
   };
 
   return (
     <ThemeProvider attribute="class" defaultTheme="dark" enableSystem disableTransitionOnChange>
       <PortfolioProvider>
-      <div className="min-h-screen flex flex-col">
-        <Navigation activeSection={activeSection} onSectionChange={handleNavigate} />
-        <main className="flex-1">
-          <AnimatePresence mode="wait">
-            {activeSection === 'hero' && (
-              <motion.div key="hero" {...sectionFadeIn}>
-                <HeroSection onNavigate={handleNavigate} />
-              </motion.div>
-            )}
-            {activeSection === 'about' && (
-              <motion.div key="about" {...sectionFadeIn}>
-                <AboutSection />
-              </motion.div>
-            )}
-            {activeSection === 'projects' && (
-              <motion.div key="projects" {...sectionFadeIn}>
-                <ProjectsSection onNavigate={handleNavigate} />
-              </motion.div>
-            )}
-            {activeSection === 'project-detail' && selectedProjectId && (
-              <motion.div key="project-detail" {...sectionFadeIn}>
-                <ProjectDetail projectId={selectedProjectId} onBack={() => handleNavigate('projects')} />
-              </motion.div>
-            )}
-            {activeSection === 'skills' && (
-              <motion.div key="skills" {...sectionFadeIn}>
-                <SkillsSection />
-                <TechStackSlider />
-                <CareerBanner onNavigate={handleNavigate} />
-              </motion.div>
-            )}
-            {activeSection === 'services' && (
-              <motion.div key="services" {...sectionFadeIn}>
-                <ServicesSection onNavigate={handleNavigate} />
-              </motion.div>
-            )}
-            {activeSection === 'certificates' && (
-              <motion.div key="certificates" {...sectionFadeIn}>
-                <CertificatesSection />
-              </motion.div>
-            )}
-            {activeSection === 'contact' && (
-              <motion.div key="contact" {...sectionFadeIn}>
-                <ContactSection />
-              </motion.div>
-            )}
-            {activeSection === 'admin' && (
-              <motion.div key="admin" {...sectionFadeIn}>
-                <AdminDashboard />
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </main>
-        <Footer />
-        <AIChatbot />
-      </div>
+        <div className="min-h-screen flex flex-col">
+          <Navigation activeSection={activeSection} onSectionChange={handleNavigate} />
+          <main className="flex-1">
+            {renderSection()}
+          </main>
+          <Footer />
+          <AIChatbot />
+        </div>
       </PortfolioProvider>
     </ThemeProvider>
   );

@@ -18,6 +18,7 @@ import {
   CheckCircle2,
   Loader2,
   ArrowRight,
+  ExternalLink,
 } from 'lucide-react';
 
 export default function ContactSection() {
@@ -105,7 +106,7 @@ export default function ContactSection() {
       label: 'Email',
       value: personalInfo.email,
       href: `mailto:${personalInfo.email}`,
-      color: 'text-violet-400',
+      color: 'dark:text-violet-400 text-violet-600',
       bg: 'bg-violet-500/10',
     },
     {
@@ -113,7 +114,7 @@ export default function ContactSection() {
       label: 'Phone',
       value: personalInfo.phone,
       href: `tel:${personalInfo.phone.replace(/\s/g, '')}`,
-      color: 'text-cyan-400',
+      color: 'dark:text-cyan-400 text-cyan-600',
       bg: 'bg-cyan-500/10',
     },
     {
@@ -121,7 +122,7 @@ export default function ContactSection() {
       label: 'Location',
       value: personalInfo.location,
       href: '#',
-      color: 'text-emerald-400',
+      color: 'dark:text-emerald-400 text-emerald-600',
       bg: 'bg-emerald-500/10',
     },
   ];
@@ -221,7 +222,7 @@ export default function ContactSection() {
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
                 <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500" />
               </span>
-              <span className="text-emerald-400 text-sm font-medium">
+              <span className="dark:text-emerald-400 text-emerald-600 text-sm font-medium">
                 {personalInfo.availability}
               </span>
             </div>
@@ -233,7 +234,7 @@ export default function ContactSection() {
               /* Success State */
               <div className="flex flex-col items-center justify-center py-12 text-center">
                 <div className="w-16 h-16 rounded-full bg-emerald-500/20 flex items-center justify-center mb-4 animate-in zoom-in duration-500">
-                  <CheckCircle2 className="w-8 h-8 text-emerald-400" />
+                  <CheckCircle2 className="w-8 h-8 dark:text-emerald-400 text-emerald-600" />
                 </div>
                 <h3 className="text-xl font-bold text-foreground mb-2">
                   Message Sent!

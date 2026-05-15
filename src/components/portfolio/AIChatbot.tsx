@@ -140,7 +140,7 @@ export default function AIChatbot() {
                 >
                   {msg.role === 'assistant' && (
                     <div className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-r from-purple-600/30 to-cyan-500/30">
-                      <Bot className="h-4 w-4 text-purple-400" />
+                      <Bot className="h-4 w-4 dark:text-purple-400 text-purple-600" />
                     </div>
                   )}
                   <div
@@ -164,7 +164,7 @@ export default function AIChatbot() {
               {isLoading && (
                 <div className="flex gap-2 justify-start">
                   <div className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-r from-purple-600/30 to-cyan-500/30">
-                    <Bot className="h-4 w-4 text-purple-400" />
+                    <Bot className="h-4 w-4 dark:text-purple-400 text-purple-600" />
                   </div>
                   <div className="flex items-center gap-1 rounded-2xl bg-muted/50 px-4 py-3">
                     <span className="h-2 w-2 animate-bounce rounded-full bg-muted-foreground/50 [animation-delay:0ms]" />

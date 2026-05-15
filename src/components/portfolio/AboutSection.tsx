@@ -40,7 +40,7 @@ const itemVariants = {
   visible: {
     opacity: 1,
     y: 0,
-    transition: { duration: 0.6, ease: 'easeOut' },
+    transition: { duration: 0.6, ease: 'easeOut' as const },
   },
 };
 
@@ -49,7 +49,7 @@ const timelineItemVariants = {
   visible: {
     opacity: 1,
     x: 0,
-    transition: { duration: 0.6, ease: 'easeOut' },
+    transition: { duration: 0.6, ease: 'easeOut' as const },
   },
 };
 
@@ -76,7 +76,6 @@ function OrbitingIcon({
         // @ts-expect-error CSS custom properties
         '--orbit-radius': `${orbitRadius}px`,
         '--orbit-duration': isHovered ? `${orbitDuration * 2}s` : `${orbitDuration}s`,
-        transform: `rotate(${startAngle}deg) translateX(${orbitRadius}px) rotate(-${startAngle}deg)`,
         animationDelay: `${-startAngle / 360 * orbitDuration}s`,
         marginTop: '-20px',
         marginLeft: '-20px',
@@ -84,7 +83,7 @@ function OrbitingIcon({
       onMouseEnter={() => setShowTooltip(true)}
       onMouseLeave={() => setShowTooltip(false)}
     >
-      <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-lg glass-card flex items-center justify-center text-lg sm:text-xl transition-all duration-300 hover:scale-110 hover:shadow-lg hover:shadow-violet-500/20 cursor-default relative">
+      <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-lg bg-[var(--glass-card-bg)] backdrop-blur-xl border border-[var(--glass-card-border)] shadow-[var(--glass-card-shadow)] flex items-center justify-center text-lg sm:text-xl transition-all duration-300 hover:scale-110 hover:shadow-lg hover:shadow-violet-500/20 cursor-default relative">
         <span>{tech.icon}</span>
         {/* Tooltip */}
         {showTooltip && (
@@ -112,7 +111,7 @@ export default function AboutSection() {
     startAngle: (i / 8) * 360,
   }));
 
-  const sectionRef = useRef<HTMLElement>(null);
+  const sectionRef = useRef<HTMLDivElement>(null);
   const isInView = useInView(sectionRef, { once: true, margin: '-100px' });
 
   const timelineRef = useRef<HTMLDivElement>(null);

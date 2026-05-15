@@ -295,7 +295,7 @@ export default function AdminDashboard() {
 
   const openEditDialog = (type: string, item: Record<string, unknown>) => {
     setDialogType(type);
-    setEditingItem(item);
+    setEditingItem(item as Record<string, unknown>);
     setDialogOpen(true);
   };
 
@@ -1043,19 +1043,19 @@ export default function AdminDashboard() {
 
     switch (dialogType) {
       case 'project':
-        return <ProjectForm item={isEditing ? editingItem : null} saving={saving} onSave={(data) => isEditing ? updateItem('projects', (editingItem as Project).id, data) : createItem('projects', data)} onClose={() => { setDialogOpen(false); setEditingItem(null); }} />;
+        return <ProjectForm item={isEditing ? editingItem : null} saving={saving} onSave={(data) => isEditing ? updateItem('projects', (editingItem as unknown as Project).id, data) : createItem('projects', data)} onClose={() => { setDialogOpen(false); setEditingItem(null); }} />;
       case 'skill':
-        return <SkillForm item={isEditing ? editingItem : null} saving={saving} onSave={(data) => isEditing ? updateItem('skills', (editingItem as Skill).id, data) : createItem('skills', data)} onClose={() => { setDialogOpen(false); setEditingItem(null); }} />;
+        return <SkillForm item={isEditing ? editingItem : null} saving={saving} onSave={(data) => isEditing ? updateItem('skills', (editingItem as unknown as Skill).id, data) : createItem('skills', data)} onClose={() => { setDialogOpen(false); setEditingItem(null); }} />;
       case 'certificate':
-        return <CertificateForm item={isEditing ? editingItem : null} saving={saving} onSave={(data) => isEditing ? updateItem('certificates', (editingItem as Certificate).id, data) : createItem('certificates', data)} onClose={() => { setDialogOpen(false); setEditingItem(null); }} />;
+        return <CertificateForm item={isEditing ? editingItem : null} saving={saving} onSave={(data) => isEditing ? updateItem('certificates', (editingItem as unknown as Certificate).id, data) : createItem('certificates', data)} onClose={() => { setDialogOpen(false); setEditingItem(null); }} />;
       case 'service':
-        return <ServiceForm item={isEditing ? editingItem : null} saving={saving} onSave={(data) => isEditing ? updateItem('services', (editingItem as Service).id, data) : createItem('services', data)} onClose={() => { setDialogOpen(false); setEditingItem(null); }} />;
+        return <ServiceForm item={isEditing ? editingItem : null} saving={saving} onSave={(data) => isEditing ? updateItem('services', (editingItem as unknown as Service).id, data) : createItem('services', data)} onClose={() => { setDialogOpen(false); setEditingItem(null); }} />;
       case 'testimonial':
-        return <TestimonialForm item={isEditing ? editingItem : null} saving={saving} onSave={(data) => isEditing ? updateItem('testimonials', (editingItem as Testimonial).id, data) : createItem('testimonials', data)} onClose={() => { setDialogOpen(false); setEditingItem(null); }} />;
+        return <TestimonialForm item={isEditing ? editingItem : null} saving={saving} onSave={(data) => isEditing ? updateItem('testimonials', (editingItem as unknown as Testimonial).id, data) : createItem('testimonials', data)} onClose={() => { setDialogOpen(false); setEditingItem(null); }} />;
       case 'timeline':
-        return <TimelineForm item={isEditing ? editingItem : null} saving={saving} onSave={(data) => isEditing ? updateItem('timeline', (editingItem as TimelineEntry).id, data) : createItem('timeline', data)} onClose={() => { setDialogOpen(false); setEditingItem(null); }} />;
+        return <TimelineForm item={isEditing ? editingItem : null} saving={saving} onSave={(data) => isEditing ? updateItem('timeline', (editingItem as unknown as TimelineEntry).id, data) : createItem('timeline', data)} onClose={() => { setDialogOpen(false); setEditingItem(null); }} />;
       case 'social-link':
-        return <SocialLinkForm item={isEditing ? editingItem : null} saving={saving} onSave={(data) => isEditing ? updateItem('social-links', (editingItem as SocialLink).id, data) : createItem('social-links', data)} onClose={() => { setDialogOpen(false); setEditingItem(null); }} />;
+        return <SocialLinkForm item={isEditing ? editingItem : null} saving={saving} onSave={(data) => isEditing ? updateItem('social-links', (editingItem as unknown as SocialLink).id, data) : createItem('social-links', data)} onClose={() => { setDialogOpen(false); setEditingItem(null); }} />;
       default:
         return null;
     }
@@ -1702,7 +1702,7 @@ function SocialLinkForm({ item, saving, onSave, onClose }: {
 function SmtpSettingsPanel({ smtpConfig, apiFetch, toast, fetchAllData }: {
   smtpConfig: SmtpConfig;
   apiFetch: (url: string, options?: RequestInit) => Promise<unknown>;
-  toast: (props: { title: string; description: string; variant?: string }) => void;
+  toast: (props: { title: string; description: string; variant?: 'destructive' | 'default' | null }) => void;
   fetchAllData: () => Promise<void>;
 }) {
   const [smtp, setSmtp] = useState(smtpConfig);
@@ -1783,7 +1783,7 @@ function SmtpSettingsPanel({ smtpConfig, apiFetch, toast, fetchAllData }: {
 function SiteSettingsPanel({ siteConfig, apiFetch, toast, fetchAllData }: {
   siteConfig: SiteConfigData;
   apiFetch: (url: string, options?: RequestInit) => Promise<unknown>;
-  toast: (props: { title: string; description: string; variant?: string }) => void;
+  toast: (props: { title: string; description: string; variant?: 'destructive' | 'default' | null }) => void;
   fetchAllData: () => Promise<void>;
 }) {
   const personalInfo = (siteConfig.personalInfo || {}) as Record<string, string>;

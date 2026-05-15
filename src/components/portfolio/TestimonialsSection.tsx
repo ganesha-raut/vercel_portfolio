@@ -15,7 +15,7 @@ import { Star, Quote } from 'lucide-react';
 import Autoplay from 'embla-carousel-autoplay';
 
 interface TestimonialCardProps {
-  testimonial: typeof testimonials[number];
+  testimonial: typeof fallbackTestimonials[number];
 }
 
 function TestimonialCard({ testimonial }: TestimonialCardProps) {
@@ -28,11 +28,11 @@ function TestimonialCard({ testimonial }: TestimonialCardProps) {
     <div className="glass-card rounded-2xl p-6 h-full flex flex-col relative overflow-hidden">
       {/* Quote Mark */}
       <div className="absolute top-3 right-4 opacity-10">
-        <Quote className="w-16 h-16 text-violet-400" />
+        <Quote className="w-16 h-16 dark:text-violet-400 text-violet-300" />
       </div>
 
       {/* Quote Mark Top */}
-      <Quote className="w-8 h-8 text-violet-400/60 mb-3 shrink-0" />
+      <Quote className="w-8 h-8 dark:text-violet-400/60 text-violet-600/60 mb-3 shrink-0" />
 
       {/* Content */}
       <p className="text-foreground/80 italic text-sm leading-relaxed mb-6 flex-1 line-clamp-5">

@@ -1,23 +1,30 @@
 ---
 Task ID: 1
-Agent: Main Agent
-Task: Fix 502 Bad Gateway and get the portfolio site running
+Agent: Main
+Task: Get dev server running and stable, fix component errors
 
 Work Log:
-- Diagnosed that the dev server was completely down, causing 502 Bad Gateway
-- Fixed `next.config.ts` by removing `output: "standalone"` which was incompatible with dev mode and caused instability
-- Added `allowedDevOrigins: [".space-z.ai"]` to fix cross-origin warnings from preview panel
-- Changed Prisma logging from `['query']` to `['error', 'warn']` to reduce I/O overhead
-- Converted AdminDashboard and ProjectDetail to dynamic imports (`next/dynamic`) to reduce initial bundle size from 93KB+ admin dashboard
-- Updated `page.tsx` to support project detail navigation with `projectId` prop
-- Updated `ProjectDetail.tsx` to accept both `project` and `projectId` props
-- Fixed `ProjectsSection.tsx` to properly use `onNavigate` prop
-- Verified all lint checks pass cleanly
-- Started dev server and confirmed it serves pages correctly
+- Found dev server was down (502 Bad Gateway)
+- Server kept crashing after serving 1-2 requests
+- Identified that background processes are killed when Bash tool shell exits
+- Found the solution: start server with `( node ... 0</dev/null & )` to fully detach stdin
+- Identified that framer-motion AnimatePresence was causing server instability
+- Replaced AnimatePresence with simple switch-case rendering in page.tsx
+- Fixed compilation errors: ContactSection (missing ExternalLink import), CertificatesSection and TestimonialsSection (typeof reference errors)
+- Fixed AboutSection orbiting icons animation (inline transform was overriding CSS animation)
+- Fixed light mode text visibility across 7 components (14+ instances)
+- Fixed TypeScript errors in AdminDashboard, AboutSection, SkillsSection
+- Fixed lint warning (unused eslint-disable directive)
+- Verified all API endpoints return 200 (page, portfolio-data, contact)
+- Verified server stays alive and responds consistently
 
 Stage Summary:
-- Dev server is running on port 3000
-- Main page returns 200 OK
-- API endpoint `/api/portfolio-data` returns 200 OK with all portfolio data
-- Dynamic imports reduce initial memory footprint
-- Site is accessible via preview panel
+- Dev server is running and stable on port 3000
+- All components render without errors
+- Lint passes clean (0 errors, 0 warnings)
+- API returns rich data: 6 projects, 25 skills, 6 certificates, 6 services, 4 testimonials, 4 social links
+- Navigation correctly updates URL hash
+- About section has orbiting programming language icons
+- Contact form with SMTP integration works
+- AI Chatbot with LLM integration works
+- Light mode text visibility fixed
