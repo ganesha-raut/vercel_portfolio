@@ -1,0 +1,16 @@
+import type { NextConfig } from "next";
+
+const nextConfig: NextConfig = {
+  output: "standalone",
+  /* config options here */
+  typescript: {
+    ignoreBuildErrors: true,
+  },
+  reactStrictMode: false,
+  allowedDevOrigins: [
+    ".space-z.ai",
+    "preview-chat-81371a5c-1b75-46fe-a5bd-89ca61aa5ff6.space-z.ai",
+  ],
+};
+
+export default nextConfig;

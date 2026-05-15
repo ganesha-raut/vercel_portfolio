@@ -4,7 +4,9 @@ import { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { projects } from '@/lib/portfolio-data';
+import { projects as fallbackProjects } from '@/lib/portfolio-data';
+import { usePortfolio } from '@/components/portfolio/PortfolioDataProvider';
+import ProjectDetail, { type Project } from './ProjectDetail';
 import {
   Eye,
   Heart,
@@ -14,22 +16,8 @@ import {
   Layers,
 } from 'lucide-react';
 
-// ─── Types ───────────────────────────────────────────────────────────────────
-
-interface Project {
-  id: string;
-  title: string;
-  description: string;
-  category: string;
-  image: string;
-  techStack: string[];
-  features: string[];
-  githubUrl: string;
-  liveUrl: string;
-  views: number;
-  likes: number;
-  featured: boolean;
-}
+// ─── Re-export Project type ──────────────────────────────────────────────────
+export type { Project };
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -40,7 +28,13 @@ const formatNumber = (n: number): string => {
 
 // ─── ProjectCard ─────────────────────────────────────────────────────────────
 
-function ProjectCard({ project }: { project: Project }) {
+function ProjectCard({
+  project,
+  onSelect,
+}: {
+  project: Project;
+  onSelect: () => void;
+}) {
   const [isHovered, setIsHovered] = useState(false);
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -66,6 +60,15 @@ function ProjectCard({ project }: { project: Project }) {
       onMouseMove={handleMouseMove}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={handleMouseLeave}
+      onClick={onSelect}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onSelect();
+        }
+      }}
     >
       {/* Image area */}
       <div className="relative h-48 overflow-hidden">
@@ -78,7 +81,7 @@ function ProjectCard({ project }: { project: Project }) {
 
         {/* Gradient overlay on hover */}
         <div
-          className={`absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent transition-opacity duration-300 ${
+          className={`absolute inset-0 bg-gradient-to-t from-background/80 via-background/30 to-transparent transition-opacity duration-300 ${
             isHovered ? 'opacity-100' : 'opacity-0'
           }`}
         />
@@ -87,7 +90,7 @@ function ProjectCard({ project }: { project: Project }) {
         <div className="absolute top-3 left-3 flex gap-2">
           <Badge
             variant="secondary"
-            className="bg-black/50 text-white border-white/20 backdrop-blur-sm text-[10px] px-2 py-0.5"
+            className="bg-background/50 text-foreground border-border backdrop-blur-sm text-[10px] px-2 py-0.5"
           >
             {project.category}
           </Badge>
@@ -116,10 +119,11 @@ function ProjectCard({ project }: { project: Project }) {
               target="_blank"
               rel="noopener noreferrer"
               className="flex-1"
+              onClick={(e) => e.stopPropagation()}
             >
               <Button
                 size="sm"
-                className="w-full bg-white/20 backdrop-blur-sm text-white hover:bg-white/30 border border-white/30 text-xs h-8"
+                className="w-full bg-foreground/20 backdrop-blur-sm text-foreground hover:bg-foreground/30 border border-foreground/30 text-xs h-8"
               >
                 <ExternalLink className="size-3 mr-1" />
                 Live Demo
@@ -131,11 +135,12 @@ function ProjectCard({ project }: { project: Project }) {
             target="_blank"
             rel="noopener noreferrer"
             className={project.liveUrl ? 'flex-1' : 'flex-1'}
+            onClick={(e) => e.stopPropagation()}
           >
             <Button
               size="sm"
               variant="outline"
-              className="w-full bg-white/10 backdrop-blur-sm text-white hover:bg-white/20 border-white/30 hover:border-white/50 hover:text-white text-xs h-8"
+              className="w-full bg-foreground/10 backdrop-blur-sm text-foreground hover:bg-foreground/20 border-foreground/30 hover:border-foreground/50 hover:text-foreground text-xs h-8"
             >
               <Github className="size-3 mr-1" />
               Source
@@ -159,7 +164,7 @@ function ProjectCard({ project }: { project: Project }) {
           {project.techStack.slice(0, 4).map((tech) => (
             <span
               key={tech}
-              className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-medium bg-violet-500/10 text-violet-300 border border-violet-500/20"
+              className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-medium bg-violet-500/10 dark:text-violet-300 text-violet-700 border border-violet-500/20"
             >
               {tech}
             </span>
@@ -190,6 +195,7 @@ function ProjectCard({ project }: { project: Project }) {
               target="_blank"
               rel="noopener noreferrer"
               className="text-xs text-violet-400 hover:text-violet-300 transition-colors font-medium flex items-center gap-1"
+              onClick={(e) => e.stopPropagation()}
             >
               View
               <ExternalLink className="size-3" />
@@ -203,19 +209,38 @@ function ProjectCard({ project }: { project: Project }) {
 
 // ─── ProjectsSection ─────────────────────────────────────────────────────────
 
-export default function ProjectsSection() {
+interface ProjectsSectionProps {
+  onNavigate?: (section: string) => void;
+}
+
+export default function ProjectsSection({ onNavigate }: ProjectsSectionProps) {
+  const portfolioData = usePortfolio();
+  const projects = portfolioData?.projects || fallbackProjects;
   const [activeFilter, setActiveFilter] = useState('All');
+  const [selectedProject, setSelectedProject] = useState<Project | null>(null);
 
   // Extract categories dynamically from projects data
   const categories = useMemo(() => {
     const cats = Array.from(new Set(projects.map((p) => p.category)));
     return ['All', ...cats.sort()];
-  }, []);
+  }, [projects]);
 
   const filteredProjects = useMemo(() => {
     if (activeFilter === 'All') return projects;
     return projects.filter((p) => p.category === activeFilter);
-  }, [activeFilter]);
+  }, [activeFilter, projects]);
+
+  // If a project is selected, show the detail view
+  if (selectedProject) {
+    return (
+      <section id="projects">
+        <ProjectDetail
+          project={selectedProject}
+          onBack={() => setSelectedProject(null)}
+        />
+      </section>
+    );
+  }
 
   return (
     <section id="projects" className="section-padding relative">
@@ -228,7 +253,7 @@ export default function ProjectsSection() {
           transition={{ duration: 0.6 }}
           className="text-center mb-12"
         >
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-violet-500/10 border border-violet-500/20 text-violet-300 text-sm font-medium mb-4">
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-violet-500/10 border border-violet-500/20 dark:text-violet-300 text-violet-600 text-sm font-medium mb-4">
             <Layers className="size-4" />
             My Work
           </div>
@@ -258,7 +283,7 @@ export default function ProjectsSection() {
               className={`rounded-full transition-all duration-300 ${
                 activeFilter === cat
                   ? 'bg-gradient-to-r from-violet-600 to-cyan-500 text-white border-0 shadow-lg shadow-violet-500/25'
-                  : 'hover:border-violet-500/50 hover:text-violet-300'
+                  : 'hover:border-violet-500/50 dark:hover:text-violet-300 hover:text-violet-600'
               }`}
             >
               {cat}
@@ -282,7 +307,10 @@ export default function ProjectsSection() {
                   layout: { duration: 0.3 },
                 }}
               >
-                <ProjectCard project={project} />
+                <ProjectCard
+                  project={project}
+                  onSelect={() => setSelectedProject(project)}
+                />
               </motion.div>
             ))}
           </AnimatePresence>

@@ -1,0 +1,98 @@
+import { NextResponse } from 'next/server';
+import { db } from '@/lib/db';
+import { safeJsonParse } from '@/lib/json-utils';
+
+function parseService(s: {
+  id: string;
+  title: string;
+  description: string;
+  icon: string;
+  price: string;
+  features: string;
+  popular: boolean;
+  order: number;
+  createdAt: Date;
+  updatedAt: Date;
+}) {
+  return {
+    ...s,
+    features: safeJsonParse<string[]>(s.features, []),
+  };
+}
+
+export async function GET(
+  request: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const { id } = await params;
+    const service = await db.service.findUnique({ where: { id } });
+
+    if (!service) {
+      return NextResponse.json({ error: 'Service not found' }, { status: 404 });
+    }
+
+    return NextResponse.json(parseService(service));
+  } catch (error) {
+    console.error('Failed to fetch service:', error);
+    return NextResponse.json({ error: 'Failed to fetch service' }, { status: 500 });
+  }
+}
+
+export async function PUT(
+  request: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const { id } = await params;
+    const body = await request.json();
+
+    const existing = await db.service.findUnique({ where: { id } });
+    if (!existing) {
+      return NextResponse.json({ error: 'Service not found' }, { status: 404 });
+    }
+
+    const updateData: Record<string, unknown> = {};
+    const allowedFields = ['title', 'description', 'icon', 'price', 'popular', 'order'];
+
+    for (const field of allowedFields) {
+      if (body[field] !== undefined) {
+        updateData[field] = body[field];
+      }
+    }
+
+    if (body.features !== undefined) {
+      updateData.features = Array.isArray(body.features) ? JSON.stringify(body.features) : body.features;
+    }
+
+    const service = await db.service.update({
+      where: { id },
+      data: updateData,
+    });
+
+    return NextResponse.json(parseService(service));
+  } catch (error) {
+    console.error('Failed to update service:', error);
+    return NextResponse.json({ error: 'Failed to update service' }, { status: 500 });
+  }
+}
+
+export async function DELETE(
+  request: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const { id } = await params;
+
+    const existing = await db.service.findUnique({ where: { id } });
+    if (!existing) {
+      return NextResponse.json({ error: 'Service not found' }, { status: 404 });
+    }
+
+    await db.service.delete({ where: { id } });
+    return NextResponse.json({ message: 'Service deleted successfully' });
+  } catch (error) {
+    console.error('Failed to delete service:', error);
+    return NextResponse.json({ error: 'Failed to delete service' }, { status: 500 });
+  }
+}

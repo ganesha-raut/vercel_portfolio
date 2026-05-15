@@ -1,8 +1,11 @@
 'use client';
 
-import { techStack } from '@/lib/portfolio-data';
+import { techStack as fallbackTechStack } from '@/lib/portfolio-data';
+import { usePortfolio } from '@/components/portfolio/PortfolioDataProvider';
 
 export default function TechStackSlider() {
+  const portfolioData = usePortfolio();
+  const techStack = portfolioData?.techStack || fallbackTechStack;
   // Double the items for seamless infinite scroll
   const doubledTech = [...techStack, ...techStack];
 

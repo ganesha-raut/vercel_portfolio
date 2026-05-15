@@ -3,7 +3,8 @@
 import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { services } from '@/lib/portfolio-data';
+import { services as fallbackServices } from '@/lib/portfolio-data';
+import { usePortfolio } from '@/components/portfolio/PortfolioDataProvider';
 import {
   CheckCircle,
   Sparkles,
@@ -100,7 +101,7 @@ function ServiceCard({ service, index }: { service: Service; index: number }) {
           className={`w-full rounded-xl transition-all duration-300 ${
             service.popular
               ? 'bg-gradient-to-r from-violet-600 to-cyan-500 text-white hover:shadow-lg hover:shadow-violet-500/25 hover:scale-[1.02] active:scale-[0.98]'
-              : 'bg-white/5 border border-border hover:bg-violet-500/10 hover:border-violet-500/30 hover:text-violet-300'
+              : 'bg-foreground/5 border border-border hover:bg-violet-500/10 hover:border-violet-500/30 dark:hover:text-violet-300 hover:text-violet-600'
           }`}
         >
           {service.popular ? (
@@ -122,7 +123,14 @@ function ServiceCard({ service, index }: { service: Service; index: number }) {
 
 // ─── ServicesSection ─────────────────────────────────────────────────────────
 
-export default function ServicesSection() {
+interface ServicesSectionProps {
+  onNavigate?: (section: string) => void;
+}
+
+export default function ServicesSection({ onNavigate }: ServicesSectionProps) {
+  const portfolioData = usePortfolio();
+  const services = portfolioData?.services || fallbackServices;
+
   return (
     <section id="services" className="section-padding relative">
       <div className="container mx-auto max-w-7xl">
@@ -134,7 +142,7 @@ export default function ServicesSection() {
           transition={{ duration: 0.6 }}
           className="text-center mb-12"
         >
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-violet-500/10 border border-violet-500/20 text-violet-300 text-sm font-medium mb-4">
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-violet-500/10 border border-violet-500/20 dark:text-violet-300 text-violet-600 text-sm font-medium mb-4">
             <Sparkles className="size-4" />
             Services
           </div>
@@ -178,8 +186,12 @@ export default function ServicesSection() {
                 size="lg"
                 className="bg-gradient-to-r from-violet-600 to-cyan-500 text-white hover:shadow-lg hover:shadow-violet-500/25 hover:scale-105 active:scale-95 transition-all duration-300 rounded-xl px-8"
                 onClick={() => {
-                  const el = document.getElementById('contact');
-                  if (el) el.scrollIntoView({ behavior: 'smooth' });
+                  if (onNavigate) {
+                    onNavigate('contact');
+                  } else {
+                    const el = document.getElementById('contact');
+                    if (el) el.scrollIntoView({ behavior: 'smooth' });
+                  }
                 }}
               >
                 <MessageSquare className="size-5 mr-2" />

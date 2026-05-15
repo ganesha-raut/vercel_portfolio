@@ -14,7 +14,8 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent } from '@/components/ui/card';
 import { ChartContainer, type ChartConfig } from '@/components/ui/chart';
-import { skillCategories } from '@/lib/portfolio-data';
+import { skillCategories as fallbackSkillCategories } from '@/lib/portfolio-data';
+import { usePortfolio } from '@/components/portfolio/PortfolioDataProvider';
 
 const chartConfig: ChartConfig = {
   Frontend: { label: 'Frontend', color: '#8b5cf6' },
@@ -25,7 +26,7 @@ const chartConfig: ChartConfig = {
 };
 
 // Build radar data from skill categories
-const radarData = skillCategories.map((cat) => {
+const fallbackRadarData = fallbackSkillCategories.map((cat) => {
   const avg = Math.round(
     cat.skills.reduce((sum, s) => sum + s.level, 0) / cat.skills.length
   );
@@ -67,6 +68,15 @@ function CustomTooltip({ active, payload, label }: { active?: boolean; payload?:
 }
 
 export default function SkillsSection() {
+  const portfolioData = usePortfolio();
+  const skillCategories = portfolioData?.skillCategories || fallbackSkillCategories;
+  const radarData = skillCategories.map((cat) => {
+    const avg = Math.round(
+      cat.skills.reduce((sum, s) => sum + s.level, 0) / cat.skills.length
+    );
+    return { category: cat.name, level: avg, fullMark: 100 };
+  });
+
   const sectionRef = useRef<HTMLElement>(null);
   const isInView = useInView(sectionRef, { once: true, margin: '-100px' });
 
@@ -151,7 +161,7 @@ export default function SkillsSection() {
                             </span>
                           </div>
                           {/* Custom animated progress bar */}
-                          <div className="h-2.5 w-full rounded-full bg-white/5 overflow-hidden">
+                          <div className="h-2.5 w-full rounded-full bg-foreground/5 overflow-hidden">
                             <motion.div
                               className="h-full rounded-full bg-gradient-to-r from-purple-500 via-cyan-500 to-pink-500 relative"
                               initial={{ width: 0 }}
@@ -221,7 +231,7 @@ export default function SkillsSection() {
           <Card className="glass-card border-0 rounded-2xl max-w-xl mx-auto">
             <CardContent className="p-6">
               <ChartContainer config={chartConfig} className="mx-auto aspect-square max-h-[400px]">
-                <RadarChart data={radarData} cx="50%" cy="50%" outerRadius="75%">
+                <RadarChart data={radarData.length > 0 ? radarData : fallbackRadarData} cx="50%" cy="50%" outerRadius="75%">
                   <PolarGrid
                     stroke="rgba(139, 92, 246, 0.15)"
                     strokeDasharray="3 3"

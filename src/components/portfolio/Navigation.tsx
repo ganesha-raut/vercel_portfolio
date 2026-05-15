@@ -1,19 +1,24 @@
 'use client';
 
-import { useState, useEffect, useCallback, useSyncExternalStore } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Menu, Sun, Moon, Terminal } from 'lucide-react';
+import { Menu, Sun, Moon, Terminal, Shield } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from '@/components/ui/sheet';
 import { useTheme } from 'next-themes';
-import { navItems, personalInfo } from '@/lib/portfolio-data';
+import { navItems, personalInfo as fallbackPersonalInfo } from '@/lib/portfolio-data';
+import { usePortfolio } from '@/components/portfolio/PortfolioDataProvider';
 import { cn } from '@/lib/utils';
 
-export default function Navigation() {
-  const [isScrolled, setIsScrolled] = useState(false);
-  const [activeSection, setActiveSection] = useState('hero');
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+interface NavigationProps {
+  activeSection: string;
+  onSectionChange: (section: string) => void;
+}
+
+export default function Navigation({ activeSection, onSectionChange }: NavigationProps) {
   const { theme, setTheme } = useTheme();
+  const portfolioData = usePortfolio();
+  const personalInfo = portfolioData?.personalInfo || fallbackPersonalInfo;
 
   // Handle mount for hydration using useSyncExternalStore
   const mounted = useSyncExternalStore(
@@ -22,59 +27,12 @@ export default function Navigation() {
     () => false
   );
 
-  // Track scroll position for glassmorphism
-  useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 50);
-    };
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    handleScroll();
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
-
-  // IntersectionObserver for active section tracking
-  useEffect(() => {
-    const sectionIds = navItems.map((item) => item.href.replace('#', ''));
-    const observers: IntersectionObserver[] = [];
-
-    sectionIds.forEach((id) => {
-      const element = document.getElementById(id);
-      if (!element) return;
-
-      const observer = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((entry) => {
-            if (entry.isIntersecting) {
-              setActiveSection(id);
-            }
-          });
-        },
-        {
-          rootMargin: '-20% 0px -60% 0px',
-          threshold: 0,
-        }
-      );
-
-      observer.observe(element);
-      observers.push(observer);
-    });
-
-    return () => {
-      observers.forEach((obs) => obs.disconnect());
-    };
-  }, []);
-
   const handleNavClick = useCallback(
-    (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
-      e.preventDefault();
-      const id = href.replace('#', '');
-      const element = document.getElementById(id);
-      if (element) {
-        element.scrollIntoView({ behavior: 'smooth' });
-      }
-      setIsMobileMenuOpen(false);
+    (sectionId: string) => {
+      window.location.hash = sectionId;
+      onSectionChange(sectionId);
     },
-    []
+    [onSectionChange]
   );
 
   const toggleTheme = useCallback(() => {
@@ -86,19 +44,13 @@ export default function Navigation() {
       initial={{ y: -100, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
       transition={{ duration: 0.6, ease: 'easeOut' }}
-      className={cn(
-        'fixed top-0 left-0 right-0 z-50 transition-all duration-500',
-        isScrolled
-          ? 'glass border-b border-white/10 shadow-lg shadow-black/10'
-          : 'bg-transparent'
-      )}
+      className="fixed top-0 left-0 right-0 z-50 transition-all duration-500 glass border-b border-border"
     >
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16 md:h-18">
           {/* Logo */}
-          <a
-            href="#hero"
-            onClick={(e) => handleNavClick(e, '#hero')}
+          <button
+            onClick={() => handleNavClick('hero')}
             className="flex items-center gap-2 group"
           >
             <div className="relative w-9 h-9 rounded-lg bg-gradient-to-br from-violet-500 to-cyan-500 flex items-center justify-center shadow-lg group-hover:shadow-violet-500/30 transition-shadow duration-300">
@@ -107,7 +59,7 @@ export default function Navigation() {
             <span className="text-xl font-bold gradient-text tracking-tight">
               {personalInfo.name}
             </span>
-          </a>
+          </button>
 
           {/* Desktop Navigation */}
           <div className="hidden md:flex items-center gap-1">
@@ -116,15 +68,14 @@ export default function Navigation() {
               const isActive = activeSection === sectionId;
 
               return (
-                <a
+                <button
                   key={item.href}
-                  href={item.href}
-                  onClick={(e) => handleNavClick(e, item.href)}
+                  onClick={() => handleNavClick(sectionId)}
                   className={cn(
                     'relative px-4 py-2 text-sm font-medium transition-colors duration-300 rounded-lg',
                     isActive
-                      ? 'text-white'
-                      : 'text-white/60 hover:text-white/90'
+                      ? 'text-foreground'
+                      : 'text-muted-foreground hover:text-foreground'
                   )}
                 >
                   {item.label}
@@ -132,7 +83,7 @@ export default function Navigation() {
                   {isActive && (
                     <motion.div
                       layoutId="activeNav"
-                      className="absolute inset-0 rounded-lg bg-white/10"
+                      className="absolute inset-0 rounded-lg bg-primary/10"
                       transition={{
                         type: 'spring',
                         stiffness: 380,
@@ -140,11 +91,34 @@ export default function Navigation() {
                       }}
                     />
                   )}
-                  {/* Animated underline on hover */}
-                  <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-0 h-0.5 bg-gradient-to-r from-violet-500 to-cyan-500 transition-all duration-300 group-hover:w-full" />
-                </a>
+                </button>
               );
             })}
+
+            {/* Admin Link */}
+            <button
+              onClick={() => handleNavClick('admin')}
+              className={cn(
+                'relative px-4 py-2 text-sm font-medium transition-colors duration-300 rounded-lg flex items-center gap-1.5',
+                activeSection === 'admin'
+                  ? 'text-foreground'
+                  : 'text-muted-foreground hover:text-foreground'
+              )}
+            >
+              <Shield className="w-4 h-4" />
+              Admin
+              {activeSection === 'admin' && (
+                <motion.div
+                  layoutId="activeNav"
+                  className="absolute inset-0 rounded-lg bg-primary/10"
+                  transition={{
+                    type: 'spring',
+                    stiffness: 380,
+                    damping: 30,
+                  }}
+                />
+              )}
+            </button>
 
             {/* Theme Toggle */}
             {mounted && (
@@ -152,7 +126,7 @@ export default function Navigation() {
                 variant="ghost"
                 size="icon"
                 onClick={toggleTheme}
-                className="ml-2 text-white/60 hover:text-white hover:bg-white/10 rounded-lg"
+                className="ml-2 text-muted-foreground hover:text-foreground hover:bg-foreground/10 rounded-lg"
                 aria-label="Toggle theme"
               >
                 <AnimatePresence mode="wait" initial={false}>
@@ -189,7 +163,7 @@ export default function Navigation() {
                 variant="ghost"
                 size="icon"
                 onClick={toggleTheme}
-                className="text-white/60 hover:text-white hover:bg-white/10 rounded-lg"
+                className="text-muted-foreground hover:text-foreground hover:bg-foreground/10 rounded-lg"
                 aria-label="Toggle theme"
               >
                 {theme === 'dark' ? (
@@ -200,12 +174,12 @@ export default function Navigation() {
               </Button>
             )}
 
-            <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
+            <Sheet>
               <SheetTrigger asChild>
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="text-white/60 hover:text-white hover:bg-white/10 rounded-lg"
+                  className="text-muted-foreground hover:text-foreground hover:bg-foreground/10 rounded-lg"
                   aria-label="Open menu"
                 >
                   <Menu className="h-5 w-5" />
@@ -213,7 +187,7 @@ export default function Navigation() {
               </SheetTrigger>
               <SheetContent
                 side="right"
-                className="w-72 bg-gradient-to-b from-[#0f0c29] via-[#302b63] to-[#24243e] border-white/10"
+                className="w-72 bg-background border-border"
               >
                 <SheetTitle className="sr-only">Navigation Menu</SheetTitle>
                 <div className="flex flex-col gap-2 mt-8">
@@ -233,30 +207,46 @@ export default function Navigation() {
                     const isActive = activeSection === sectionId;
 
                     return (
-                      <motion.a
+                      <motion.button
                         key={item.href}
-                        href={item.href}
-                        onClick={(e) => handleNavClick(e, item.href)}
+                        onClick={() => handleNavClick(sectionId)}
                         initial={{ opacity: 0, x: 20 }}
                         animate={{ opacity: 1, x: 0 }}
                         transition={{ delay: index * 0.05 }}
                         className={cn(
-                          'flex items-center gap-3 px-4 py-3 rounded-xl text-base font-medium transition-all duration-300',
+                          'flex items-center gap-3 px-4 py-3 rounded-xl text-base font-medium transition-all duration-300 w-full text-left',
                           isActive
-                            ? 'bg-white/10 text-white glow'
-                            : 'text-white/60 hover:text-white hover:bg-white/5'
+                            ? 'bg-primary/10 text-foreground'
+                            : 'text-muted-foreground hover:text-foreground hover:bg-foreground/5'
                         )}
                       >
                         <div
                           className={cn(
                             'w-1.5 h-1.5 rounded-full transition-colors',
-                            isActive ? 'bg-cyan-400' : 'bg-white/30'
+                            isActive ? 'bg-cyan-400' : 'bg-muted-foreground/30'
                           )}
                         />
                         {item.label}
-                      </motion.a>
+                      </motion.button>
                     );
                   })}
+
+                  {/* Admin link in mobile */}
+                  <motion.button
+                    onClick={() => handleNavClick('admin')}
+                    initial={{ opacity: 0, x: 20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: navItems.length * 0.05 }}
+                    className={cn(
+                      'flex items-center gap-3 px-4 py-3 rounded-xl text-base font-medium transition-all duration-300 w-full text-left',
+                      activeSection === 'admin'
+                        ? 'bg-primary/10 text-foreground'
+                        : 'text-muted-foreground hover:text-foreground hover:bg-foreground/5'
+                    )}
+                  >
+                    <Shield className="w-4 h-4" />
+                    Admin
+                  </motion.button>
                 </div>
               </SheetContent>
             </Sheet>

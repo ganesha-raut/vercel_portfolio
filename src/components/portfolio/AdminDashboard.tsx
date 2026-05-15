@@ -1,0 +1,1921 @@
+'use client';
+
+import { useState, useEffect, useCallback } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { useToast } from '@/hooks/use-toast';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Badge } from '@/components/ui/badge';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
+import { Slider } from '@/components/ui/slider';
+import { Sheet, SheetContent, SheetTrigger, SheetTitle } from '@/components/ui/sheet';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Separator } from '@/components/ui/separator';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import {
+  LayoutDashboard, FolderKanban, Wrench, Award, Briefcase, MessageSquareQuote, Clock, Link2, Mail, Settings, Shield,
+  Plus, Pencil, Trash2, Loader2, LogOut, Menu, Star, StarOff, Eye, EyeOff, MailOpen, MailX, Search,
+  ChevronDown, ExternalLink, TestTube2, Save, X, Check
+} from 'lucide-react';
+import { cn } from '@/lib/utils';
+
+// ==================== TYPES ====================
+
+interface Project {
+  id: string; title: string; description: string; category: string; image: string;
+  images: string[]; techStack: string[]; features: string[]; githubUrl: string;
+  liveUrl: string; readme: string; views: number; likes: number; featured: boolean; order: number;
+}
+
+interface Skill {
+  id: string; name: string; category: string; icon: string; level: number; order: number;
+}
+
+interface Certificate {
+  id: string; title: string; organization: string; issueDate: string; image: string;
+  verifyUrl: string; skills: string; order: number;
+}
+
+interface Service {
+  id: string; title: string; description: string; icon: string; price: string;
+  features: string[]; popular: boolean; order: number;
+}
+
+interface Testimonial {
+  id: string; name: string; role: string; company: string; avatar: string;
+  content: string; rating: number; createdAt: string;
+}
+
+interface TimelineEntry {
+  id: string; year: string; title: string; description: string; order: number;
+}
+
+interface SocialLink {
+  id: string; platform: string; url: string; icon: string; order: number; visible: boolean;
+}
+
+interface ContactMessage {
+  id: string; name: string; email: string; subject: string; message: string;
+  read: boolean; starred: boolean; createdAt: string;
+}
+
+interface SmtpConfig {
+  smtp_host: string; smtp_port: string; smtp_user: string; smtp_pass: string;
+}
+
+interface SiteConfigData {
+  personalInfo?: Record<string, string>;
+  typingTexts?: string[];
+  stats?: Array<{ label: string; value: number; suffix: string }>;
+  [key: string]: unknown;
+}
+
+type AdminTab = 'dashboard' | 'projects' | 'skills' | 'certificates' | 'services' | 'testimonials' | 'timeline' | 'social-links' | 'messages' | 'smtp' | 'site-settings';
+
+interface AdminState {
+  isLoggedIn: boolean;
+  activeTab: AdminTab;
+  projects: Project[];
+  skills: Skill[];
+  certificates: Certificate[];
+  services: Service[];
+  testimonials: Testimonial[];
+  timeline: TimelineEntry[];
+  socialLinks: SocialLink[];
+  contactMessages: ContactMessage[];
+  smtpConfig: SmtpConfig;
+  siteConfig: SiteConfigData;
+  loading: boolean;
+  loginLoading: boolean;
+}
+
+const ADMIN_TABS: { id: AdminTab; label: string; icon: React.ElementType }[] = [
+  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { id: 'projects', label: 'Projects', icon: FolderKanban },
+  { id: 'skills', label: 'Skills', icon: Wrench },
+  { id: 'certificates', label: 'Certificates', icon: Award },
+  { id: 'services', label: 'Services', icon: Briefcase },
+  { id: 'testimonials', label: 'Testimonials', icon: MessageSquareQuote },
+  { id: 'timeline', label: 'Timeline', icon: Clock },
+  { id: 'social-links', label: 'Social Links', icon: Link2 },
+  { id: 'messages', label: 'Messages', icon: Mail },
+  { id: 'smtp', label: 'SMTP Settings', icon: Settings },
+  { id: 'site-settings', label: 'Site Settings', icon: Shield },
+];
+
+const PROJECT_CATEGORIES = ['AI/ML', 'Full Stack', 'AI/SaaS', 'IoT', 'Developer Tools'];
+const SKILL_CATEGORIES = ['Frontend', 'Backend', 'Database', 'AI & ML', 'DevOps'];
+
+// ==================== MAIN COMPONENT ====================
+
+export default function AdminDashboard() {
+  const [state, setState] = useState<AdminState>({
+    isLoggedIn: false,
+    activeTab: 'dashboard',
+    projects: [],
+    skills: [],
+    certificates: [],
+    services: [],
+    testimonials: [],
+    timeline: [],
+    socialLinks: [],
+    contactMessages: [],
+    smtpConfig: { smtp_host: '', smtp_port: '', smtp_user: '', smtp_pass: '' },
+    siteConfig: {},
+    loading: false,
+    loginLoading: false,
+  });
+
+  // Login form
+  const [loginEmail, setLoginEmail] = useState('admin@portfolio.com');
+  const [loginPassword, setLoginPassword] = useState('');
+
+  // Dialog states
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [editingItem, setEditingItem] = useState<Record<string, unknown> | null>(null);
+  const [dialogType, setDialogType] = useState<string>('');
+  const [saving, setSaving] = useState(false);
+  const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [deleteType, setDeleteType] = useState<string>('');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  // Message detail dialog
+  const [messageDetailOpen, setMessageDetailOpen] = useState(false);
+  const [selectedMessage, setSelectedMessage] = useState<ContactMessage | null>(null);
+
+  // Search
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const { toast } = useToast();
+
+  // ==================== API HELPERS ====================
+
+  const apiFetch = useCallback(async (url: string, options?: RequestInit) => {
+    const res = await fetch(url, {
+      headers: { 'Content-Type': 'application/json' },
+      ...options,
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Request failed');
+    return data;
+  }, []);
+
+  const fetchAllData = useCallback(async () => {
+    setState(s => ({ ...s, loading: true }));
+    try {
+      const [projects, skillsData, certificates, services, testimonials, timeline, socialLinks, contactMessages, smtpConfig, siteConfig] = await Promise.all([
+        apiFetch('/api/projects'),
+        apiFetch('/api/skills'),
+        apiFetch('/api/certificates'),
+        apiFetch('/api/services'),
+        apiFetch('/api/testimonials'),
+        apiFetch('/api/timeline'),
+        apiFetch('/api/social-links?all=true'),
+        apiFetch('/api/contact-messages'),
+        apiFetch('/api/smtp'),
+        apiFetch('/api/site-config'),
+      ]);
+      setState(s => ({
+        ...s,
+        projects,
+        skills: skillsData.skills || [],
+        certificates,
+        services,
+        testimonials,
+        timeline,
+        socialLinks,
+        contactMessages,
+        smtpConfig,
+        siteConfig,
+        loading: false,
+      }));
+    } catch {
+      toast({ title: 'Error', description: 'Failed to fetch data', variant: 'destructive' });
+      setState(s => ({ ...s, loading: false }));
+    }
+  }, [apiFetch, toast]);
+
+  const createItem = useCallback(async (endpoint: string, data: Record<string, unknown>) => {
+    setSaving(true);
+    try {
+      await apiFetch(`/api/${endpoint}`, { method: 'POST', body: JSON.stringify(data) });
+      toast({ title: 'Created', description: 'Item created successfully' });
+      setDialogOpen(false);
+      setEditingItem(null);
+      await fetchAllData();
+    } catch (err) {
+      toast({ title: 'Error', description: (err as Error).message || 'Failed to create', variant: 'destructive' });
+    } finally {
+      setSaving(false);
+    }
+  }, [apiFetch, toast, fetchAllData]);
+
+  const updateItem = useCallback(async (endpoint: string, id: string, data: Record<string, unknown>) => {
+    setSaving(true);
+    try {
+      await apiFetch(`/api/${endpoint}/${id}`, { method: 'PUT', body: JSON.stringify(data) });
+      toast({ title: 'Updated', description: 'Item updated successfully' });
+      setDialogOpen(false);
+      setEditingItem(null);
+      await fetchAllData();
+    } catch (err) {
+      toast({ title: 'Error', description: (err as Error).message || 'Failed to update', variant: 'destructive' });
+    } finally {
+      setSaving(false);
+    }
+  }, [apiFetch, toast, fetchAllData]);
+
+  const deleteItem = useCallback(async (endpoint: string, id: string) => {
+    try {
+      if (endpoint === 'contact-messages') {
+        await apiFetch(`/api/${endpoint}?id=${id}`, { method: 'DELETE' });
+      } else {
+        await apiFetch(`/api/${endpoint}/${id}`, { method: 'DELETE' });
+      }
+      toast({ title: 'Deleted', description: 'Item deleted successfully' });
+      setDeleteId(null);
+      setDeleteType('');
+      await fetchAllData();
+    } catch (err) {
+      toast({ title: 'Error', description: (err as Error).message || 'Failed to delete', variant: 'destructive' });
+    }
+  }, [apiFetch, toast, fetchAllData]);
+
+  // ==================== LOGIN ====================
+
+  useEffect(() => {
+    const isLogged = sessionStorage.getItem('admin_logged_in');
+    if (isLogged === 'true') {
+      setState(s => ({ ...s, isLoggedIn: true }));
+    }
+  }, []);
+
+  useEffect(() => {
+    if (state.isLoggedIn) fetchAllData();
+  }, [state.isLoggedIn, fetchAllData]);
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setState(s => ({ ...s, loginLoading: true }));
+    try {
+      const result = await apiFetch('/api/admin/login', {
+        method: 'POST',
+        body: JSON.stringify({ email: loginEmail, password: loginPassword }),
+      });
+      if (result.success) {
+        sessionStorage.setItem('admin_logged_in', 'true');
+        setState(s => ({ ...s, isLoggedIn: true, loginLoading: false }));
+        toast({ title: 'Welcome!', description: 'Logged in successfully' });
+      }
+    } catch {
+      toast({ title: 'Login Failed', description: 'Invalid email or password', variant: 'destructive' });
+      setState(s => ({ ...s, loginLoading: false }));
+    }
+  };
+
+  const handleLogout = () => {
+    sessionStorage.removeItem('admin_logged_in');
+    setState(s => ({ ...s, isLoggedIn: false }));
+    toast({ title: 'Logged Out', description: 'You have been logged out' });
+  };
+
+  // ==================== FORM HELPERS ====================
+
+  const openCreateDialog = (type: string) => {
+    setDialogType(type);
+    setEditingItem(null);
+    setDialogOpen(true);
+  };
+
+  const openEditDialog = (type: string, item: Record<string, unknown>) => {
+    setDialogType(type);
+    setEditingItem(item);
+    setDialogOpen(true);
+  };
+
+  const confirmDelete = (type: string, id: string) => {
+    setDeleteType(type);
+    setDeleteId(id);
+  };
+
+  // ==================== RENDER: LOGIN ====================
+
+  if (!state.isLoggedIn) {
+    return (
+      <div className="section-padding flex items-center justify-center min-h-[60vh]">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="glass-card rounded-2xl p-8 w-full max-w-md"
+        >
+          <div className="text-center mb-8">
+            <div className="w-16 h-16 mx-auto mb-4 rounded-xl bg-gradient-to-br from-violet-500 to-cyan-500 flex items-center justify-center">
+              <Shield className="w-8 h-8 text-white" />
+            </div>
+            <h2 className="text-2xl font-bold text-foreground">Admin Login</h2>
+            <p className="text-muted-foreground mt-1">Sign in to manage your portfolio</p>
+          </div>
+          <form onSubmit={handleLogin} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="email">Email</Label>
+              <Input
+                id="email"
+                type="email"
+                value={loginEmail}
+                onChange={e => setLoginEmail(e.target.value)}
+                placeholder="admin@portfolio.com"
+                required
+                className="bg-input border-border"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="password">Password</Label>
+              <Input
+                id="password"
+                type="password"
+                value={loginPassword}
+                onChange={e => setLoginPassword(e.target.value)}
+                placeholder="Enter password"
+                required
+                className="bg-input border-border"
+              />
+            </div>
+            <Button
+              type="submit"
+              className="w-full bg-gradient-to-r from-violet-500 to-cyan-500 text-white hover:from-violet-600 hover:to-cyan-600"
+              disabled={state.loginLoading}
+            >
+              {state.loginLoading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+              Sign In
+            </Button>
+          </form>
+        </motion.div>
+      </div>
+    );
+  }
+
+  // ==================== RENDER: DASHBOARD ====================
+
+  const renderDashboard = () => {
+    const unreadMessages = state.contactMessages.filter(m => !m.read).length;
+    const stats = [
+      { label: 'Projects', value: state.projects.length, icon: FolderKanban, color: 'from-violet-500 to-purple-600' },
+      { label: 'Certificates', value: state.certificates.length, icon: Award, color: 'from-cyan-500 to-blue-600' },
+      { label: 'Skills', value: state.skills.length, icon: Wrench, color: 'from-emerald-500 to-green-600' },
+      { label: 'Services', value: state.services.length, icon: Briefcase, color: 'from-orange-500 to-red-600' },
+      { label: 'Unread Messages', value: unreadMessages, icon: Mail, color: 'from-pink-500 to-rose-600' },
+      { label: 'Testimonials', value: state.testimonials.length, icon: MessageSquareQuote, color: 'from-yellow-500 to-amber-600' },
+    ];
+
+    return (
+      <div className="space-y-6">
+        <div>
+          <h2 className="text-2xl font-bold text-foreground">Dashboard</h2>
+          <p className="text-muted-foreground">Overview of your portfolio content</p>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {stats.map(stat => (
+            <motion.div key={stat.label} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
+              <Card className="glass-card border-border hover:shadow-lg transition-shadow">
+                <CardContent className="p-6 flex items-center gap-4">
+                  <div className={cn('w-12 h-12 rounded-xl bg-gradient-to-br flex items-center justify-center', stat.color)}>
+                    <stat.icon className="w-6 h-6 text-white" />
+                  </div>
+                  <div>
+                    <p className="text-3xl font-bold text-foreground">{stat.value}</p>
+                    <p className="text-sm text-muted-foreground">{stat.label}</p>
+                  </div>
+                </CardContent>
+              </Card>
+            </motion.div>
+          ))}
+        </div>
+
+        {/* Recent Messages */}
+        {state.contactMessages.length > 0 && (
+          <Card className="glass-card border-border">
+            <CardHeader>
+              <CardTitle className="text-lg">Recent Messages</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-3 max-h-64 overflow-y-auto custom-scrollbar">
+                {state.contactMessages.slice(0, 5).map(msg => (
+                  <div key={msg.id} className={cn('flex items-start gap-3 p-3 rounded-lg', msg.read ? 'bg-muted/30' : 'bg-primary/5 border border-primary/20')}>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="font-medium text-foreground text-sm">{msg.name}</span>
+                        {!msg.read && <Badge variant="default" className="text-[10px] px-1.5 py-0">New</Badge>}
+                        {msg.starred && <Star className="w-3 h-3 text-yellow-500 fill-yellow-500" />}
+                      </div>
+                      <p className="text-xs text-muted-foreground truncate">{msg.subject || msg.message}</p>
+                    </div>
+                    <span className="text-xs text-muted-foreground whitespace-nowrap">{new Date(msg.createdAt).toLocaleDateString()}</span>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        )}
+      </div>
+    );
+  };
+
+  // ==================== RENDER: GENERIC TABLE WRAPPER ====================
+
+  const renderSectionHeader = (title: string, count: number, onAdd: () => void) => (
+    <div className="flex items-center justify-between mb-4">
+      <div>
+        <h2 className="text-2xl font-bold text-foreground">{title}</h2>
+        <p className="text-muted-foreground text-sm">{count} items</p>
+      </div>
+      <Button onClick={onAdd} className="bg-gradient-to-r from-violet-500 to-cyan-500 text-white hover:from-violet-600 hover:to-cyan-600">
+        <Plus className="w-4 h-4 mr-2" /> Add New
+      </Button>
+    </div>
+  );
+
+  // ==================== RENDER: PROJECTS ====================
+
+  const renderProjects = () => {
+    const filtered = state.projects.filter(p =>
+      p.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      p.category.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+
+    return (
+      <div className="space-y-4">
+        {renderSectionHeader('Projects', state.projects.length, () => openCreateDialog('project'))}
+        <div className="relative max-w-sm">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Input placeholder="Search projects..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="pl-9 bg-input border-border" />
+        </div>
+        <Card className="glass-card border-border overflow-hidden">
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow className="border-border hover:bg-transparent">
+                  <TableHead className="text-muted-foreground">Title</TableHead>
+                  <TableHead className="text-muted-foreground">Category</TableHead>
+                  <TableHead className="text-muted-foreground">Featured</TableHead>
+                  <TableHead className="text-muted-foreground">Order</TableHead>
+                  <TableHead className="text-muted-foreground text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filtered.map(project => (
+                  <TableRow key={project.id} className="border-border">
+                    <TableCell className="font-medium text-foreground">{project.title}</TableCell>
+                    <TableCell><Badge variant="outline" className="border-violet-500/30 text-violet-500">{project.category}</Badge></TableCell>
+                    <TableCell>{project.featured ? <Star className="w-4 h-4 text-yellow-500 fill-yellow-500" /> : <span className="text-muted-foreground">—</span>}</TableCell>
+                    <TableCell className="text-muted-foreground">{project.order}</TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex items-center justify-end gap-1">
+                        <Button size="icon" variant="ghost" className="h-8 w-8 text-muted-foreground hover:text-foreground" onClick={() => openEditDialog('project', project)}>
+                          <Pencil className="w-4 h-4" />
+                        </Button>
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button size="icon" variant="ghost" className="h-8 w-8 text-muted-foreground hover:text-destructive">
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent className="bg-card border-border">
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Delete Project</AlertDialogTitle>
+                              <AlertDialogDescription>Are you sure you want to delete &ldquo;{project.title}&rdquo;? This action cannot be undone.</AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Cancel</AlertDialogCancel>
+                              <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={() => deleteItem('projects', project.id)}>Delete</AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+          {filtered.length === 0 && (
+            <div className="text-center py-8 text-muted-foreground">No projects found</div>
+          )}
+        </Card>
+      </div>
+    );
+  };
+
+  // ==================== RENDER: SKILLS ====================
+
+  const renderSkills = () => {
+    const grouped = state.skills.reduce<Record<string, Skill[]>>((acc, skill) => {
+      if (!acc[skill.category]) acc[skill.category] = [];
+      acc[skill.category].push(skill);
+      return acc;
+    }, {});
+
+    return (
+      <div className="space-y-4">
+        {renderSectionHeader('Skills', state.skills.length, () => openCreateDialog('skill'))}
+        {Object.entries(grouped).map(([category, skills]) => (
+          <Card key={category} className="glass-card border-border">
+            <CardHeader className="pb-3">
+              <CardTitle className="text-lg flex items-center gap-2">
+                <Badge variant="outline" className="border-cyan-500/30 text-cyan-500">{category}</Badge>
+                <span className="text-muted-foreground text-sm font-normal">({skills.length})</span>
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-2">
+                {skills.map(skill => (
+                  <div key={skill.id} className="flex items-center gap-3 p-2 rounded-lg hover:bg-muted/30 transition-colors">
+                    <span className="text-xl">{skill.icon}</span>
+                    <div className="flex-1 min-w-0">
+                      <span className="font-medium text-foreground text-sm">{skill.name}</span>
+                      <div className="flex items-center gap-2 mt-1">
+                        <div className="flex-1 h-1.5 bg-muted rounded-full overflow-hidden max-w-32">
+                          <div className="h-full bg-gradient-to-r from-violet-500 to-cyan-500 rounded-full" style={{ width: `${skill.level}%` }} />
+                        </div>
+                        <span className="text-xs text-muted-foreground">{skill.level}%</span>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <Button size="icon" variant="ghost" className="h-7 w-7 text-muted-foreground hover:text-foreground" onClick={() => openEditDialog('skill', skill)}>
+                        <Pencil className="w-3 h-3" />
+                      </Button>
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button size="icon" variant="ghost" className="h-7 w-7 text-muted-foreground hover:text-destructive">
+                            <Trash2 className="w-3 h-3" />
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent className="bg-card border-border">
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Delete Skill</AlertDialogTitle>
+                            <AlertDialogDescription>Are you sure you want to delete &ldquo;{skill.name}&rdquo;?</AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={() => deleteItem('skills', skill.id)}>Delete</AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    );
+  };
+
+  // ==================== RENDER: CERTIFICATES ====================
+
+  const renderCertificates = () => (
+    <div className="space-y-4">
+      {renderSectionHeader('Certificates', state.certificates.length, () => openCreateDialog('certificate'))}
+      <Card className="glass-card border-border overflow-hidden">
+        <div className="overflow-x-auto">
+          <Table>
+            <TableHeader>
+              <TableRow className="border-border hover:bg-transparent">
+                <TableHead className="text-muted-foreground">Title</TableHead>
+                <TableHead className="text-muted-foreground">Organization</TableHead>
+                <TableHead className="text-muted-foreground">Date</TableHead>
+                <TableHead className="text-muted-foreground">Order</TableHead>
+                <TableHead className="text-muted-foreground text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {state.certificates.map(cert => (
+                <TableRow key={cert.id} className="border-border">
+                  <TableCell className="font-medium text-foreground">{cert.title}</TableCell>
+                  <TableCell className="text-muted-foreground">{cert.organization}</TableCell>
+                  <TableCell className="text-muted-foreground">{cert.issueDate}</TableCell>
+                  <TableCell className="text-muted-foreground">{cert.order}</TableCell>
+                  <TableCell className="text-right">
+                    <div className="flex items-center justify-end gap-1">
+                      <Button size="icon" variant="ghost" className="h-8 w-8 text-muted-foreground hover:text-foreground" onClick={() => openEditDialog('certificate', cert)}>
+                        <Pencil className="w-4 h-4" />
+                      </Button>
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button size="icon" variant="ghost" className="h-8 w-8 text-muted-foreground hover:text-destructive">
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent className="bg-card border-border">
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Delete Certificate</AlertDialogTitle>
+                            <AlertDialogDescription>Are you sure you want to delete &ldquo;{cert.title}&rdquo;?</AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={() => deleteItem('certificates', cert.id)}>Delete</AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+        {state.certificates.length === 0 && (
+          <div className="text-center py-8 text-muted-foreground">No certificates found</div>
+        )}
+      </Card>
+    </div>
+  );
+
+  // ==================== RENDER: SERVICES ====================
+
+  const renderServices = () => (
+    <div className="space-y-4">
+      {renderSectionHeader('Services', state.services.length, () => openCreateDialog('service'))}
+      <div className="grid gap-4">
+        {state.services.map(service => (
+          <Card key={service.id} className={cn('glass-card border-border', service.popular && 'ring-2 ring-violet-500/30')}>
+            <CardContent className="p-4">
+              <div className="flex items-start gap-4">
+                <span className="text-3xl">{service.icon}</span>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2">
+                    <h3 className="font-semibold text-foreground">{service.title}</h3>
+                    {service.popular && <Badge className="bg-gradient-to-r from-violet-500 to-cyan-500 text-white text-[10px]">Popular</Badge>}
+                  </div>
+                  <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{service.description}</p>
+                  {service.price && <p className="text-sm font-medium text-violet-500 mt-1">{service.price}</p>}
+                  {service.features && service.features.length > 0 && (
+                    <div className="flex flex-wrap gap-1 mt-2">
+                      {service.features.slice(0, 4).map((f, i) => (
+                        <Badge key={i} variant="outline" className="text-[10px] border-border">{f}</Badge>
+                      ))}
+                      {service.features.length > 4 && <Badge variant="outline" className="text-[10px] border-border">+{service.features.length - 4}</Badge>}
+                    </div>
+                  )}
+                </div>
+                <div className="flex items-center gap-1">
+                  <Button size="icon" variant="ghost" className="h-8 w-8 text-muted-foreground hover:text-foreground" onClick={() => openEditDialog('service', service)}>
+                    <Pencil className="w-4 h-4" />
+                  </Button>
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <Button size="icon" variant="ghost" className="h-8 w-8 text-muted-foreground hover:text-destructive">
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent className="bg-card border-border">
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Delete Service</AlertDialogTitle>
+                        <AlertDialogDescription>Are you sure you want to delete &ldquo;{service.title}&rdquo;?</AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={() => deleteItem('services', service.id)}>Delete</AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+      {state.services.length === 0 && (
+        <Card className="glass-card border-border">
+          <CardContent className="text-center py-8 text-muted-foreground">No services found</CardContent>
+        </Card>
+      )}
+    </div>
+  );
+
+  // ==================== RENDER: TESTIMONIALS ====================
+
+  const renderTestimonials = () => (
+    <div className="space-y-4">
+      {renderSectionHeader('Testimonials', state.testimonials.length, () => openCreateDialog('testimonial'))}
+      <div className="grid gap-4">
+        {state.testimonials.map(t => (
+          <Card key={t.id} className="glass-card border-border">
+            <CardContent className="p-4">
+              <div className="flex items-start gap-4">
+                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-violet-500 to-cyan-500 flex items-center justify-center text-white font-bold text-sm shrink-0">
+                  {t.name.charAt(0)}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="font-semibold text-foreground text-sm">{t.name}</span>
+                    <span className="text-muted-foreground text-xs">{t.role}{t.company ? ` at ${t.company}` : ''}</span>
+                  </div>
+                  <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{t.content}</p>
+                  <div className="flex items-center gap-0.5 mt-1">
+                    {Array.from({ length: 5 }).map((_, i) => (
+                      <Star key={i} className={cn('w-3 h-3', i < t.rating ? 'text-yellow-500 fill-yellow-500' : 'text-muted-foreground/30')} />
+                    ))}
+                  </div>
+                </div>
+                <div className="flex items-center gap-1">
+                  <Button size="icon" variant="ghost" className="h-8 w-8 text-muted-foreground hover:text-foreground" onClick={() => openEditDialog('testimonial', t)}>
+                    <Pencil className="w-4 h-4" />
+                  </Button>
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <Button size="icon" variant="ghost" className="h-8 w-8 text-muted-foreground hover:text-destructive">
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent className="bg-card border-border">
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Delete Testimonial</AlertDialogTitle>
+                        <AlertDialogDescription>Are you sure you want to delete the testimonial from &ldquo;{t.name}&rdquo;?</AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={() => deleteItem('testimonials', t.id)}>Delete</AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+      {state.testimonials.length === 0 && (
+        <Card className="glass-card border-border">
+          <CardContent className="text-center py-8 text-muted-foreground">No testimonials found</CardContent>
+        </Card>
+      )}
+    </div>
+  );
+
+  // ==================== RENDER: TIMELINE ====================
+
+  const renderTimeline = () => (
+    <div className="space-y-4">
+      {renderSectionHeader('Timeline', state.timeline.length, () => openCreateDialog('timeline'))}
+      <Card className="glass-card border-border overflow-hidden">
+        <div className="overflow-x-auto">
+          <Table>
+            <TableHeader>
+              <TableRow className="border-border hover:bg-transparent">
+                <TableHead className="text-muted-foreground">Year</TableHead>
+                <TableHead className="text-muted-foreground">Title</TableHead>
+                <TableHead className="text-muted-foreground">Description</TableHead>
+                <TableHead className="text-muted-foreground">Order</TableHead>
+                <TableHead className="text-muted-foreground text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {state.timeline.map(entry => (
+                <TableRow key={entry.id} className="border-border">
+                  <TableCell><Badge variant="outline" className="border-violet-500/30 text-violet-500">{entry.year}</Badge></TableCell>
+                  <TableCell className="font-medium text-foreground">{entry.title}</TableCell>
+                  <TableCell className="text-muted-foreground max-w-xs truncate">{entry.description}</TableCell>
+                  <TableCell className="text-muted-foreground">{entry.order}</TableCell>
+                  <TableCell className="text-right">
+                    <div className="flex items-center justify-end gap-1">
+                      <Button size="icon" variant="ghost" className="h-8 w-8 text-muted-foreground hover:text-foreground" onClick={() => openEditDialog('timeline', entry)}>
+                        <Pencil className="w-4 h-4" />
+                      </Button>
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button size="icon" variant="ghost" className="h-8 w-8 text-muted-foreground hover:text-destructive">
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent className="bg-card border-border">
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Delete Timeline Entry</AlertDialogTitle>
+                            <AlertDialogDescription>Are you sure you want to delete &ldquo;{entry.title}&rdquo;?</AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={() => deleteItem('timeline', entry.id)}>Delete</AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+        {state.timeline.length === 0 && (
+          <div className="text-center py-8 text-muted-foreground">No timeline entries found</div>
+        )}
+      </Card>
+    </div>
+  );
+
+  // ==================== RENDER: SOCIAL LINKS ====================
+
+  const renderSocialLinks = () => (
+    <div className="space-y-4">
+      {renderSectionHeader('Social Links', state.socialLinks.length, () => openCreateDialog('social-link'))}
+      <Card className="glass-card border-border overflow-hidden">
+        <div className="overflow-x-auto">
+          <Table>
+            <TableHeader>
+              <TableRow className="border-border hover:bg-transparent">
+                <TableHead className="text-muted-foreground">Platform</TableHead>
+                <TableHead className="text-muted-foreground">URL</TableHead>
+                <TableHead className="text-muted-foreground">Icon</TableHead>
+                <TableHead className="text-muted-foreground">Visible</TableHead>
+                <TableHead className="text-muted-foreground">Order</TableHead>
+                <TableHead className="text-muted-foreground text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {state.socialLinks.map(link => (
+                <TableRow key={link.id} className="border-border">
+                  <TableCell className="font-medium text-foreground">{link.icon} {link.platform}</TableCell>
+                  <TableCell className="text-muted-foreground max-w-xs truncate">
+                    <a href={link.url} target="_blank" rel="noopener noreferrer" className="hover:text-foreground flex items-center gap-1">
+                      {link.url} <ExternalLink className="w-3 h-3" />
+                    </a>
+                  </TableCell>
+                  <TableCell>{link.icon}</TableCell>
+                  <TableCell>
+                    <Switch
+                      checked={link.visible}
+                      onCheckedChange={async (checked) => {
+                        await updateItem('social-links', link.id, { visible: checked });
+                      }}
+                    />
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">{link.order}</TableCell>
+                  <TableCell className="text-right">
+                    <div className="flex items-center justify-end gap-1">
+                      <Button size="icon" variant="ghost" className="h-8 w-8 text-muted-foreground hover:text-foreground" onClick={() => openEditDialog('social-link', link)}>
+                        <Pencil className="w-4 h-4" />
+                      </Button>
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button size="icon" variant="ghost" className="h-8 w-8 text-muted-foreground hover:text-destructive">
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent className="bg-card border-border">
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Delete Social Link</AlertDialogTitle>
+                            <AlertDialogDescription>Are you sure you want to delete the {link.platform} link?</AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={() => deleteItem('social-links', link.id)}>Delete</AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+        {state.socialLinks.length === 0 && (
+          <div className="text-center py-8 text-muted-foreground">No social links found</div>
+        )}
+      </Card>
+    </div>
+  );
+
+  // ==================== RENDER: CONTACT MESSAGES ====================
+
+  const renderMessages = () => {
+    const toggleRead = async (msg: ContactMessage) => {
+      await apiFetch('/api/contact-messages', {
+        method: 'PUT',
+        body: JSON.stringify({ id: msg.id, read: !msg.read }),
+      });
+      await fetchAllData();
+    };
+
+    const toggleStar = async (msg: ContactMessage) => {
+      await apiFetch('/api/contact-messages', {
+        method: 'PUT',
+        body: JSON.stringify({ id: msg.id, starred: !msg.starred }),
+      });
+      await fetchAllData();
+    };
+
+    return (
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-2xl font-bold text-foreground">Contact Messages</h2>
+            <p className="text-muted-foreground text-sm">{state.contactMessages.length} messages, {state.contactMessages.filter(m => !m.read).length} unread</p>
+          </div>
+        </div>
+        <Card className="glass-card border-border overflow-hidden">
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow className="border-border hover:bg-transparent">
+                  <TableHead className="text-muted-foreground w-8"></TableHead>
+                  <TableHead className="text-muted-foreground">Name</TableHead>
+                  <TableHead className="text-muted-foreground">Email</TableHead>
+                  <TableHead className="text-muted-foreground">Subject</TableHead>
+                  <TableHead className="text-muted-foreground">Date</TableHead>
+                  <TableHead className="text-muted-foreground">Status</TableHead>
+                  <TableHead className="text-muted-foreground text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {state.contactMessages.map(msg => (
+                  <TableRow key={msg.id} className={cn('border-border cursor-pointer', !msg.read && 'bg-primary/5')} onClick={() => { setSelectedMessage(msg); setMessageDetailOpen(true); }}>
+                    <TableCell>
+                      <button onClick={(e) => { e.stopPropagation(); toggleStar(msg); }} className="hover:scale-110 transition-transform">
+                        {msg.starred ? <Star className="w-4 h-4 text-yellow-500 fill-yellow-500" /> : <StarOff className="w-4 h-4 text-muted-foreground/30" />}
+                      </button>
+                    </TableCell>
+                    <TableCell className="font-medium text-foreground">{msg.name}</TableCell>
+                    <TableCell className="text-muted-foreground text-sm">{msg.email}</TableCell>
+                    <TableCell className="text-muted-foreground text-sm max-w-xs truncate">{msg.subject || '—'}</TableCell>
+                    <TableCell className="text-muted-foreground text-sm">{new Date(msg.createdAt).toLocaleDateString()}</TableCell>
+                    <TableCell>
+                      <Badge variant={msg.read ? 'outline' : 'default'} className={cn(!msg.read && 'bg-primary text-primary-foreground')}>
+                        {msg.read ? 'Read' : 'Unread'}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex items-center justify-end gap-1" onClick={e => e.stopPropagation()}>
+                        <Button size="icon" variant="ghost" className="h-8 w-8 text-muted-foreground hover:text-foreground" onClick={() => toggleRead(msg)} title={msg.read ? 'Mark unread' : 'Mark read'}>
+                          {msg.read ? <MailX className="w-4 h-4" /> : <MailOpen className="w-4 h-4" />}
+                        </Button>
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button size="icon" variant="ghost" className="h-8 w-8 text-muted-foreground hover:text-destructive">
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent className="bg-card border-border">
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Delete Message</AlertDialogTitle>
+                              <AlertDialogDescription>Are you sure you want to delete this message from &ldquo;{msg.name}&rdquo;?</AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Cancel</AlertDialogCancel>
+                              <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={() => deleteItem('contact-messages', msg.id)}>Delete</AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+          {state.contactMessages.length === 0 && (
+            <div className="text-center py-8 text-muted-foreground">No messages found</div>
+          )}
+        </Card>
+
+        {/* Message Detail Dialog */}
+        <Dialog open={messageDetailOpen} onOpenChange={setMessageDetailOpen}>
+          <DialogContent className="bg-card border-border max-w-lg">
+            <DialogHeader>
+              <DialogTitle className="text-foreground">Message from {selectedMessage?.name}</DialogTitle>
+              <DialogDescription className="text-muted-foreground">{selectedMessage?.email}</DialogDescription>
+            </DialogHeader>
+            {selectedMessage && (
+              <div className="space-y-3">
+                {selectedMessage.subject && (
+                  <div>
+                    <Label className="text-muted-foreground text-xs">Subject</Label>
+                    <p className="text-foreground font-medium">{selectedMessage.subject}</p>
+                  </div>
+                )}
+                <div>
+                  <Label className="text-muted-foreground text-xs">Message</Label>
+                  <div className="mt-1 p-3 rounded-lg bg-muted/30 border border-border">
+                    <p className="text-foreground text-sm whitespace-pre-wrap">{selectedMessage.message}</p>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between text-xs text-muted-foreground">
+                  <span>{new Date(selectedMessage.createdAt).toLocaleString()}</span>
+                  <div className="flex items-center gap-2">
+                    <Button size="sm" variant="outline" onClick={() => { toggleRead(selectedMessage); setMessageDetailOpen(false); }}>
+                      {selectedMessage.read ? <EyeOff className="w-3 h-3 mr-1" /> : <Eye className="w-3 h-3 mr-1" />}
+                      {selectedMessage.read ? 'Mark Unread' : 'Mark Read'}
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
+      </div>
+    );
+  };
+
+  // ==================== RENDER: SMTP SETTINGS ====================
+
+  const renderSmtpSettings = () => (
+    <SmtpSettingsPanel smtpConfig={state.smtpConfig} apiFetch={apiFetch} toast={toast} fetchAllData={fetchAllData} />
+  );
+
+  // ==================== RENDER: SITE SETTINGS ====================
+
+  const renderSiteSettings = () => (
+    <SiteSettingsPanel siteConfig={state.siteConfig} apiFetch={apiFetch} toast={toast} fetchAllData={fetchAllData} />
+  );
+
+  // ==================== DIALOG FORMS ====================
+
+  const renderDialog = () => {
+    if (!dialogOpen) return null;
+
+    const isEditing = editingItem !== null;
+
+    switch (dialogType) {
+      case 'project':
+        return <ProjectForm item={isEditing ? editingItem : null} saving={saving} onSave={(data) => isEditing ? updateItem('projects', (editingItem as Project).id, data) : createItem('projects', data)} onClose={() => { setDialogOpen(false); setEditingItem(null); }} />;
+      case 'skill':
+        return <SkillForm item={isEditing ? editingItem : null} saving={saving} onSave={(data) => isEditing ? updateItem('skills', (editingItem as Skill).id, data) : createItem('skills', data)} onClose={() => { setDialogOpen(false); setEditingItem(null); }} />;
+      case 'certificate':
+        return <CertificateForm item={isEditing ? editingItem : null} saving={saving} onSave={(data) => isEditing ? updateItem('certificates', (editingItem as Certificate).id, data) : createItem('certificates', data)} onClose={() => { setDialogOpen(false); setEditingItem(null); }} />;
+      case 'service':
+        return <ServiceForm item={isEditing ? editingItem : null} saving={saving} onSave={(data) => isEditing ? updateItem('services', (editingItem as Service).id, data) : createItem('services', data)} onClose={() => { setDialogOpen(false); setEditingItem(null); }} />;
+      case 'testimonial':
+        return <TestimonialForm item={isEditing ? editingItem : null} saving={saving} onSave={(data) => isEditing ? updateItem('testimonials', (editingItem as Testimonial).id, data) : createItem('testimonials', data)} onClose={() => { setDialogOpen(false); setEditingItem(null); }} />;
+      case 'timeline':
+        return <TimelineForm item={isEditing ? editingItem : null} saving={saving} onSave={(data) => isEditing ? updateItem('timeline', (editingItem as TimelineEntry).id, data) : createItem('timeline', data)} onClose={() => { setDialogOpen(false); setEditingItem(null); }} />;
+      case 'social-link':
+        return <SocialLinkForm item={isEditing ? editingItem : null} saving={saving} onSave={(data) => isEditing ? updateItem('social-links', (editingItem as SocialLink).id, data) : createItem('social-links', data)} onClose={() => { setDialogOpen(false); setEditingItem(null); }} />;
+      default:
+        return null;
+    }
+  };
+
+  // ==================== RENDER CONTENT ====================
+
+  const renderContent = () => {
+    if (state.loading) {
+      return (
+        <div className="flex items-center justify-center min-h-[40vh]">
+          <Loader2 className="w-8 h-8 animate-spin text-primary" />
+        </div>
+      );
+    }
+
+    switch (state.activeTab) {
+      case 'dashboard': return renderDashboard();
+      case 'projects': return renderProjects();
+      case 'skills': return renderSkills();
+      case 'certificates': return renderCertificates();
+      case 'services': return renderServices();
+      case 'testimonials': return renderTestimonials();
+      case 'timeline': return renderTimeline();
+      case 'social-links': return renderSocialLinks();
+      case 'messages': return renderMessages();
+      case 'smtp': return renderSmtpSettings();
+      case 'site-settings': return renderSiteSettings();
+      default: return renderDashboard();
+    }
+  };
+
+  // ==================== SIDEBAR ====================
+
+  const SidebarContent = () => (
+    <div className="flex flex-col h-full">
+      <div className="p-4 border-b border-border">
+        <div className="flex items-center gap-2">
+          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-500 to-cyan-500 flex items-center justify-center">
+            <Shield className="w-4 h-4 text-white" />
+          </div>
+          <div>
+            <p className="font-semibold text-foreground text-sm">Admin Panel</p>
+            <p className="text-xs text-muted-foreground">Portfolio Manager</p>
+          </div>
+        </div>
+      </div>
+      <ScrollArea className="flex-1">
+        <div className="p-2">
+          {ADMIN_TABS.map(tab => {
+            const isActive = state.activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => { setState(s => ({ ...s, activeTab: tab.id })); setSearchQuery(''); setMobileMenuOpen(false); }}
+                className={cn(
+                  'w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 mb-0.5',
+                  isActive
+                    ? 'bg-primary/10 text-foreground'
+                    : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
+                )}
+              >
+                <tab.icon className={cn('w-4 h-4', isActive && 'text-primary')} />
+                {tab.label}
+                {tab.id === 'messages' && state.contactMessages.filter(m => !m.read).length > 0 && (
+                  <Badge className="ml-auto bg-primary text-primary-foreground text-[10px] px-1.5 py-0 min-w-[20px] flex items-center justify-center">
+                    {state.contactMessages.filter(m => !m.read).length}
+                  </Badge>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </ScrollArea>
+      <div className="p-4 border-t border-border">
+        <Button variant="ghost" className="w-full justify-start text-muted-foreground hover:text-foreground" onClick={handleLogout}>
+          <LogOut className="w-4 h-4 mr-2" /> Sign Out
+        </Button>
+      </div>
+    </div>
+  );
+
+  // ==================== MAIN LAYOUT ====================
+
+  return (
+    <div className="min-h-[80vh] flex pt-16">
+      {/* Desktop Sidebar */}
+      <aside className="hidden lg:block w-64 border-r border-border bg-card/50 backdrop-blur-sm fixed top-16 bottom-0 overflow-hidden">
+        <SidebarContent />
+      </aside>
+
+      {/* Mobile Sidebar */}
+      <div className="lg:hidden fixed top-16 left-0 right-0 z-40 bg-card/80 backdrop-blur-sm border-b border-border px-4 py-2">
+        <div className="flex items-center justify-between">
+          <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
+            <SheetTrigger asChild>
+              <Button variant="ghost" size="sm" className="text-muted-foreground">
+                <Menu className="w-4 h-4 mr-2" /> Menu
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="left" className="w-64 p-0 bg-card border-border">
+              <SheetTitle className="sr-only">Admin Navigation</SheetTitle>
+              <SidebarContent />
+            </SheetContent>
+          </Sheet>
+          <span className="text-sm font-medium text-foreground">{ADMIN_TABS.find(t => t.id === state.activeTab)?.label}</span>
+        </div>
+      </div>
+
+      {/* Main Content */}
+      <main className="flex-1 lg:ml-64 p-4 lg:p-6 pt-20 lg:pt-6">
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={state.activeTab}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.2 }}
+          >
+            {renderContent()}
+          </motion.div>
+        </AnimatePresence>
+      </main>
+
+      {/* CRUD Dialog */}
+      <Dialog open={dialogOpen} onOpenChange={(open) => { setDialogOpen(open); if (!open) setEditingItem(null); }}>
+        {renderDialog()}
+      </Dialog>
+
+      {/* Delete Confirmation */}
+      <AlertDialog open={!!deleteId} onOpenChange={(open) => { if (!open) { setDeleteId(null); setDeleteType(''); } }}>
+        <AlertDialogContent className="bg-card border-border">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirm Delete</AlertDialogTitle>
+            <AlertDialogDescription>Are you sure you want to delete this item? This action cannot be undone.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={() => { if (deleteId && deleteType) deleteItem(deleteType, deleteId); }}>Delete</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}
+
+// ==================== FORM COMPONENTS ====================
+
+function ProjectForm({ item, saving, onSave, onClose }: {
+  item: Record<string, unknown> | null;
+  saving: boolean;
+  onSave: (data: Record<string, unknown>) => void;
+  onClose: () => void;
+}) {
+  const project = item as Project | null;
+  const [form, setForm] = useState({
+    title: project?.title || '',
+    description: project?.description || '',
+    category: project?.category || 'AI/ML',
+    image: project?.image || '',
+    images: Array.isArray(project?.images) ? (project?.images as string[]).join(', ') : '',
+    techStack: Array.isArray(project?.techStack) ? (project?.techStack as string[]).join(', ') : '',
+    features: Array.isArray(project?.features) ? (project?.features as string[]).join('\n') : '',
+    githubUrl: project?.githubUrl || '',
+    liveUrl: project?.liveUrl || '',
+    readme: project?.readme || '',
+    featured: project?.featured || false,
+    order: project?.order || 0,
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    onSave({
+      ...form,
+      images: form.images.split(',').map(s => s.trim()).filter(Boolean),
+      techStack: form.techStack.split(',').map(s => s.trim()).filter(Boolean),
+      features: form.features.split('\n').map(s => s.trim()).filter(Boolean),
+    });
+  };
+
+  return (
+    <DialogContent className="bg-card border-border max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogHeader>
+        <DialogTitle className="text-foreground">{project ? 'Edit Project' : 'New Project'}</DialogTitle>
+        <DialogDescription className="text-muted-foreground">Fill in the project details below.</DialogDescription>
+      </DialogHeader>
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="space-y-2">
+            <Label>Title *</Label>
+            <Input value={form.title} onChange={e => setForm(s => ({ ...s, title: e.target.value }))} required className="bg-input border-border" />
+          </div>
+          <div className="space-y-2">
+            <Label>Category *</Label>
+            <Select value={form.category} onValueChange={v => setForm(s => ({ ...s, category: v }))}>
+              <SelectTrigger className="bg-input border-border"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {PROJECT_CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-2 sm:col-span-2">
+            <Label>Description *</Label>
+            <Textarea value={form.description} onChange={e => setForm(s => ({ ...s, description: e.target.value }))} required rows={3} className="bg-input border-border" />
+          </div>
+          <div className="space-y-2">
+            <Label>Image URL *</Label>
+            <Input value={form.image} onChange={e => setForm(s => ({ ...s, image: e.target.value }))} required className="bg-input border-border" />
+          </div>
+          <div className="space-y-2">
+            <Label>Images (comma-separated URLs)</Label>
+            <Input value={form.images} onChange={e => setForm(s => ({ ...s, images: e.target.value }))} className="bg-input border-border" />
+          </div>
+          <div className="space-y-2">
+            <Label>Tech Stack (comma-separated)</Label>
+            <Input value={form.techStack} onChange={e => setForm(s => ({ ...s, techStack: e.target.value }))} className="bg-input border-border" />
+          </div>
+          <div className="space-y-2">
+            <Label>GitHub URL</Label>
+            <Input value={form.githubUrl} onChange={e => setForm(s => ({ ...s, githubUrl: e.target.value }))} className="bg-input border-border" />
+          </div>
+          <div className="space-y-2">
+            <Label>Live URL</Label>
+            <Input value={form.liveUrl} onChange={e => setForm(s => ({ ...s, liveUrl: e.target.value }))} className="bg-input border-border" />
+          </div>
+          <div className="space-y-2 sm:col-span-2">
+            <Label>Features (one per line)</Label>
+            <Textarea value={form.features} onChange={e => setForm(s => ({ ...s, features: e.target.value }))} rows={3} className="bg-input border-border" />
+          </div>
+          <div className="space-y-2 sm:col-span-2">
+            <Label>README</Label>
+            <Textarea value={form.readme} onChange={e => setForm(s => ({ ...s, readme: e.target.value }))} rows={4} className="bg-input border-border font-mono text-xs" />
+          </div>
+          <div className="flex items-center gap-3">
+            <Label>Featured</Label>
+            <Switch checked={form.featured} onCheckedChange={v => setForm(s => ({ ...s, featured: v }))} />
+          </div>
+          <div className="space-y-2">
+            <Label>Order</Label>
+            <Input type="number" value={form.order} onChange={e => setForm(s => ({ ...s, order: Number(e.target.value) }))} className="bg-input border-border" />
+          </div>
+        </div>
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={onClose} className="border-border">Cancel</Button>
+          <Button type="submit" disabled={saving} className="bg-gradient-to-r from-violet-500 to-cyan-500 text-white">
+            {saving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Check className="w-4 h-4 mr-2" />}
+            {project ? 'Update' : 'Create'}
+          </Button>
+        </DialogFooter>
+      </form>
+    </DialogContent>
+  );
+}
+
+function SkillForm({ item, saving, onSave, onClose }: {
+  item: Record<string, unknown> | null;
+  saving: boolean;
+  onSave: (data: Record<string, unknown>) => void;
+  onClose: () => void;
+}) {
+  const skill = item as Skill | null;
+  const [form, setForm] = useState({
+    name: skill?.name || '',
+    category: skill?.category || 'Frontend',
+    icon: skill?.icon || '',
+    level: skill?.level || 50,
+    order: skill?.order || 0,
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    onSave(form);
+  };
+
+  return (
+    <DialogContent className="bg-card border-border max-w-md">
+      <DialogHeader>
+        <DialogTitle className="text-foreground">{skill ? 'Edit Skill' : 'New Skill'}</DialogTitle>
+        <DialogDescription className="text-muted-foreground">Add or update a skill entry.</DialogDescription>
+      </DialogHeader>
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="space-y-2">
+          <Label>Name *</Label>
+          <Input value={form.name} onChange={e => setForm(s => ({ ...s, name: e.target.value }))} required className="bg-input border-border" />
+        </div>
+        <div className="space-y-2">
+          <Label>Category *</Label>
+          <Select value={form.category} onValueChange={v => setForm(s => ({ ...s, category: v }))}>
+            <SelectTrigger className="bg-input border-border"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {SKILL_CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="space-y-2">
+          <Label>Icon (emoji)</Label>
+          <Input value={form.icon} onChange={e => setForm(s => ({ ...s, icon: e.target.value }))} className="bg-input border-border" placeholder="⚛️" />
+        </div>
+        <div className="space-y-2">
+          <Label>Level: {form.level}%</Label>
+          <Slider value={[form.level]} onValueChange={v => setForm(s => ({ ...s, level: v[0] }))} min={0} max={100} step={5} />
+        </div>
+        <div className="space-y-2">
+          <Label>Order</Label>
+          <Input type="number" value={form.order} onChange={e => setForm(s => ({ ...s, order: Number(e.target.value) }))} className="bg-input border-border" />
+        </div>
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={onClose} className="border-border">Cancel</Button>
+          <Button type="submit" disabled={saving} className="bg-gradient-to-r from-violet-500 to-cyan-500 text-white">
+            {saving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Check className="w-4 h-4 mr-2" />}
+            {skill ? 'Update' : 'Create'}
+          </Button>
+        </DialogFooter>
+      </form>
+    </DialogContent>
+  );
+}
+
+function CertificateForm({ item, saving, onSave, onClose }: {
+  item: Record<string, unknown> | null;
+  saving: boolean;
+  onSave: (data: Record<string, unknown>) => void;
+  onClose: () => void;
+}) {
+  const cert = item as Certificate | null;
+  const [form, setForm] = useState({
+    title: cert?.title || '',
+    organization: cert?.organization || '',
+    issueDate: cert?.issueDate || '',
+    image: cert?.image || '',
+    verifyUrl: cert?.verifyUrl || '',
+    skills: cert?.skills || '',
+    order: cert?.order || 0,
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    onSave(form);
+  };
+
+  return (
+    <DialogContent className="bg-card border-border max-w-md">
+      <DialogHeader>
+        <DialogTitle className="text-foreground">{cert ? 'Edit Certificate' : 'New Certificate'}</DialogTitle>
+        <DialogDescription className="text-muted-foreground">Add or update a certificate.</DialogDescription>
+      </DialogHeader>
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="space-y-2">
+          <Label>Title *</Label>
+          <Input value={form.title} onChange={e => setForm(s => ({ ...s, title: e.target.value }))} required className="bg-input border-border" />
+        </div>
+        <div className="space-y-2">
+          <Label>Organization *</Label>
+          <Input value={form.organization} onChange={e => setForm(s => ({ ...s, organization: e.target.value }))} required className="bg-input border-border" />
+        </div>
+        <div className="space-y-2">
+          <Label>Issue Date *</Label>
+          <Input value={form.issueDate} onChange={e => setForm(s => ({ ...s, issueDate: e.target.value }))} required className="bg-input border-border" placeholder="2024" />
+        </div>
+        <div className="space-y-2">
+          <Label>Image URL</Label>
+          <Input value={form.image} onChange={e => setForm(s => ({ ...s, image: e.target.value }))} className="bg-input border-border" />
+        </div>
+        <div className="space-y-2">
+          <Label>Verify URL</Label>
+          <Input value={form.verifyUrl} onChange={e => setForm(s => ({ ...s, verifyUrl: e.target.value }))} className="bg-input border-border" />
+        </div>
+        <div className="space-y-2">
+          <Label>Skills (comma-separated)</Label>
+          <Input value={form.skills} onChange={e => setForm(s => ({ ...s, skills: e.target.value }))} className="bg-input border-border" />
+        </div>
+        <div className="space-y-2">
+          <Label>Order</Label>
+          <Input type="number" value={form.order} onChange={e => setForm(s => ({ ...s, order: Number(e.target.value) }))} className="bg-input border-border" />
+        </div>
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={onClose} className="border-border">Cancel</Button>
+          <Button type="submit" disabled={saving} className="bg-gradient-to-r from-violet-500 to-cyan-500 text-white">
+            {saving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Check className="w-4 h-4 mr-2" />}
+            {cert ? 'Update' : 'Create'}
+          </Button>
+        </DialogFooter>
+      </form>
+    </DialogContent>
+  );
+}
+
+function ServiceForm({ item, saving, onSave, onClose }: {
+  item: Record<string, unknown> | null;
+  saving: boolean;
+  onSave: (data: Record<string, unknown>) => void;
+  onClose: () => void;
+}) {
+  const service = item as Service | null;
+  const [form, setForm] = useState({
+    title: service?.title || '',
+    description: service?.description || '',
+    icon: service?.icon || '',
+    price: service?.price || '',
+    features: Array.isArray(service?.features) ? (service?.features as string[]).join('\n') : '',
+    popular: service?.popular || false,
+    order: service?.order || 0,
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    onSave({
+      ...form,
+      features: form.features.split('\n').map(s => s.trim()).filter(Boolean),
+    });
+  };
+
+  return (
+    <DialogContent className="bg-card border-border max-w-md max-h-[90vh] overflow-y-auto">
+      <DialogHeader>
+        <DialogTitle className="text-foreground">{service ? 'Edit Service' : 'New Service'}</DialogTitle>
+        <DialogDescription className="text-muted-foreground">Add or update a service offering.</DialogDescription>
+      </DialogHeader>
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="space-y-2">
+          <Label>Title *</Label>
+          <Input value={form.title} onChange={e => setForm(s => ({ ...s, title: e.target.value }))} required className="bg-input border-border" />
+        </div>
+        <div className="space-y-2">
+          <Label>Description *</Label>
+          <Textarea value={form.description} onChange={e => setForm(s => ({ ...s, description: e.target.value }))} required rows={3} className="bg-input border-border" />
+        </div>
+        <div className="space-y-2">
+          <Label>Icon (emoji)</Label>
+          <Input value={form.icon} onChange={e => setForm(s => ({ ...s, icon: e.target.value }))} className="bg-input border-border" placeholder="💻" />
+        </div>
+        <div className="space-y-2">
+          <Label>Price</Label>
+          <Input value={form.price} onChange={e => setForm(s => ({ ...s, price: e.target.value }))} className="bg-input border-border" placeholder="$999" />
+        </div>
+        <div className="space-y-2">
+          <Label>Features (one per line)</Label>
+          <Textarea value={form.features} onChange={e => setForm(s => ({ ...s, features: e.target.value }))} rows={3} className="bg-input border-border" />
+        </div>
+        <div className="flex items-center gap-3">
+          <Label>Popular</Label>
+          <Switch checked={form.popular} onCheckedChange={v => setForm(s => ({ ...s, popular: v }))} />
+        </div>
+        <div className="space-y-2">
+          <Label>Order</Label>
+          <Input type="number" value={form.order} onChange={e => setForm(s => ({ ...s, order: Number(e.target.value) }))} className="bg-input border-border" />
+        </div>
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={onClose} className="border-border">Cancel</Button>
+          <Button type="submit" disabled={saving} className="bg-gradient-to-r from-violet-500 to-cyan-500 text-white">
+            {saving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Check className="w-4 h-4 mr-2" />}
+            {service ? 'Update' : 'Create'}
+          </Button>
+        </DialogFooter>
+      </form>
+    </DialogContent>
+  );
+}
+
+function TestimonialForm({ item, saving, onSave, onClose }: {
+  item: Record<string, unknown> | null;
+  saving: boolean;
+  onSave: (data: Record<string, unknown>) => void;
+  onClose: () => void;
+}) {
+  const testimonial = item as Testimonial | null;
+  const [form, setForm] = useState({
+    name: testimonial?.name || '',
+    role: testimonial?.role || '',
+    company: testimonial?.company || '',
+    avatar: testimonial?.avatar || '',
+    content: testimonial?.content || '',
+    rating: testimonial?.rating || 5,
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    onSave(form);
+  };
+
+  return (
+    <DialogContent className="bg-card border-border max-w-md">
+      <DialogHeader>
+        <DialogTitle className="text-foreground">{testimonial ? 'Edit Testimonial' : 'New Testimonial'}</DialogTitle>
+        <DialogDescription className="text-muted-foreground">Add or update a testimonial.</DialogDescription>
+      </DialogHeader>
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="space-y-2">
+          <Label>Name *</Label>
+          <Input value={form.name} onChange={e => setForm(s => ({ ...s, name: e.target.value }))} required className="bg-input border-border" />
+        </div>
+        <div className="space-y-2">
+          <Label>Role *</Label>
+          <Input value={form.role} onChange={e => setForm(s => ({ ...s, role: e.target.value }))} required className="bg-input border-border" />
+        </div>
+        <div className="space-y-2">
+          <Label>Company</Label>
+          <Input value={form.company} onChange={e => setForm(s => ({ ...s, company: e.target.value }))} className="bg-input border-border" />
+        </div>
+        <div className="space-y-2">
+          <Label>Avatar URL</Label>
+          <Input value={form.avatar} onChange={e => setForm(s => ({ ...s, avatar: e.target.value }))} className="bg-input border-border" />
+        </div>
+        <div className="space-y-2">
+          <Label>Content *</Label>
+          <Textarea value={form.content} onChange={e => setForm(s => ({ ...s, content: e.target.value }))} required rows={3} className="bg-input border-border" />
+        </div>
+        <div className="space-y-2">
+          <Label>Rating</Label>
+          <Select value={String(form.rating)} onValueChange={v => setForm(s => ({ ...s, rating: Number(v) }))}>
+            <SelectTrigger className="bg-input border-border"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {[1, 2, 3, 4, 5].map(r => <SelectItem key={r} value={String(r)}>{r} Star{r > 1 ? 's' : ''}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={onClose} className="border-border">Cancel</Button>
+          <Button type="submit" disabled={saving} className="bg-gradient-to-r from-violet-500 to-cyan-500 text-white">
+            {saving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Check className="w-4 h-4 mr-2" />}
+            {testimonial ? 'Update' : 'Create'}
+          </Button>
+        </DialogFooter>
+      </form>
+    </DialogContent>
+  );
+}
+
+function TimelineForm({ item, saving, onSave, onClose }: {
+  item: Record<string, unknown> | null;
+  saving: boolean;
+  onSave: (data: Record<string, unknown>) => void;
+  onClose: () => void;
+}) {
+  const entry = item as TimelineEntry | null;
+  const [form, setForm] = useState({
+    year: entry?.year || '',
+    title: entry?.title || '',
+    description: entry?.description || '',
+    order: entry?.order || 0,
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    onSave(form);
+  };
+
+  return (
+    <DialogContent className="bg-card border-border max-w-md">
+      <DialogHeader>
+        <DialogTitle className="text-foreground">{entry ? 'Edit Timeline Entry' : 'New Timeline Entry'}</DialogTitle>
+        <DialogDescription className="text-muted-foreground">Add or update a career timeline entry.</DialogDescription>
+      </DialogHeader>
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="space-y-2">
+          <Label>Year *</Label>
+          <Input value={form.year} onChange={e => setForm(s => ({ ...s, year: e.target.value }))} required className="bg-input border-border" placeholder="2024" />
+        </div>
+        <div className="space-y-2">
+          <Label>Title *</Label>
+          <Input value={form.title} onChange={e => setForm(s => ({ ...s, title: e.target.value }))} required className="bg-input border-border" />
+        </div>
+        <div className="space-y-2">
+          <Label>Description *</Label>
+          <Textarea value={form.description} onChange={e => setForm(s => ({ ...s, description: e.target.value }))} required rows={3} className="bg-input border-border" />
+        </div>
+        <div className="space-y-2">
+          <Label>Order</Label>
+          <Input type="number" value={form.order} onChange={e => setForm(s => ({ ...s, order: Number(e.target.value) }))} className="bg-input border-border" />
+        </div>
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={onClose} className="border-border">Cancel</Button>
+          <Button type="submit" disabled={saving} className="bg-gradient-to-r from-violet-500 to-cyan-500 text-white">
+            {saving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Check className="w-4 h-4 mr-2" />}
+            {entry ? 'Update' : 'Create'}
+          </Button>
+        </DialogFooter>
+      </form>
+    </DialogContent>
+  );
+}
+
+function SocialLinkForm({ item, saving, onSave, onClose }: {
+  item: Record<string, unknown> | null;
+  saving: boolean;
+  onSave: (data: Record<string, unknown>) => void;
+  onClose: () => void;
+}) {
+  const link = item as SocialLink | null;
+  const [form, setForm] = useState({
+    platform: link?.platform || '',
+    url: link?.url || '',
+    icon: link?.icon || '',
+    visible: link?.visible ?? true,
+    order: link?.order || 0,
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    onSave(form);
+  };
+
+  return (
+    <DialogContent className="bg-card border-border max-w-md">
+      <DialogHeader>
+        <DialogTitle className="text-foreground">{link ? 'Edit Social Link' : 'New Social Link'}</DialogTitle>
+        <DialogDescription className="text-muted-foreground">Add or update a social media link.</DialogDescription>
+      </DialogHeader>
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="space-y-2">
+          <Label>Platform *</Label>
+          <Input value={form.platform} onChange={e => setForm(s => ({ ...s, platform: e.target.value }))} required className="bg-input border-border" placeholder="GitHub" />
+        </div>
+        <div className="space-y-2">
+          <Label>URL *</Label>
+          <Input value={form.url} onChange={e => setForm(s => ({ ...s, url: e.target.value }))} required className="bg-input border-border" placeholder="https://github.com/username" />
+        </div>
+        <div className="space-y-2">
+          <Label>Icon (emoji)</Label>
+          <Input value={form.icon} onChange={e => setForm(s => ({ ...s, icon: e.target.value }))} className="bg-input border-border" placeholder="🐙" />
+        </div>
+        <div className="flex items-center gap-3">
+          <Label>Visible</Label>
+          <Switch checked={form.visible} onCheckedChange={v => setForm(s => ({ ...s, visible: v }))} />
+        </div>
+        <div className="space-y-2">
+          <Label>Order</Label>
+          <Input type="number" value={form.order} onChange={e => setForm(s => ({ ...s, order: Number(e.target.value) }))} className="bg-input border-border" />
+        </div>
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={onClose} className="border-border">Cancel</Button>
+          <Button type="submit" disabled={saving} className="bg-gradient-to-r from-violet-500 to-cyan-500 text-white">
+            {saving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Check className="w-4 h-4 mr-2" />}
+            {link ? 'Update' : 'Create'}
+          </Button>
+        </DialogFooter>
+      </form>
+    </DialogContent>
+  );
+}
+
+// ==================== SMTP SETTINGS PANEL ====================
+
+function SmtpSettingsPanel({ smtpConfig, apiFetch, toast, fetchAllData }: {
+  smtpConfig: SmtpConfig;
+  apiFetch: (url: string, options?: RequestInit) => Promise<unknown>;
+  toast: (props: { title: string; description: string; variant?: string }) => void;
+  fetchAllData: () => Promise<void>;
+}) {
+  const [smtp, setSmtp] = useState(smtpConfig);
+  const [smtpSaving, setSmtpSaving] = useState(false);
+  const [testing, setTesting] = useState(false);
+
+  const handleSaveSmtp = async () => {
+    setSmtpSaving(true);
+    try {
+      await apiFetch('/api/smtp', {
+        method: 'PUT',
+        body: JSON.stringify(smtp),
+      });
+      toast({ title: 'Saved', description: 'SMTP settings saved successfully' });
+      await fetchAllData();
+    } catch (err) {
+      toast({ title: 'Error', description: (err as Error).message, variant: 'destructive' });
+    } finally {
+      setSmtpSaving(false);
+    }
+  };
+
+  const handleTestEmail = async () => {
+    setTesting(true);
+    try {
+      await apiFetch('/api/smtp', { method: 'POST' });
+      toast({ title: 'Test Email Sent', description: 'A test email has been sent (stub)' });
+    } catch (err) {
+      toast({ title: 'Error', description: (err as Error).message, variant: 'destructive' });
+    } finally {
+      setTesting(false);
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <h2 className="text-2xl font-bold text-foreground">SMTP Settings</h2>
+      <p className="text-muted-foreground text-sm">Configure email server settings for contact form notifications</p>
+      <Card className="glass-card border-border">
+        <CardContent className="p-6 space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label>SMTP Host</Label>
+              <Input placeholder="smtp.gmail.com" value={smtp.smtp_host} onChange={e => setSmtp(s => ({ ...s, smtp_host: e.target.value }))} className="bg-input border-border" />
+            </div>
+            <div className="space-y-2">
+              <Label>SMTP Port</Label>
+              <Input placeholder="587" value={smtp.smtp_port} onChange={e => setSmtp(s => ({ ...s, smtp_port: e.target.value }))} className="bg-input border-border" />
+            </div>
+            <div className="space-y-2">
+              <Label>Email / Username</Label>
+              <Input placeholder="your@email.com" value={smtp.smtp_user} onChange={e => setSmtp(s => ({ ...s, smtp_user: e.target.value }))} className="bg-input border-border" />
+            </div>
+            <div className="space-y-2">
+              <Label>Password</Label>
+              <Input type="password" placeholder="••••••••" value={smtp.smtp_pass === '••••••••' ? '' : smtp.smtp_pass} onChange={e => setSmtp(s => ({ ...s, smtp_pass: e.target.value }))} className="bg-input border-border" />
+            </div>
+          </div>
+          <Separator className="bg-border" />
+          <div className="flex items-center gap-3">
+            <Button onClick={handleSaveSmtp} disabled={smtpSaving} className="bg-gradient-to-r from-violet-500 to-cyan-500 text-white hover:from-violet-600 hover:to-cyan-600">
+              {smtpSaving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
+              Save Settings
+            </Button>
+            <Button variant="outline" onClick={handleTestEmail} disabled={testing} className="border-border">
+              {testing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <TestTube2 className="w-4 h-4 mr-2" />}
+              Send Test Email
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+// ==================== SITE SETTINGS PANEL ====================
+
+function SiteSettingsPanel({ siteConfig, apiFetch, toast, fetchAllData }: {
+  siteConfig: SiteConfigData;
+  apiFetch: (url: string, options?: RequestInit) => Promise<unknown>;
+  toast: (props: { title: string; description: string; variant?: string }) => void;
+  fetchAllData: () => Promise<void>;
+}) {
+  const personalInfo = (siteConfig.personalInfo || {}) as Record<string, string>;
+  const typingTexts = (siteConfig.typingTexts || []) as string[];
+  const stats = (siteConfig.stats || []) as Array<{ label: string; value: number; suffix: string }>;
+
+  const [pInfo, setPInfo] = useState(personalInfo);
+  const [tTexts, setTTexts] = useState(typingTexts.join('\n'));
+  const [statsList, setStatsList] = useState(stats);
+  const [siteSaving, setSiteSaving] = useState(false);
+
+  const handleSaveSite = async () => {
+    setSiteSaving(true);
+    try {
+      const updateData: Record<string, unknown> = {
+        personalInfo: pInfo,
+        typingTexts: tTexts.split('\n').filter(Boolean),
+        stats: statsList,
+      };
+      await apiFetch('/api/site-config', {
+        method: 'PUT',
+        body: JSON.stringify(updateData),
+      });
+      toast({ title: 'Saved', description: 'Site settings saved successfully' });
+      await fetchAllData();
+    } catch (err) {
+      toast({ title: 'Error', description: (err as Error).message, variant: 'destructive' });
+    } finally {
+      setSiteSaving(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-2xl font-bold text-foreground">Site Settings</h2>
+          <p className="text-muted-foreground text-sm">Manage personal info, typing texts, and stats</p>
+        </div>
+        <Button onClick={handleSaveSite} disabled={siteSaving} className="bg-gradient-to-r from-violet-500 to-cyan-500 text-white hover:from-violet-600 hover:to-cyan-600">
+          {siteSaving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
+          Save All
+        </Button>
+      </div>
+
+      {/* Personal Info */}
+      <Card className="glass-card border-border">
+        <CardHeader>
+          <CardTitle className="text-lg">Personal Information</CardTitle>
+        </CardHeader>
+        <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="space-y-2">
+            <Label>Name</Label>
+            <Input value={pInfo.name || ''} onChange={e => setPInfo(s => ({ ...s, name: e.target.value }))} className="bg-input border-border" />
+          </div>
+          <div className="space-y-2">
+            <Label>Title</Label>
+            <Input value={pInfo.title || ''} onChange={e => setPInfo(s => ({ ...s, title: e.target.value }))} className="bg-input border-border" />
+          </div>
+          <div className="space-y-2">
+            <Label>Tagline</Label>
+            <Input value={pInfo.tagline || ''} onChange={e => setPInfo(s => ({ ...s, tagline: e.target.value }))} className="bg-input border-border" />
+          </div>
+          <div className="space-y-2">
+            <Label>Email</Label>
+            <Input value={pInfo.email || ''} onChange={e => setPInfo(s => ({ ...s, email: e.target.value }))} className="bg-input border-border" />
+          </div>
+          <div className="space-y-2">
+            <Label>Phone</Label>
+            <Input value={pInfo.phone || ''} onChange={e => setPInfo(s => ({ ...s, phone: e.target.value }))} className="bg-input border-border" />
+          </div>
+          <div className="space-y-2">
+            <Label>Location</Label>
+            <Input value={pInfo.location || ''} onChange={e => setPInfo(s => ({ ...s, location: e.target.value }))} className="bg-input border-border" />
+          </div>
+          <div className="space-y-2">
+            <Label>Status</Label>
+            <Input value={pInfo.status || ''} onChange={e => setPInfo(s => ({ ...s, status: e.target.value }))} className="bg-input border-border" />
+          </div>
+          <div className="space-y-2">
+            <Label>Availability</Label>
+            <Input value={pInfo.availability || ''} onChange={e => setPInfo(s => ({ ...s, availability: e.target.value }))} className="bg-input border-border" />
+          </div>
+          <div className="space-y-2 sm:col-span-2">
+            <Label>Bio</Label>
+            <Textarea value={pInfo.bio || ''} onChange={e => setPInfo(s => ({ ...s, bio: e.target.value }))} rows={3} className="bg-input border-border" />
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Typing Texts */}
+      <Card className="glass-card border-border">
+        <CardHeader>
+          <CardTitle className="text-lg">Typing Texts</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-2">
+          <Label className="text-muted-foreground text-xs">One text per line — these cycle in the hero section</Label>
+          <Textarea value={tTexts} onChange={e => setTTexts(e.target.value)} rows={4} className="bg-input border-border font-mono text-sm" placeholder="Full Stack Developer&#10;AI/ML Engineer&#10;Open Source Contributor" />
+        </CardContent>
+      </Card>
+
+      {/* Stats */}
+      <Card className="glass-card border-border">
+        <CardHeader className="flex flex-row items-center justify-between">
+          <CardTitle className="text-lg">Stats</CardTitle>
+          <Button size="sm" variant="outline" className="border-border" onClick={() => setStatsList(s => [...s, { label: '', value: 0, suffix: '' }])}>
+            <Plus className="w-3 h-3 mr-1" /> Add Stat
+          </Button>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {statsList.map((stat, idx) => (
+            <div key={idx} className="flex items-end gap-2">
+              <div className="flex-1 space-y-1">
+                <Label className="text-xs text-muted-foreground">Label</Label>
+                <Input value={stat.label} onChange={e => setStatsList(s => s.map((st, i) => i === idx ? { ...st, label: e.target.value } : st))} className="bg-input border-border text-sm" />
+              </div>
+              <div className="w-20 space-y-1">
+                <Label className="text-xs text-muted-foreground">Value</Label>
+                <Input type="number" value={stat.value} onChange={e => setStatsList(s => s.map((st, i) => i === idx ? { ...st, value: Number(e.target.value) } : st))} className="bg-input border-border text-sm" />
+              </div>
+              <div className="w-20 space-y-1">
+                <Label className="text-xs text-muted-foreground">Suffix</Label>
+                <Input value={stat.suffix} onChange={e => setStatsList(s => s.map((st, i) => i === idx ? { ...st, suffix: e.target.value } : st))} className="bg-input border-border text-sm" />
+              </div>
+              <Button size="icon" variant="ghost" className="h-9 w-9 text-muted-foreground hover:text-destructive shrink-0" onClick={() => setStatsList(s => s.filter((_, i) => i !== idx))}>
+                <X className="w-4 h-4" />
+              </Button>
+            </div>
+          ))}
+          {statsList.length === 0 && <p className="text-sm text-muted-foreground">No stats configured. Click &quot;Add Stat&quot; to add one.</p>}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

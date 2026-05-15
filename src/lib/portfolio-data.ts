@@ -64,6 +64,11 @@ export const projects = [
     description: "A real-time AI-powered chatbot platform with multi-model support, conversation memory, and intelligent context management. Features include streaming responses, document analysis, and custom AI agent creation.",
     category: "AI/ML",
     image: "https://images.unsplash.com/photo-1677442136019-21780ecad995?w=600",
+    images: [
+      "https://images.unsplash.com/photo-1677442136019-21780ecad995?w=800",
+      "https://images.unsplash.com/photo-1684163761883-8a2afc4e8737?w=800",
+      "https://images.unsplash.com/photo-1684487747720-1ba29cda82c8?w=800",
+    ],
     techStack: ["React", "Node.js", "OpenAI", "WebSocket", "MongoDB"],
     features: ["Real-time streaming", "Multi-model AI", "Document analysis", "Custom agents", "Conversation memory"],
     githubUrl: "https://github.com/ganesh-dev/ai-chat",
@@ -71,6 +76,58 @@ export const projects = [
     views: 2450,
     likes: 189,
     featured: true,
+    readme: `# AI Chat Platform
+
+A real-time AI-powered chatbot platform with multi-model support.
+
+## Features
+
+- 🤖 Multi-model AI support (GPT-4, Claude, Gemini)
+- 💬 Real-time streaming responses
+- 📄 Document analysis and summarization
+- 🧠 Custom AI agent creation
+- 💾 Conversation memory and context management
+
+## Tech Stack
+
+- **Frontend**: React, TypeScript, Tailwind CSS
+- **Backend**: Node.js, Express, WebSocket
+- **AI**: OpenAI API, LangChain
+- **Database**: MongoDB
+
+## Getting Started
+
+\`\`\`bash
+# Clone the repository
+git clone https://github.com/ganesh-dev/ai-chat.git
+
+# Install dependencies
+npm install
+
+# Set up environment variables
+cp .env.example .env
+
+# Run the development server
+npm run dev
+\`\`\`
+
+## API Endpoints
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | /api/chat | Send a message |
+| GET | /api/conversations | List conversations |
+| POST | /api/agents | Create custom agent |
+
+## Architecture
+
+The platform uses a microservices architecture with WebSocket for real-time communication and Redis for session management.
+
+> **Note**: This project requires an OpenAI API key to function.
+
+## License
+
+MIT © Ganesh`,
   },
   {
     id: "2",
@@ -78,6 +135,11 @@ export const projects = [
     description: "A comprehensive e-commerce admin dashboard with real-time analytics, inventory management, order tracking, and AI-powered sales predictions. Built with modern web technologies for optimal performance.",
     category: "Full Stack",
     image: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=600",
+    images: [
+      "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=800",
+      "https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=800",
+      "https://images.unsplash.com/photo-1504868584819-f8e8b4b6d7e3?w=800",
+    ],
     techStack: ["Next.js", "TypeScript", "Prisma", "Tailwind", "Recharts"],
     features: ["Real-time analytics", "AI sales prediction", "Inventory management", "Order tracking", "Multi-vendor support"],
     githubUrl: "https://github.com/ganesh-dev/ecommerce-dashboard",
@@ -85,6 +147,64 @@ export const projects = [
     views: 3200,
     likes: 256,
     featured: true,
+    readme: `# E-Commerce Dashboard
+
+A comprehensive e-commerce admin dashboard with real-time analytics and AI-powered insights.
+
+## Features
+
+- 📊 Real-time analytics and reporting
+- 🤖 AI-powered sales predictions
+- 📦 Inventory management with alerts
+- 🚚 Order tracking and fulfillment
+- 🏪 Multi-vendor support
+
+## Tech Stack
+
+- **Framework**: Next.js 14, TypeScript
+- **Styling**: Tailwind CSS, shadcn/ui
+- **Database**: PostgreSQL with Prisma ORM
+- **Charts**: Recharts, D3.js
+- **Auth**: NextAuth.js
+
+## Getting Started
+
+\`\`\`bash
+# Clone the repository
+git clone https://github.com/ganesh-dev/ecommerce-dashboard.git
+
+# Install dependencies
+npm install
+
+# Set up the database
+npx prisma migrate dev
+
+# Configure environment
+cp .env.example .env
+
+# Start development server
+npm run dev
+\`\`\`
+
+## Dashboard Modules
+
+| Module | Description | Status |
+|--------|-------------|--------|
+| Analytics | Real-time sales & traffic data | ✅ |
+| Inventory | Stock management & alerts | ✅ |
+| Orders | Order processing & tracking | ✅ |
+| Customers | CRM & segmentation | ✅ |
+| AI Insights | Predictive analytics | 🔄 |
+
+> **Tip**: Use the dark mode toggle for comfortable late-night dashboard monitoring.
+
+## Performance
+
+The dashboard is optimized for handling 10K+ concurrent users with real-time data updates via WebSocket connections.
+
+## License
+
+MIT © Ganesh`,
   },
   {
     id: "3",
@@ -92,6 +212,11 @@ export const projects = [
     description: "An AI-powered portfolio website generator that creates stunning developer portfolios from GitHub profiles. Features include automated project import, customizable themes, and SEO optimization.",
     category: "AI/SaaS",
     image: "https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=600",
+    images: [
+      "https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=800",
+      "https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=800",
+      "https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=800",
+    ],
     techStack: ["React", "Python", "OpenAI", "Flask", "PostgreSQL"],
     features: ["GitHub integration", "AI content generation", "Custom themes", "SEO optimization", "Auto deployment"],
     githubUrl: "https://github.com/ganesh-dev/portfolio-gen",
@@ -99,6 +224,68 @@ export const projects = [
     views: 1800,
     likes: 142,
     featured: true,
+    readme: `# Portfolio Generator
+
+An AI-powered portfolio website generator that creates stunning developer portfolios from GitHub profiles.
+
+## Features
+
+- 🔗 GitHub profile integration
+- ✨ AI-generated content and descriptions
+- 🎨 Customizable themes and layouts
+- 🔍 SEO optimization built-in
+- 🚀 One-click deployment to Vercel/Netlify
+
+## How It Works
+
+1. Connect your GitHub account
+2. AI analyzes your repositories and contributions
+3. Choose a theme and customize layouts
+4. Edit AI-generated content as needed
+5. Deploy with one click
+
+## Tech Stack
+
+- **Frontend**: React, Tailwind CSS
+- **Backend**: Python, Flask
+- **AI Engine**: OpenAI GPT-4
+- **Database**: PostgreSQL
+- **Deploy**: Docker, GitHub Actions
+
+## Quick Start
+
+\`\`\`bash
+# Clone and set up
+git clone https://github.com/ganesh-dev/portfolio-gen.git
+cd portfolio-gen
+
+# Backend setup
+python -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+
+# Frontend setup
+cd frontend
+npm install
+
+# Run both services
+docker-compose up
+\`\`\`
+
+## Available Themes
+
+| Theme | Style | Responsive |
+|-------|-------|-----------|
+| Minimal | Clean, typography-focused | ✅ |
+| Creative | Bold, animated | ✅ |
+| Professional | Corporate, structured | ✅ |
+| Developer | Terminal-inspired | ✅ |
+
+> **Note**: You need an OpenAI API key for AI content generation features.
+
+## License
+
+MIT © Ganesh`,
   },
   {
     id: "4",
@@ -106,6 +293,11 @@ export const projects = [
     description: "An IoT management platform for smart home devices with real-time monitoring, automation rules, voice control integration, and energy consumption analytics.",
     category: "IoT",
     image: "https://images.unsplash.com/photo-1558002038-1055907df827?w=600",
+    images: [
+      "https://images.unsplash.com/photo-1558002038-1055907df827?w=800",
+      "https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=800",
+      "https://images.unsplash.com/photo-1585771724684-38269d6639fd?w=800",
+    ],
     techStack: ["React", "Node.js", "MQTT", "InfluxDB", "Docker"],
     features: ["Device management", "Automation rules", "Voice control", "Energy analytics", "Real-time monitoring"],
     githubUrl: "https://github.com/ganesh-dev/iot-hub",
@@ -113,6 +305,63 @@ export const projects = [
     views: 980,
     likes: 87,
     featured: false,
+    readme: `# Smart Home IoT Hub
+
+An IoT management platform for smart home devices with real-time monitoring and automation.
+
+## Features
+
+- 📱 Device management dashboard
+- ⚡ Automation rules engine
+- 🎙️ Voice control integration (Alexa, Google Home)
+- 📈 Energy consumption analytics
+- 🔴 Real-time device monitoring
+
+## Supported Protocols
+
+\`\`\`bash
+# MQTT broker setup
+docker run -d --name mosquitto \\
+  -p 1883:1883 \\
+  -p 9001:9001 \\
+  eclipse-mosquitto
+
+# Start the hub
+docker-compose up -d
+\`\`\`
+
+## Tech Stack
+
+- **Frontend**: React, WebSocket, Tailwind CSS
+- **Backend**: Node.js, MQTT broker
+- **Time Series DB**: InfluxDB
+- **Container**: Docker, Docker Compose
+
+## Device Compatibility
+
+| Protocol | Support | Status |
+|----------|---------|--------|
+| MQTT | Full | ✅ |
+| Zigbee | Bridge required | ✅ |
+| Z-Wave | Bridge required | 🔄 |
+| Wi-Fi | Native | ✅ |
+| Bluetooth | Limited | 🔄 |
+
+## Automation Examples
+
+\`\`\`json
+{
+  "trigger": "temperature > 28",
+  "action": "turn_on_ac",
+  "target": "living_room"
+}
+\`\`\`
+
+> **Warning**: Make sure your IoT devices are on a separate VLAN for security.
+
+## License
+
+MIT © Ganesh`,
   },
   {
     id: "5",
@@ -120,6 +369,11 @@ export const projects = [
     description: "A visual machine learning model training platform with drag-and-drop data preparation, automated hyperparameter tuning, and model deployment pipelines.",
     category: "AI/ML",
     image: "https://images.unsplash.com/photo-1555949963-aa79dcee981c?w=600",
+    images: [
+      "https://images.unsplash.com/photo-1555949963-aa79dcee981c?w=800",
+      "https://images.unsplash.com/photo-1677442136019-21780ecad995?w=800",
+      "https://images.unsplash.com/photo-1527474305487-b87b222841cc?w=800",
+    ],
     techStack: ["Python", "TensorFlow", "React", "FastAPI", "Docker"],
     features: ["Visual training", "AutoML", "Model deployment", "Data preparation", "Experiment tracking"],
     githubUrl: "https://github.com/ganesh-dev/ml-trainer",
@@ -127,6 +381,67 @@ export const projects = [
     views: 1560,
     likes: 134,
     featured: true,
+    readme: `# ML Model Trainer
+
+A visual machine learning model training platform with AutoML capabilities.
+
+## Features
+
+- 🎨 Visual drag-and-drop training pipeline
+- 🤖 Automated hyperparameter tuning (AutoML)
+- 📦 One-click model deployment
+- 📊 Data preparation and feature engineering
+- 📈 Experiment tracking and comparison
+
+## Quick Start
+
+\`\`\`bash
+# Clone the repository
+git clone https://github.com/ganesh-dev/ml-trainer.git
+cd ml-trainer
+
+# Create virtual environment
+python -m venv venv
+source venv/bin/activate
+
+# Install dependencies
+pip install -r requirements.txt
+
+# Start the backend
+uvicorn app.main:app --reload --port 8000
+
+# In another terminal, start the frontend
+cd frontend
+npm install
+npm run dev
+\`\`\`
+
+## Supported Model Types
+
+| Category | Models | AutoML |
+|----------|--------|--------|
+| Classification | Random Forest, SVM, XGBoost | ✅ |
+| Regression | Linear, Ridge, Lasso | ✅ |
+| Deep Learning | CNN, RNN, Transformer | 🔄 |
+| NLP | BERT, GPT fine-tuning | ✅ |
+| Computer Vision | YOLO, ResNet | 🔄 |
+
+## Example Pipeline
+
+\`\`\`python
+from ml_trainer import Pipeline, DataPrep, Trainer
+
+pipeline = Pipeline("sentiment_analysis")
+pipeline.add_step(DataPrep(clean_text=True, tokenize=True))
+pipeline.add_step(Trainer(model="bert", epochs=3, auto_tune=True))
+pipeline.run()
+\`\`\`
+
+> **Note**: GPU recommended for deep learning models. Use \`nvidia-docker\` for containerized GPU support.
+
+## License
+
+MIT © Ganesh`,
   },
   {
     id: "6",
@@ -134,6 +449,11 @@ export const projects = [
     description: "A real-time collaborative code editor with AI code completion, pair programming support, integrated terminal, and Git integration for seamless team development.",
     category: "Developer Tools",
     image: "https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=600",
+    images: [
+      "https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=800",
+      "https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=800",
+      "https://images.unsplash.com/photo-1607799279861-4dd421887fb0?w=800",
+    ],
     techStack: ["React", "WebSocket", "Monaco Editor", "Node.js", "Redis"],
     features: ["Real-time collaboration", "AI code completion", "Integrated terminal", "Git integration", "Video calls"],
     githubUrl: "https://github.com/ganesh-dev/devcollab",
@@ -141,6 +461,68 @@ export const projects = [
     views: 2100,
     likes: 198,
     featured: false,
+    readme: `# DevCollab Code Editor
+
+A real-time collaborative code editor with AI-powered code completion.
+
+## Features
+
+- 👥 Real-time collaborative editing
+- 🤖 AI code completion (powered by GPT)
+- 💻 Integrated terminal with multi-shell support
+- 🔀 Git integration (commit, push, pull, branch)
+- 📹 Built-in video calls for pair programming
+
+## Getting Started
+
+\`\`\`bash
+# Clone the repository
+git clone https://github.com/ganesh-dev/devcollab.git
+
+# Install dependencies
+npm install
+
+# Set up Redis for session management
+docker run -d -p 6379:6379 redis:alpine
+
+# Configure environment
+cp .env.example .env
+
+# Start the development server
+npm run dev
+\`\`\`
+
+## Editor Features
+
+| Feature | Description | Status |
+|---------|-------------|--------|
+| Syntax Highlighting | 50+ languages | ✅ |
+| AI Completion | GPT-powered suggestions | ✅ |
+| Live Cursors | See collaborator cursors | ✅ |
+| Terminal | Bash, Zsh, PowerShell | ✅ |
+| Git Panel | Stage, commit, diff view | ✅ |
+| Video Chat | WebRTC peer-to-peer | ✅ |
+
+## Architecture
+
+\`\`\`bash
+# The editor uses CRDT for conflict-free collaboration
+# WebSocket for real-time sync
+# Redis Pub/Sub for multi-instance support
+\`\`\`
+
+## Keyboard Shortcuts
+
+- \`Ctrl+Space\` — Trigger AI completion
+- \`Ctrl+\\\` — Toggle terminal
+- \`Ctrl+Shift+G\` — Open Git panel
+- \`Ctrl+Shift+V\` — Start video call
+
+> **Tip**: Use rooms to organize collaborative sessions. Each room supports up to 10 concurrent editors.
+
+## License
+
+MIT © Ganesh`,
   },
 ];
 

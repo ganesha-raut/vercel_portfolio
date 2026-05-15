@@ -1,12 +1,44 @@
 'use client';
 
-import { Github, Linkedin, Twitter, Heart, ArrowUp } from 'lucide-react';
-import { personalInfo, navItems } from '@/lib/portfolio-data';
+import { Github, Linkedin, Twitter, Heart, ArrowUp, Globe, ExternalLink } from 'lucide-react';
+import { personalInfo as fallbackPersonalInfo, navItems } from '@/lib/portfolio-data';
+import { usePortfolio } from '@/components/portfolio/PortfolioDataProvider';
+
+const socialIconMap: Record<string, { icon: React.ComponentType<{ className?: string }>; hoverBorder: string; hoverText: string; shadow: string }> = {
+  github: { icon: Github, hoverBorder: 'hover:border-purple-500/50', hoverText: 'hover:text-purple-400', shadow: 'hover:shadow-[0_0_15px_rgba(139,92,246,0.2)]' },
+  linkedin: { icon: Linkedin, hoverBorder: 'hover:border-cyan-500/50', hoverText: 'hover:text-cyan-400', shadow: 'hover:shadow-[0_0_15px_rgba(6,182,212,0.2)]' },
+  twitter: { icon: Twitter, hoverBorder: 'hover:border-pink-500/50', hoverText: 'hover:text-pink-400', shadow: 'hover:shadow-[0_0_15px_rgba(236,72,153,0.2)]' },
+  youtube: { icon: ExternalLink, hoverBorder: 'hover:border-red-500/50', hoverText: 'hover:text-red-400', shadow: 'hover:shadow-[0_0_15px_rgba(239,68,68,0.2)]' },
+  instagram: { icon: ExternalLink, hoverBorder: 'hover:border-pink-500/50', hoverText: 'hover:text-pink-400', shadow: 'hover:shadow-[0_0_15px_rgba(236,72,153,0.2)]' },
+};
 
 export default function Footer() {
+  const portfolioData = usePortfolio();
+  const personalInfo = portfolioData?.personalInfo || fallbackPersonalInfo;
+  const socialLinksData = portfolioData?.socialLinks || [];
+
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  // Build social links - use API data if available, otherwise fallback
+  const socialLinks = socialLinksData.length > 0
+    ? socialLinksData.map(link => {
+        const mapping = socialIconMap[link.platform.toLowerCase()];
+        return {
+          href: link.url,
+          label: link.platform,
+          icon: mapping?.icon || Globe,
+          hoverBorder: mapping?.hoverBorder || 'hover:border-purple-500/50',
+          hoverText: mapping?.hoverText || 'hover:text-purple-400',
+          shadow: mapping?.shadow || 'hover:shadow-[0_0_15px_rgba(139,92,246,0.2)]',
+        };
+      })
+    : [
+        { href: personalInfo.social.github, label: 'GitHub', icon: Github, hoverBorder: 'hover:border-purple-500/50', hoverText: 'hover:text-purple-400', shadow: 'hover:shadow-[0_0_15px_rgba(139,92,246,0.2)]' },
+        { href: personalInfo.social.linkedin, label: 'LinkedIn', icon: Linkedin, hoverBorder: 'hover:border-cyan-500/50', hoverText: 'hover:text-cyan-400', shadow: 'hover:shadow-[0_0_15px_rgba(6,182,212,0.2)]' },
+        { href: personalInfo.social.twitter, label: 'Twitter', icon: Twitter, hoverBorder: 'hover:border-pink-500/50', hoverText: 'hover:text-pink-400', shadow: 'hover:shadow-[0_0_15px_rgba(236,72,153,0.2)]' },
+      ];
 
   return (
     <footer className="mt-auto border-t border-border/50 bg-card/50 backdrop-blur-sm">
@@ -43,33 +75,18 @@ export default function Footer() {
           <div>
             <h4 className="mb-4 font-semibold">Connect</h4>
             <div className="flex gap-4">
-              <a
-                href={personalInfo.social.github}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="GitHub"
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-border/50 text-muted-foreground transition-all hover:border-purple-500/50 hover:text-purple-400 hover:shadow-[0_0_15px_rgba(139,92,246,0.2)]"
-              >
-                <Github className="h-5 w-5" />
-              </a>
-              <a
-                href={personalInfo.social.linkedin}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="LinkedIn"
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-border/50 text-muted-foreground transition-all hover:border-cyan-500/50 hover:text-cyan-400 hover:shadow-[0_0_15px_rgba(6,182,212,0.2)]"
-              >
-                <Linkedin className="h-5 w-5" />
-              </a>
-              <a
-                href={personalInfo.social.twitter}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Twitter"
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-border/50 text-muted-foreground transition-all hover:border-pink-500/50 hover:text-pink-400 hover:shadow-[0_0_15px_rgba(236,72,153,0.2)]"
-              >
-                <Twitter className="h-5 w-5" />
-              </a>
+              {socialLinks.map((link) => (
+                <a
+                  key={link.label}
+                  href={link.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={link.label}
+                  className={`flex h-10 w-10 items-center justify-center rounded-full border border-border/50 text-muted-foreground transition-all ${link.hoverBorder} ${link.hoverText} ${link.shadow}`}
+                >
+                  <link.icon className="h-5 w-5" />
+                </a>
+              ))}
             </div>
             <p className="mt-4 text-sm text-muted-foreground">
               {personalInfo.email}

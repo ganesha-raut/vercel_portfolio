@@ -2,10 +2,18 @@
 
 import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
-import { personalInfo } from '@/lib/portfolio-data';
+import { personalInfo as fallbackPersonalInfo } from '@/lib/portfolio-data';
+import { usePortfolio } from '@/components/portfolio/PortfolioDataProvider';
 import { Briefcase, ArrowRight, Sparkles } from 'lucide-react';
 
-export default function CareerBanner() {
+interface CareerBannerProps {
+  onNavigate?: (section: string) => void;
+}
+
+export default function CareerBanner({ onNavigate }: CareerBannerProps) {
+  const portfolioData = usePortfolio();
+  const personalInfo = portfolioData?.personalInfo || fallbackPersonalInfo;
+
   return (
     <section className="relative py-16 overflow-hidden">
       <div className="container mx-auto px-4">
@@ -49,8 +57,12 @@ export default function CareerBanner() {
                 size="lg"
                 className="bg-white text-violet-700 hover:bg-white/90 font-semibold rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 group"
                 onClick={() => {
-                  const el = document.getElementById('contact');
-                  if (el) el.scrollIntoView({ behavior: 'smooth' });
+                  if (onNavigate) {
+                    onNavigate('contact');
+                  } else {
+                    const el = document.getElementById('contact');
+                    if (el) el.scrollIntoView({ behavior: 'smooth' });
+                  }
                 }}
               >
                 Hire Me
@@ -61,8 +73,12 @@ export default function CareerBanner() {
                 variant="outline"
                 className="border-white/30 text-white hover:bg-white/10 hover:border-white/50 rounded-xl transition-all duration-300"
                 onClick={() => {
-                  const el = document.getElementById('projects');
-                  if (el) el.scrollIntoView({ behavior: 'smooth' });
+                  if (onNavigate) {
+                    onNavigate('projects');
+                  } else {
+                    const el = document.getElementById('projects');
+                    if (el) el.scrollIntoView({ behavior: 'smooth' });
+                  }
                 }}
               >
                 View My Work

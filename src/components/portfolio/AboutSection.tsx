@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { motion, useInView } from 'framer-motion';
 import {
   MapPin,
@@ -17,7 +17,8 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { personalInfo, timeline } from '@/lib/portfolio-data';
+import { usePortfolio } from '@/components/portfolio/PortfolioDataProvider';
+import { personalInfo as fallbackPersonalInfo, timeline as fallbackTimeline, techStack as fallbackTechStack } from '@/lib/portfolio-data';
 
 const funFacts = [
   { icon: Coffee, label: '1000+', description: 'Cups of coffee while coding', color: 'from-amber-500 to-orange-500' },
@@ -52,7 +53,65 @@ const timelineItemVariants = {
   },
 };
 
+// Orbiting Icon Component
+function OrbitingIcon({
+  tech,
+  orbitRadius,
+  orbitDuration,
+  startAngle,
+  isHovered,
+}: {
+  tech: { name: string; icon: string };
+  orbitRadius: number;
+  orbitDuration: number;
+  startAngle: number;
+  isHovered: boolean;
+}) {
+  const [showTooltip, setShowTooltip] = useState(false);
+
+  return (
+    <div
+      className="orbit-icon absolute top-1/2 left-1/2"
+      style={{
+        // @ts-expect-error CSS custom properties
+        '--orbit-radius': `${orbitRadius}px`,
+        '--orbit-duration': isHovered ? `${orbitDuration * 2}s` : `${orbitDuration}s`,
+        transform: `rotate(${startAngle}deg) translateX(${orbitRadius}px) rotate(-${startAngle}deg)`,
+        animationDelay: `${-startAngle / 360 * orbitDuration}s`,
+        marginTop: '-20px',
+        marginLeft: '-20px',
+      }}
+      onMouseEnter={() => setShowTooltip(true)}
+      onMouseLeave={() => setShowTooltip(false)}
+    >
+      <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-lg glass-card flex items-center justify-center text-lg sm:text-xl transition-all duration-300 hover:scale-110 hover:shadow-lg hover:shadow-violet-500/20 cursor-default relative">
+        <span>{tech.icon}</span>
+        {/* Tooltip */}
+        {showTooltip && (
+          <div className="absolute -bottom-8 left-1/2 -translate-x-1/2 px-2 py-1 rounded-md bg-foreground text-background text-xs font-medium whitespace-nowrap z-50 pointer-events-none">
+            {tech.name}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export default function AboutSection() {
+  const portfolioData = usePortfolio();
+  const personalInfo = portfolioData?.personalInfo || fallbackPersonalInfo;
+  const timelineData = portfolioData?.timeline || fallbackTimeline;
+  const techStackData = portfolioData?.techStack || fallbackTechStack;
+  const socialLinks = portfolioData?.socialLinks || [];
+
+  // Orbiting tech icons data - first 8 items from techStack
+  const orbitingIcons = techStackData.slice(0, 8).map((tech, i) => ({
+    ...tech,
+    orbitRadius: 110 + (i % 3) * 18,
+    orbitDuration: 12 + i * 1.5,
+    startAngle: (i / 8) * 360,
+  }));
+
   const sectionRef = useRef<HTMLElement>(null);
   const isInView = useInView(sectionRef, { once: true, margin: '-100px' });
 
@@ -61,6 +120,23 @@ export default function AboutSection() {
 
   const factsRef = useRef<HTMLDivElement>(null);
   const factsInView = useInView(factsRef, { once: true, margin: '-50px' });
+
+  const [isProfileHovered, setIsProfileHovered] = useState(false);
+
+  // Social icon mapping
+  const socialIconMap: Record<string, React.ComponentType<{ className?: string }>> = {
+    github: Github, linkedin: Linkedin, twitter: Twitter,
+  };
+  const getSocialIcon = (platform: string) => socialIconMap[platform.toLowerCase()] || Globe;
+
+  // Build social links from API data or fallback to personalInfo.social
+  const displaySocials = socialLinks.length > 0
+    ? socialLinks.map(link => ({ icon: getSocialIcon(link.platform), href: link.url, label: link.platform }))
+    : [
+        { icon: Github, href: personalInfo.social.github, label: 'GitHub' },
+        { icon: Linkedin, href: personalInfo.social.linkedin, label: 'LinkedIn' },
+        { icon: Twitter, href: personalInfo.social.twitter, label: 'Twitter' },
+      ];
 
   return (
     <section id="about" className="section-padding relative overflow-hidden">
@@ -89,29 +165,56 @@ export default function AboutSection() {
         </motion.div>
 
         <div className="grid lg:grid-cols-2 gap-12 items-start">
-          {/* Left: Profile Card */}
+          {/* Left: Profile Card with Orbiting Icons */}
           <motion.div
             initial={{ opacity: 0, x: -40 }}
             animate={isInView ? { opacity: 1, x: 0 } : {}}
             transition={{ duration: 0.7, delay: 0.2 }}
           >
-            <div className="glass-card rounded-2xl p-8 relative overflow-hidden">
+            <div className="glass-card rounded-2xl p-8 relative overflow-visible">
               {/* Shimmer overlay */}
-              <div className="absolute inset-0 animate-shimmer pointer-events-none" />
+              <div className="absolute inset-0 animate-shimmer pointer-events-none rounded-2xl" />
 
-              {/* Avatar with gradient border */}
-              <div className="flex justify-center mb-6">
-                <div className="relative">
-                  <div className="w-28 h-28 rounded-full bg-gradient-to-br from-purple-500 via-cyan-500 to-pink-500 p-[3px]">
-                    <div className="w-full h-full rounded-full bg-background flex items-center justify-center text-4xl font-bold gradient-text">
-                      G
+              {/* Orbiting Icons Container with Profile Photo */}
+              <div
+                className="relative mx-auto mb-6"
+                style={{ width: '280px', height: '280px' }}
+                onMouseEnter={() => setIsProfileHovered(true)}
+                onMouseLeave={() => setIsProfileHovered(false)}
+              >
+                {/* Central Profile Photo */}
+                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-10">
+                  <div className="relative">
+                    <div className="w-28 h-28 rounded-full bg-gradient-to-br from-purple-500 via-cyan-500 to-pink-500 p-[3px]">
+                      <div className="w-full h-full rounded-full bg-background flex items-center justify-center text-4xl font-bold gradient-text">
+                        G
+                      </div>
+                    </div>
+                    {/* Status dot */}
+                    <div className="absolute bottom-1 right-1">
+                      <div className="w-5 h-5 bg-emerald-500 rounded-full border-2 border-background" />
+                      <div className="absolute inset-0 w-5 h-5 bg-emerald-500 rounded-full animate-pulse-ring" />
                     </div>
                   </div>
-                  {/* Status dot */}
-                  <div className="absolute bottom-1 right-1">
-                    <div className="w-5 h-5 bg-emerald-500 rounded-full border-2 border-background" />
-                    <div className="absolute inset-0 w-5 h-5 bg-emerald-500 rounded-full animate-pulse-ring" />
-                  </div>
+                </div>
+
+                {/* Orbiting Icons */}
+                {orbitingIcons.map((item, i) => (
+                  <OrbitingIcon
+                    key={item.name}
+                    tech={item}
+                    orbitRadius={item.orbitRadius}
+                    orbitDuration={item.orbitDuration}
+                    startAngle={item.startAngle}
+                    isHovered={isProfileHovered}
+                  />
+                ))}
+
+                {/* Subtle orbit path ring */}
+                <div className="absolute inset-0 pointer-events-none">
+                  <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[220px] h-[220px] rounded-full border border-foreground/5" />
+                  <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[256px] h-[256px] rounded-full border border-foreground/5" />
+                  <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[292px] h-[292px] rounded-full border border-foreground/3" />
                 </div>
               </div>
 
@@ -146,11 +249,7 @@ export default function AboutSection() {
 
               {/* Social Links */}
               <div className="flex justify-center gap-3 mb-6">
-                {[
-                  { icon: Github, href: personalInfo.social.github, label: 'GitHub' },
-                  { icon: Linkedin, href: personalInfo.social.linkedin, label: 'LinkedIn' },
-                  { icon: Twitter, href: personalInfo.social.twitter, label: 'Twitter' },
-                ].map((social) => (
+                {displaySocials.map((social) => (
                   <a
                     key={social.label}
                     href={social.href}
@@ -204,7 +303,7 @@ export default function AboutSection() {
                 animate={timelineInView ? 'visible' : 'hidden'}
                 className="space-y-8"
               >
-                {timeline.map((item, index) => (
+                {timelineData.map((item) => (
                   <motion.div
                     key={item.year}
                     variants={timelineItemVariants}
@@ -254,7 +353,7 @@ export default function AboutSection() {
                 >
                   <div className={`w-12 h-12 mx-auto mb-3 rounded-xl bg-gradient-to-br ${fact.color} bg-opacity-10 flex items-center justify-center group-hover:scale-110 transition-transform duration-300`}>
                     <div className={`bg-gradient-to-br ${fact.color} bg-clip-text`}>
-                      <Icon className="w-6 h-6 text-white opacity-90" />
+                      <Icon className="w-6 h-6 text-white/90" />
                     </div>
                   </div>
                   <p className="text-2xl font-bold gradient-text mb-1">{fact.label}</p>

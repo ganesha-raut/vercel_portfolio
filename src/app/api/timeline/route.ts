@@ -1,0 +1,40 @@
+import { NextResponse } from 'next/server';
+import { db } from '@/lib/db';
+
+export async function GET() {
+  try {
+    const timeline = await db.timeline.findMany({
+      orderBy: { order: 'asc' },
+    });
+
+    return NextResponse.json(timeline);
+  } catch (error) {
+    console.error('Failed to fetch timeline:', error);
+    return NextResponse.json({ error: 'Failed to fetch timeline' }, { status: 500 });
+  }
+}
+
+export async function POST(request: Request) {
+  try {
+    const body = await request.json();
+    const { year, title, description, order } = body;
+
+    if (!year || !title || !description) {
+      return NextResponse.json({ error: 'year, title, and description are required' }, { status: 400 });
+    }
+
+    const entry = await db.timeline.create({
+      data: {
+        year,
+        title,
+        description,
+        order: order ?? 0,
+      },
+    });
+
+    return NextResponse.json(entry, { status: 201 });
+  } catch (error) {
+    console.error('Failed to create timeline entry:', error);
+    return NextResponse.json({ error: 'Failed to create timeline entry' }, { status: 500 });
+  }
+}

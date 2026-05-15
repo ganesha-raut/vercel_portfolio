@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { certificates } from '@/lib/portfolio-data';
+import { certificates as fallbackCertificates } from '@/lib/portfolio-data';
+import { usePortfolio } from '@/components/portfolio/PortfolioDataProvider';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ExternalLink, Calendar, Building2, Award } from 'lucide-react';
@@ -35,25 +36,25 @@ function CertificateCard({ certificate }: CertificateCardProps) {
               loading="lazy"
             />
             {/* Gradient Overlay */}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-background/90 via-background/40 to-transparent" />
             {/* Title Overlay at Bottom */}
             <div className="absolute bottom-0 left-0 right-0 p-5">
               <div className="flex items-center gap-2 mb-2">
                 <Award className="w-4 h-4 text-violet-400" />
-                <Badge variant="secondary" className="bg-violet-500/20 text-violet-300 border-violet-500/30 text-xs">
+                <Badge variant="secondary" className="bg-violet-500/20 dark:text-violet-300 text-violet-600 border-violet-500/30 text-xs">
                   Certificate
                 </Badge>
               </div>
-              <h3 className="text-lg font-bold text-white mb-1 line-clamp-2">
+              <h3 className="text-lg font-bold text-foreground mb-1 line-clamp-2">
                 {certificate.title}
               </h3>
-              <p className="text-sm text-white/70">{certificate.organization}</p>
+              <p className="text-sm text-foreground/70">{certificate.organization}</p>
             </div>
             {/* Shimmer Effect */}
             <div className="absolute inset-0 animate-shimmer opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
             {/* Hover hint */}
             <div className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-              <div className="bg-black/50 backdrop-blur-sm rounded-full px-2 py-1 text-xs text-white/80">
+              <div className="bg-background/50 backdrop-blur-sm rounded-full px-2 py-1 text-xs text-foreground/80">
                 Hover to flip
               </div>
             </div>
@@ -67,31 +68,31 @@ function CertificateCard({ certificate }: CertificateCardProps) {
         >
           <div>
             {/* Title */}
-            <h3 className="text-lg font-bold text-white mb-3">
+            <h3 className="text-lg font-bold text-foreground mb-3">
               {certificate.title}
             </h3>
 
             {/* Organization */}
             <div className="flex items-center gap-2 mb-2">
               <Building2 className="w-4 h-4 text-cyan-400" />
-              <span className="text-sm text-white/80">{certificate.organization}</span>
+              <span className="text-sm text-foreground/80">{certificate.organization}</span>
             </div>
 
             {/* Issue Date */}
             <div className="flex items-center gap-2 mb-4">
               <Calendar className="w-4 h-4 text-emerald-400" />
-              <span className="text-sm text-white/80">Issued: {certificate.issueDate}</span>
+              <span className="text-sm text-foreground/80">Issued: {certificate.issueDate}</span>
             </div>
 
             {/* Skills Badges */}
             <div className="mb-4">
-              <p className="text-xs text-white/50 uppercase tracking-wider mb-2">Skills Gained</p>
+              <p className="text-xs text-muted-foreground uppercase tracking-wider mb-2">Skills Gained</p>
               <div className="flex flex-wrap gap-1.5">
                 {skills.map((skill) => (
                   <Badge
                     key={skill}
                     variant="outline"
-                    className="text-xs border-violet-500/30 bg-violet-500/10 text-violet-300 hover:bg-violet-500/20"
+                    className="text-xs border-violet-500/30 bg-violet-500/10 dark:text-violet-300 text-violet-600 hover:bg-violet-500/20"
                   >
                     {skill}
                   </Badge>
@@ -123,6 +124,9 @@ function CertificateCard({ certificate }: CertificateCardProps) {
 }
 
 export default function CertificatesSection() {
+  const portfolioData = usePortfolio();
+  const certificates = portfolioData?.certificates || fallbackCertificates;
+
   return (
     <section id="certificates" className="section-padding relative">
       <div className="container mx-auto">
@@ -131,7 +135,7 @@ export default function CertificatesSection() {
           <h2 className="text-3xl md:text-4xl font-bold mb-4">
             <span className="gradient-text">Certificates & Credentials</span>
           </h2>
-          <p className="text-white/60 max-w-2xl mx-auto">
+          <p className="text-muted-foreground max-w-2xl mx-auto">
             Professional certifications that validate my expertise and commitment to continuous learning
           </p>
           <div className="w-20 h-1 bg-gradient-to-r from-violet-500 to-cyan-500 mx-auto mt-4 rounded-full" />
