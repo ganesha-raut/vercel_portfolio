@@ -41,7 +41,7 @@ function TestimonialCard({ testimonial }: TestimonialCardProps) {
     <div className="glass-card rounded-2xl p-6 h-full flex flex-col relative overflow-hidden">
       {/* Quote Mark */}
       <div className="absolute top-3 right-4 opacity-10">
-        <Quote className="w-16 h-16 dark:text-violet-400 text-violet-300" />
+        <Quote className="w-16 h-16 dark:text-violet-400 text-violet-600" />
       </div>
 
       {/* Quote Mark Top */}

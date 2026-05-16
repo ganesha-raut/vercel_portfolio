@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { certificates as fallbackCertificates } from '@/lib/portfolio-data';
 import { usePortfolio } from '@/components/portfolio/PortfolioDataProvider';
 import { Badge } from '@/components/ui/badge';
@@ -12,7 +12,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from '@/components/ui/dialog';
-import { ExternalLink, Calendar, Building2, Award, Eye, X } from 'lucide-react';
+import { ExternalLink, Calendar, Building2, Award, Eye, X, ZoomIn, ZoomOut, Maximize2 } from 'lucide-react';
 
 interface CertificateCardProps {
   certificate: typeof fallbackCertificates[number];
@@ -21,7 +21,14 @@ interface CertificateCardProps {
 function CertificateCard({ certificate }: CertificateCardProps) {
   const [isFlipped, setIsFlipped] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [isZoomed, setIsZoomed] = useState(false);
   const skills = certificate.skills.split(',').map(s => s.trim());
+
+  const handleDialogClose = useCallback(() => {
+    setDialogOpen(false);
+    // Reset zoom after dialog close animation
+    setTimeout(() => setIsZoomed(false), 200);
+  }, []);
 
   return (
     <>
@@ -49,8 +56,8 @@ function CertificateCard({ certificate }: CertificateCardProps) {
               {/* Title Overlay at Bottom */}
               <div className="absolute bottom-0 left-0 right-0 p-5">
                 <div className="flex items-center gap-2 mb-2">
-                  <Award className="w-4 h-4 dark:text-violet-400 text-violet-600" />
-                  <Badge variant="secondary" className="bg-violet-500/20 dark:text-violet-300 text-violet-600 border-violet-500/30 text-xs">
+                  <Award className="w-4 h-4 text-violet-600 dark:text-violet-400" />
+                  <Badge variant="secondary" className="bg-violet-500/20 text-violet-700 dark:text-violet-300 border-violet-500/30 text-xs">
                     Certificate
                   </Badge>
                 </div>
@@ -61,25 +68,18 @@ function CertificateCard({ certificate }: CertificateCardProps) {
               </div>
               {/* Shimmer Effect */}
               <div className="absolute inset-0 animate-shimmer opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-              {/* Hover hint */}
-              <div className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                <div className="bg-background/50 backdrop-blur-sm rounded-full px-2 py-1 text-xs text-foreground/80">
-                  Hover to flip
-                </div>
-              </div>
-              {/* View Certificate Button */}
+              {/* View Certificate Button - More prominent */}
               <div className="absolute bottom-3 right-3 z-10">
                 <Button
                   size="sm"
-                  variant="secondary"
-                  className="h-8 gap-1.5 bg-background/70 backdrop-blur-sm hover:bg-background/90 text-foreground border-border/50 shadow-md"
+                  className="h-9 gap-2 bg-violet-600 hover:bg-violet-700 dark:bg-violet-500 dark:hover:bg-violet-600 text-white shadow-lg shadow-violet-500/25 hover:shadow-violet-500/40 transition-all duration-300 hover:scale-105"
                   onClick={(e) => {
                     e.stopPropagation();
                     setDialogOpen(true);
                   }}
                 >
-                  <Eye className="w-3.5 h-3.5" />
-                  View
+                  <Eye className="w-4 h-4" />
+                  View Certificate
                 </Button>
               </div>
             </div>
@@ -98,13 +98,13 @@ function CertificateCard({ certificate }: CertificateCardProps) {
 
               {/* Organization */}
               <div className="flex items-center gap-2 mb-2">
-                <Building2 className="w-4 h-4 dark:text-cyan-400 text-cyan-600" />
+                <Building2 className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
                 <span className="text-sm text-foreground/80">{certificate.organization}</span>
               </div>
 
               {/* Issue Date */}
               <div className="flex items-center gap-2 mb-4">
-                <Calendar className="w-4 h-4 dark:text-emerald-400 text-emerald-600" />
+                <Calendar className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                 <span className="text-sm text-foreground/80">Issued: {certificate.issueDate}</span>
               </div>
 
@@ -116,7 +116,7 @@ function CertificateCard({ certificate }: CertificateCardProps) {
                     <Badge
                       key={skill}
                       variant="outline"
-                      className="text-xs border-violet-500/30 bg-violet-500/10 dark:text-violet-300 text-violet-600 hover:bg-violet-500/20"
+                      className="text-xs border-violet-500/30 bg-violet-500/10 text-violet-700 dark:text-violet-300 hover:bg-violet-500/20"
                     >
                       {skill}
                     </Badge>
@@ -135,7 +135,7 @@ function CertificateCard({ certificate }: CertificateCardProps) {
               <Button
                 variant="outline"
                 size="sm"
-                className="w-full border-cyan-500/30 bg-cyan-500/10 dark:text-cyan-300 text-cyan-600 hover:bg-cyan-500/20 dark:hover:text-cyan-200 hover:text-cyan-700"
+                className="w-full border-cyan-500/30 bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 hover:bg-cyan-500/20 dark:hover:text-cyan-200 hover:text-cyan-800"
               >
                 <ExternalLink className="w-3.5 h-3.5 mr-1.5" />
                 Verify Certificate
@@ -145,56 +145,101 @@ function CertificateCard({ certificate }: CertificateCardProps) {
         </div>
       </div>
 
-      {/* Certificate View Dialog */}
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Award className="w-5 h-5 dark:text-violet-400 text-violet-600" />
-              {certificate.title}
+      {/* Certificate View Dialog - Enhanced for prominent image display */}
+      <Dialog open={dialogOpen} onOpenChange={(open) => { if (!open) handleDialogClose(); }}>
+        <DialogContent className="sm:max-w-4xl max-h-[95vh] overflow-y-auto p-0 gap-0">
+          {/* Header - compact */}
+          <DialogHeader className="px-6 pt-5 pb-3 border-b border-border/50">
+            <DialogTitle className="flex items-center gap-2.5 text-lg">
+              <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-violet-500/10 dark:bg-violet-500/20">
+                <Award className="w-4.5 h-4.5 text-violet-600 dark:text-violet-400" />
+              </div>
+              <span className="text-foreground">{certificate.title}</span>
             </DialogTitle>
-            <DialogDescription>
-              Certificate details and verification
+            <DialogDescription className="text-muted-foreground text-sm pl-[42px]">
+              View and verify your certificate
             </DialogDescription>
           </DialogHeader>
 
-          {/* Certificate Image */}
-          <div className="w-full rounded-lg overflow-hidden border border-border/50 bg-muted/30">
-            <img
-              src={certificate.image}
-              alt={certificate.title}
-              className="w-full max-h-[70vh] object-contain"
-            />
-          </div>
-
-          {/* Certificate Details */}
-          <div className="space-y-4">
-            {/* Title */}
-            <div>
-              <h3 className="text-xl font-bold text-foreground">{certificate.title}</h3>
+          {/* Certificate Image - Main focus, takes up most of the space */}
+          <div className="relative px-6 pt-4 pb-2">
+            {/* Zoom controls */}
+            <div className="absolute top-4 right-6 z-10 flex items-center gap-1.5">
+              <Button
+                variant="secondary"
+                size="icon"
+                className="h-8 w-8 rounded-lg bg-background/80 backdrop-blur-sm border border-border/50 hover:bg-background shadow-sm"
+                onClick={() => setIsZoomed(!isZoomed)}
+                title={isZoomed ? 'Zoom out' : 'Zoom in'}
+              >
+                {isZoomed ? <ZoomOut className="w-4 h-4" /> : <ZoomIn className="w-4 h-4" />}
+              </Button>
             </div>
 
-            {/* Organization & Date */}
+            {/* Image container with subtle background for contrast */}
+            <div
+              className={`relative w-full rounded-lg overflow-hidden border border-border/30 transition-all duration-300 ${
+                isZoomed ? 'bg-muted/20' : 'bg-muted/40'
+              }`}
+              style={{
+                backgroundImage: isZoomed
+                  ? 'linear-gradient(45deg, hsl(var(--muted)) 25%, transparent 25%), linear-gradient(-45deg, hsl(var(--muted)) 25%, transparent 25%), linear-gradient(45deg, transparent 75%, hsl(var(--muted)) 75%), linear-gradient(-45deg, transparent 75%, hsl(var(--muted)) 75%)'
+                  : undefined,
+                backgroundSize: isZoomed ? '20px 20px' : undefined,
+                backgroundPosition: isZoomed ? '0 0, 0 10px, 10px -10px, -10px 0px' : undefined,
+              }}
+            >
+              <img
+                src={certificate.image}
+                alt={certificate.title}
+                className={`w-full object-contain transition-all duration-500 cursor-zoom-in ${
+                  isZoomed ? 'max-h-[85vh] scale-100' : 'max-h-[60vh]'
+                }`}
+                onClick={() => setIsZoomed(!isZoomed)}
+                role="img"
+                aria-label={`Certificate: ${certificate.title}. Click to ${isZoomed ? 'zoom out' : 'zoom in'}`}
+              />
+            </div>
+
+            {/* Zoom hint */}
+            {!isZoomed && (
+              <p className="text-center text-xs text-muted-foreground mt-2 flex items-center justify-center gap-1">
+                <Maximize2 className="w-3 h-3" />
+                Click the image or zoom button to enlarge
+              </p>
+            )}
+          </div>
+
+          {/* Certificate Details - Clean layout below image */}
+          <div className="px-6 pb-5 pt-3 space-y-4">
+            {/* Divider */}
+            <div className="h-px bg-border/50" />
+
+            {/* Organization & Date Row */}
             <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-              <div className="flex items-center gap-2">
-                <Building2 className="w-4 h-4 dark:text-cyan-400 text-cyan-600" />
-                <span className="text-sm text-foreground/80">{certificate.organization}</span>
+              <div className="flex items-center gap-2.5">
+                <div className="flex items-center justify-center w-7 h-7 rounded-md bg-cyan-500/10 dark:bg-cyan-500/20">
+                  <Building2 className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" />
+                </div>
+                <span className="text-sm font-medium text-foreground/80">{certificate.organization}</span>
               </div>
-              <div className="flex items-center gap-2">
-                <Calendar className="w-4 h-4 dark:text-emerald-400 text-emerald-600" />
-                <span className="text-sm text-foreground/80">Issued: {certificate.issueDate}</span>
+              <div className="flex items-center gap-2.5">
+                <div className="flex items-center justify-center w-7 h-7 rounded-md bg-emerald-500/10 dark:bg-emerald-500/20">
+                  <Calendar className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                </div>
+                <span className="text-sm font-medium text-foreground/80">Issued: {certificate.issueDate}</span>
               </div>
             </div>
 
             {/* Skills Badges */}
             <div>
-              <p className="text-xs text-muted-foreground uppercase tracking-wider mb-2">Skills Gained</p>
+              <p className="text-xs text-muted-foreground uppercase tracking-wider mb-2.5 font-medium">Skills Gained</p>
               <div className="flex flex-wrap gap-1.5">
                 {skills.map((skill) => (
                   <Badge
                     key={skill}
                     variant="outline"
-                    className="text-xs border-violet-500/30 bg-violet-500/10 dark:text-violet-300 text-violet-600 hover:bg-violet-500/20"
+                    className="text-xs border-violet-500/30 bg-violet-500/10 text-violet-700 dark:text-violet-300 hover:bg-violet-500/20 transition-colors"
                   >
                     {skill}
                   </Badge>
@@ -203,7 +248,7 @@ function CertificateCard({ certificate }: CertificateCardProps) {
             </div>
 
             {/* Actions */}
-            <div className="flex flex-col sm:flex-row gap-3 pt-2">
+            <div className="flex flex-col sm:flex-row gap-3 pt-1">
               <a
                 href={certificate.verifyUrl}
                 target="_blank"
@@ -212,7 +257,7 @@ function CertificateCard({ certificate }: CertificateCardProps) {
               >
                 <Button
                   variant="outline"
-                  className="w-full border-cyan-500/30 bg-cyan-500/10 dark:text-cyan-300 text-cyan-600 hover:bg-cyan-500/20 dark:hover:text-cyan-200 hover:text-cyan-700"
+                  className="w-full border-cyan-500/30 bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 hover:bg-cyan-500/20 dark:hover:text-cyan-200 hover:text-cyan-800 transition-colors"
                 >
                   <ExternalLink className="w-4 h-4 mr-2" />
                   Verify Certificate
@@ -221,7 +266,7 @@ function CertificateCard({ certificate }: CertificateCardProps) {
               <Button
                 variant="secondary"
                 className="flex-1"
-                onClick={() => setDialogOpen(false)}
+                onClick={handleDialogClose}
               >
                 <X className="w-4 h-4 mr-2" />
                 Close

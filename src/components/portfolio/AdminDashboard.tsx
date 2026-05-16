@@ -196,6 +196,14 @@ export default function AdminDashboard() {
   const [loginLocked, setLoginLocked] = useState(false);
   const [lockMinutes, setLockMinutes] = useState(0);
 
+  // Gate state - TOTP code required before showing login
+  const [gateVerified, setGateVerified] = useState(false);
+  const [gateCode, setGateCode] = useState('');
+  const [gateVerifying, setGateVerifying] = useState(false);
+  const [gateAttempts, setGateAttempts] = useState(0);
+  const [gateLocked, setGateLocked] = useState(false);
+  const [gateLockMinutes, setGateLockMinutes] = useState(0);
+
   const { toast } = useToast();
 
   // ==================== API HELPERS ====================
@@ -476,9 +484,142 @@ export default function AdminDashboard() {
     setDeleteId(id);
   };
 
+  // ==================== GATE VERIFICATION ====================
+
+  const handleGateVerify = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (gateLocked) return;
+    if (!gateCode || gateCode.length !== 6) {
+      toast({ title: 'Invalid Code', description: 'Please enter a 6-digit verification code', variant: 'destructive' });
+      return;
+    }
+    setGateVerifying(true);
+    try {
+      // Verify the TOTP code against the admin's 2FA secret
+      const res = await fetch('/api/admin/2fa/gate-verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: gateCode }),
+      });
+      const result = await res.json();
+      if (res.ok && result.success) {
+        setGateVerified(true);
+        setGateCode('');
+        setGateAttempts(0);
+        toast({ title: 'Verified', description: 'Authentication code verified. Please log in.' });
+      } else {
+        const newAttempts = gateAttempts + 1;
+        setGateAttempts(newAttempts);
+        if (newAttempts >= 3) {
+          setGateLocked(true);
+          setGateLockMinutes(60);
+          toast({ title: 'Access Locked', description: 'Too many failed attempts. Try again in 1 hour.', variant: 'destructive' });
+          // Start countdown
+          const interval = setInterval(() => {
+            setGateLockMinutes(prev => {
+              if (prev <= 1) {
+                clearInterval(interval);
+                setGateLocked(false);
+                setGateAttempts(0);
+                return 0;
+              }
+              return prev - 1;
+            });
+          }, 60000);
+        } else {
+          toast({ title: 'Invalid Code', description: `Incorrect code. ${3 - newAttempts} attempt${3 - newAttempts > 1 ? 's' : ''} remaining.`, variant: 'destructive' });
+        }
+        setGateCode('');
+      }
+    } catch {
+      toast({ title: 'Verification Failed', description: 'Something went wrong. Please try again.', variant: 'destructive' });
+    } finally {
+      setGateVerifying(false);
+    }
+  };
+
   // ==================== RENDER: LOGIN ====================
 
   if (!state.isLoggedIn) {
+    // GATE SCREEN - Show TOTP code entry before login
+    if (!gateVerified) {
+      return (
+        <div className="fixed inset-0 z-[100] bg-background flex items-center justify-center">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="glass-card rounded-2xl p-8 w-full max-w-md"
+          >
+            <div className="text-center mb-8">
+              <div className="w-16 h-16 mx-auto mb-4 rounded-xl bg-gradient-to-br from-violet-500 to-cyan-500 flex items-center justify-center">
+                <ShieldCheck className="w-8 h-8 text-white" />
+              </div>
+              <h2 className="text-2xl font-bold text-foreground">Authentication Required</h2>
+              <p className="text-muted-foreground mt-1">Enter the 6-digit code from your Google Authenticator app</p>
+            </div>
+
+            {gateLocked ? (
+              <div className="text-center space-y-4">
+                <div className="w-16 h-16 mx-auto rounded-full bg-destructive/10 flex items-center justify-center">
+                  <Shield className="w-8 h-8 text-destructive" />
+                </div>
+                <div>
+                  <p className="text-lg font-semibold text-destructive">Access Locked</p>
+                  <p className="text-muted-foreground text-sm mt-1">
+                    Too many failed attempts. Try again in {gateLockMinutes} minute{gateLockMinutes !== 1 ? 's' : ''}.
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <form onSubmit={handleGateVerify} className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="gate-code">Verification Code</Label>
+                  <Input
+                    id="gate-code"
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    maxLength={6}
+                    value={gateCode}
+                    onChange={e => setGateCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    placeholder="000000"
+                    required
+                    className="bg-input border-border text-center text-2xl tracking-[0.5em] font-mono"
+                    autoFocus
+                  />
+                </div>
+                {gateAttempts > 0 && (
+                  <p className="text-center text-sm text-amber-600 dark:text-amber-400">
+                    {3 - gateAttempts} attempt{3 - gateAttempts !== 1 ? 's' : ''} remaining
+                  </p>
+                )}
+                <Button
+                  type="submit"
+                  className="w-full bg-gradient-to-r from-violet-500 to-cyan-500 text-white hover:from-violet-600 hover:to-cyan-600"
+                  disabled={gateVerifying || gateCode.length !== 6}
+                >
+                  {gateVerifying ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <ShieldCheck className="w-4 h-4 mr-2" />}
+                  Verify Code
+                </Button>
+              </form>
+            )}
+
+            <div className="mt-4 text-center">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-muted-foreground hover:text-foreground"
+                onClick={() => { window.location.hash = 'hero'; }}
+              >
+                <X className="w-4 h-4 mr-1" /> Back to Portfolio
+              </Button>
+            </div>
+          </motion.div>
+        </div>
+      );
+    }
+
+    // LOGIN SCREEN - Show after gate verification
     return (
       <div className="fixed inset-0 z-[100] bg-background flex items-center justify-center">
         <motion.div

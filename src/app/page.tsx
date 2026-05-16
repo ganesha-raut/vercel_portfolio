@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useCallback, useSyncExternalStore } from 'react';
 import dynamic from 'next/dynamic';
 import { ThemeProvider } from 'next-themes';
 import Navigation from '@/components/portfolio/Navigation';
@@ -30,37 +30,48 @@ const ProjectDetail = dynamic(
   { ssr: false, loading: () => <div className="min-h-screen flex items-center justify-center"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-violet-500" /></div> }
 );
 
-export default function Home() {
-  const [activeSection, setActiveSection] = useState('hero');
-
-  // Listen for hash changes (e.g., browser back/forward) and set initial section
-  useEffect(() => {
-    // Set initial section from hash on mount (client-only)
-    const initialHash = window.location.hash.replace('#', '') || 'hero';
-    setActiveSection(initialHash);
-
-    const handleHashChange = () => {
-      const newHash = window.location.hash.replace('#', '') || 'hero';
-      setActiveSection(newHash);
-    };
-    window.addEventListener('hashchange', handleHashChange);
-    return () => window.removeEventListener('hashchange', handleHashChange);
+// Use useSyncExternalStore to read the hash safely without hydration mismatch
+function useHashSection() {
+  const subscribe = useCallback((callback: () => void) => {
+    window.addEventListener('hashchange', callback);
+    return () => window.removeEventListener('hashchange', callback);
   }, []);
 
-  // Handle project detail view
+  const getSnapshot = useCallback(() => {
+    return window.location.hash.replace('#', '') || 'hero';
+  }, []);
+
+  const getServerSnapshot = useCallback(() => {
+    return 'hero'; // Always 'hero' on server for consistent SSR
+  }, []);
+
+  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+}
+
+export default function Home() {
+  // Read hash from URL using useSyncExternalStore (hydration-safe)
+  const hashSection = useHashSection();
+
+  // Track selected project for project-detail view
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
 
-  const handleNavigate = (section: string) => {
+  const handleNavigate = useCallback((section: string) => {
     if (section.startsWith('project-')) {
       setSelectedProjectId(section.replace('project-', ''));
-      setActiveSection('project-detail');
       window.location.hash = 'project-detail';
     } else {
       setSelectedProjectId(null);
-      setActiveSection(section);
       window.location.hash = section;
     }
-  };
+  }, []);
+
+  // Use hash section directly - no need for separate state
+  // Map 'google-authentication-code' to admin section
+  const activeSection = hashSection === 'google-authentication-code' || hashSection === 'admin'
+    ? 'admin'
+    : hashSection === 'project-detail'
+    ? 'project-detail'
+    : hashSection;
 
   const renderSection = () => {
     switch (activeSection) {
@@ -73,7 +84,7 @@ export default function Home() {
       case 'project-detail':
         return selectedProjectId ? (
           <ProjectDetail projectId={selectedProjectId} onBack={() => handleNavigate('projects')} />
-        ) : null;
+        ) : <ProjectsSection onNavigate={handleNavigate} />;
       case 'skills':
         return (
           <>

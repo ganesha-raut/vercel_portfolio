@@ -22,7 +22,6 @@ import {
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { usePortfolio } from '@/components/portfolio/PortfolioDataProvider';
-import { TechIcon } from '@/components/portfolio/TechIcons';
 import { personalInfo as fallbackPersonalInfo, timeline as fallbackTimeline, techStack as fallbackTechStack } from '@/lib/portfolio-data';
 
 // Default fun facts (used when no API data available)
@@ -75,59 +74,62 @@ const timelineItemVariants = {
   },
 };
 
-// Orbiting Icon Component - improved with hover pause and tooltip
-function OrbitingIcon({
-  tech,
-  orbitRadius,
-  orbitDuration,
-  startAngle,
-  isPaused,
-  ringIndex,
-}: {
-  tech: { name: string; icon: string };
-  orbitRadius: number;
-  orbitDuration: number;
-  startAngle: number;
-  isPaused: boolean;
-  ringIndex: number;
-}) {
-  const [showTooltip, setShowTooltip] = useState(false);
-  const [isHovered, setIsHovered] = useState(false);
+// Fixed set of 6 programming/tool icons with their brand colors
+const profileIcons = [
+  { name: 'React', color: '#61DAFB' },
+  { name: 'TypeScript', color: '#3178C6' },
+  { name: 'Node.js', color: '#689F63' },
+  { name: 'Python', color: '#3776AB' },
+  { name: 'Tailwind', color: '#06B6D4' },
+  { name: 'Git', color: '#F05032' },
+];
 
-  // Ring-specific colors for subtle glow
-  const ringGlowColors = [
-    'hover:shadow-purple-500/30',
-    'hover:shadow-cyan-500/30',
-    'hover:shadow-pink-500/30',
-  ];
+// SVG icons for the profile orbiting icons
+function ProfileOrbitIcon({ name, color, size = 24 }: { name: string; color: string; size?: number }) {
+  // Simple icon representations
+  const iconMap: Record<string, React.ReactNode> = {
+    'React': (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+        <circle cx="12" cy="12" r="2.5" fill={color} />
+        <ellipse cx="12" cy="12" rx="10" ry="4" stroke={color} strokeWidth="1.2" fill="none" />
+        <ellipse cx="12" cy="12" rx="10" ry="4" stroke={color} strokeWidth="1.2" fill="none" transform="rotate(60 12 12)" />
+        <ellipse cx="12" cy="12" rx="10" ry="4" stroke={color} strokeWidth="1.2" fill="none" transform="rotate(120 12 12)" />
+      </svg>
+    ),
+    'TypeScript': (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+        <rect width="24" height="24" rx="4" fill={color} />
+        <path d="M15 17.5v-2c0-.83-.67-1.5-1.5-1.5H11v-2h2.5c.83 0 1.5-.67 1.5-1.5V8c0-2.21-1.79-4-4-4H7v2h3.5c1.1 0 2 .9 2 2v1c0 .83-.67 1.5-1.5 1.5H8.5v2H11c.83 0 1.5.67 1.5 1.5V18c0 1.1-.9 2-2 2H7v2h3.5c2.21 0 4-1.79 4-4v-.5z" fill="white" />
+        <path d="M15 18h5v2h-5z" fill="white" />
+      </svg>
+    ),
+    'Node.js': (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+        <path d="M12 2.25c-.34 0-.68.09-.98.26L4.5 6.5c-.6.35-.98.99-.98 1.68v8.64c0 .7.37 1.33.98 1.68l1.72.99c.84.41 1.14.41 1.52.41 1.24 0 1.95-.75 1.95-2.06V9.05c0-.15-.12-.27-.27-.27h-1.2c-.15 0-.27.12-.27.27v8.79c0 .58-.6 1.16-1.58.67l-1.79-1.03a.34.34 0 01-.17-.3V8.18c0-.12.07-.24.17-.3l6.52-3.76c.1-.06.24-.06.34 0l6.52 3.76c.1.06.17.17.17.3v8.64c0 .12-.07.24-.17.3l-6.52 3.76c-.1.06-.24.06-.35 0l-1.67-.99c-.08-.05-.19-.05-.28-.02-.77.34-.92.39-1.63.59-.18.05-.45.14.1.4l2.18 1.29c.3.17.64.26.99.26s.69-.09.99-.26l6.52-3.76c.6-.35.98-.99.98-1.68V8.18c0-.7-.37-1.33-.98-1.68l-6.52-3.76c-.3-.17-.64-.25-.99-.25z" fill={color} />
+      </svg>
+    ),
+    'Python': (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+        <path d="M11.91 2C6.74 2 7.16 4.16 7.16 4.16l.01 2.24h4.84v.67H5.67S2 6.52 2 11.77s3.21 5.06 3.21 5.06h1.92v-2.44s-.1-3.21 3.16-3.21h5.44s3.06.05 3.06-2.96V4.72S19.29 2 11.91 2zm-3.1 1.57a.98.98 0 110 1.96.98.98 0 010-1.96z" fill={color} />
+        <path d="M12.09 22c5.17 0 4.75-2.16 4.75-2.16l-.01-2.24h-4.84v-.67h6.34S22 17.48 22 12.23s-3.21-5.06-3.21-5.06h-1.92v2.44s.1 3.21-3.16 3.21H8.27s-3.06-.05-3.06 2.96v3.5S4.71 22 12.09 22zm3.1-1.57a.98.98 0 110-1.96.98.98 0 010 1.96z" fill="#FFD43B" />
+      </svg>
+    ),
+    'Tailwind': (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+        <path d="M12.001 4.8c-2.667 0-4.334 1.333-5.001 4 1-1.333 2.167-1.833 3.5-1.5.76.19 1.304.74 1.907 1.352C13.39 9.645 14.57 10.8 17 10.8c2.667 0 4.333-1.333 5-4-1 1.333-2.167 1.833-3.5 1.5-.76-.19-1.304-.74-1.907-1.352C15.611 5.955 14.431 4.8 12.001 4.8zM7.001 11.2c-2.667 0-4.334 1.333-5.001 4 1-1.333 2.167-1.833 3.5-1.5.76.19 1.304.74 1.907 1.352C8.39 16.045 9.57 17.2 12 17.2c2.667 0 4.333-1.333 5-4-1 1.333-2.167 1.833-3.5 1.5-.76-.19-1.304-.74-1.907-1.352C10.611 12.355 9.431 11.2 7.001 11.2z" fill={color} />
+      </svg>
+    ),
+    'Git': (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+        <path d="M23.546 10.93L13.067.452c-.604-.603-1.582-.603-2.188 0L8.708 2.627l2.76 2.76a1.838 1.838 0 012.327 2.341l2.66 2.66a1.838 1.838 0 11-1.103 1.033l-2.48-2.48v6.53a1.838 1.838 0 11-1.512-.067V8.76a1.838 1.838 0 01-.998-2.41L7.628 3.623.452 10.8c-.603.605-.603 1.584 0 2.19l10.48 10.477c.604.604 1.582.604 2.186 0l10.43-10.43c.605-.603.605-1.582 0-2.188" fill={color} />
+      </svg>
+    ),
+  };
 
   return (
-    <div
-      className="orbit-icon absolute top-1/2 left-1/2"
-      style={{
-        // @ts-expect-error CSS custom properties
-        '--orbit-radius': `${orbitRadius}px`,
-        '--orbit-duration': isPaused || isHovered ? `${orbitDuration * 4}s` : `${orbitDuration}s`,
-        animationDelay: `${(-startAngle / 360) * orbitDuration}s`,
-        marginTop: '-20px',
-        marginLeft: '-20px',
-      }}
-      onMouseEnter={() => { setShowTooltip(true); setIsHovered(true); }}
-      onMouseLeave={() => { setShowTooltip(false); setIsHovered(false); }}
-    >
-      <div
-        className={`w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-[var(--glass-card-bg)] backdrop-blur-xl border border-[var(--glass-card-border)] shadow-[var(--glass-card-shadow)] flex items-center justify-center text-lg sm:text-xl transition-all duration-500 hover:scale-125 hover:shadow-lg ${ringGlowColors[ringIndex % 3]} cursor-default relative`}
-      >
-        <TechIcon name={tech.name} size={22} fallback={tech.icon} />
-        {/* Tooltip */}
-        {showTooltip && (
-          <div className="absolute -bottom-9 left-1/2 -translate-x-1/2 px-2.5 py-1 rounded-lg bg-foreground text-background text-xs font-semibold whitespace-nowrap z-50 pointer-events-none shadow-lg">
-            {tech.name}
-            <div className="absolute -top-1 left-1/2 -translate-x-1/2 w-2 h-2 bg-foreground rotate-45" />
-          </div>
-        )}
-      </div>
-    </div>
+    <span title={name} className="flex items-center justify-center">
+      {iconMap[name] || <Code2 size={size} style={{ color }} />}
+    </span>
   );
 }
 
@@ -135,7 +137,6 @@ export default function AboutSection() {
   const portfolioData = usePortfolio();
   const personalInfo = portfolioData?.personalInfo || fallbackPersonalInfo;
   const timelineData = portfolioData?.timeline || fallbackTimeline;
-  const techStackData = portfolioData?.techStack || fallbackTechStack;
   const socialLinks = portfolioData?.socialLinks || [];
   const profilePhoto = portfolioData?.profilePhoto || '';
   const resumeUrl = portfolioData?.resumeUrl || '';
@@ -148,23 +149,6 @@ export default function AboutSection() {
       }))
     : defaultFunFacts;
 
-  // 12 Orbiting tech icons in 3 rings (4 icons per ring)
-  const orbitingIcons = techStackData.slice(0, 12).map((tech, i) => {
-    const ringIndex = Math.floor(i / 4); // 0, 1, 2
-    const posInRing = i % 4; // 0, 1, 2, 3
-    const orbitRadii = [85, 120, 155]; // inner, middle, outer
-    const orbitDurations = [12, 18, 25]; // slower for outer rings
-    const startAngle = (posInRing / 4) * 360 + ringIndex * 30; // offset each ring
-
-    return {
-      ...tech,
-      orbitRadius: orbitRadii[ringIndex],
-      orbitDuration: orbitDurations[ringIndex],
-      startAngle,
-      ringIndex,
-    };
-  });
-
   const sectionRef = useRef<HTMLDivElement>(null);
   const isInView = useInView(sectionRef, { once: true, margin: '-100px' });
 
@@ -173,8 +157,6 @@ export default function AboutSection() {
 
   const factsRef = useRef<HTMLDivElement>(null);
   const factsInView = useInView(factsRef, { once: true, margin: '-50px' });
-
-  const [isProfileHovered, setIsProfileHovered] = useState(false);
 
   // Social icon mapping
   const socialIconMap: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -231,24 +213,20 @@ export default function AboutSection() {
               {/* Subtle gradient background overlay */}
               <div className="absolute inset-0 rounded-2xl bg-gradient-to-br from-purple-500/[0.03] via-transparent to-cyan-500/[0.03] pointer-events-none" />
 
-              {/* Orbiting Icons Container with Profile Photo */}
-              <div
-                className="relative mx-auto mb-6 w-[340px] h-[340px] lg:w-[380px] lg:h-[380px]"
-                onMouseEnter={() => setIsProfileHovered(true)}
-                onMouseLeave={() => setIsProfileHovered(false)}
-              >
+              {/* Profile Photo with Orbiting Icons */}
+              <div className="relative mx-auto mb-6 w-[360px] h-[360px] lg:w-[420px] lg:h-[420px]">
                 {/* Pulsing glow effect around profile photo */}
                 <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[5]">
-                  <div className="w-40 h-40 lg:w-44 lg:h-44 rounded-full bg-gradient-to-br from-purple-500/20 via-cyan-500/20 to-pink-500/20 animate-pulse" />
+                  <div className="w-48 h-48 lg:w-56 lg:h-56 rounded-full bg-gradient-to-br from-purple-500/20 via-cyan-500/20 to-pink-500/20 animate-pulse" />
                 </div>
                 <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[5]">
-                  <div className="w-48 h-48 lg:w-52 lg:h-52 rounded-full bg-gradient-to-br from-purple-500/10 via-cyan-500/10 to-pink-500/10 animate-pulse" style={{ animationDelay: '0.5s' }} />
+                  <div className="w-56 h-56 lg:w-64 lg:h-64 rounded-full bg-gradient-to-br from-purple-500/10 via-cyan-500/10 to-pink-500/10 animate-pulse" style={{ animationDelay: '0.5s' }} />
                 </div>
 
-                {/* Central Profile Photo */}
+                {/* Central Profile Photo - BIGGER */}
                 <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-10">
                   <div className="relative">
-                    <div className="w-36 h-36 lg:w-40 lg:h-40 rounded-full bg-gradient-to-br from-purple-500 via-cyan-500 to-pink-500 p-[4px] shadow-lg shadow-purple-500/20">
+                    <div className="w-44 h-44 lg:w-52 lg:h-52 rounded-full bg-gradient-to-br from-purple-500 via-cyan-500 to-pink-500 p-[5px] shadow-lg shadow-purple-500/20">
                       {profilePhoto ? (
                         <div className="w-full h-full rounded-full overflow-hidden bg-background">
                           <img
@@ -259,46 +237,55 @@ export default function AboutSection() {
                               const target = e.target as HTMLImageElement;
                               target.style.display = 'none';
                               if (target.parentElement) {
-                                target.parentElement.innerHTML = `<span class="w-full h-full rounded-full bg-background flex items-center justify-center text-5xl font-bold gradient-text">${personalInfo.name.charAt(0)}</span>`;
+                                target.parentElement.innerHTML = `<span class="w-full h-full rounded-full bg-background flex items-center justify-center text-6xl font-bold gradient-text">${personalInfo.name.charAt(0)}</span>`;
                               }
                             }}
                           />
                         </div>
                       ) : (
-                        <div className="w-full h-full rounded-full bg-background flex items-center justify-center text-5xl font-bold gradient-text">
+                        <div className="w-full h-full rounded-full bg-background flex items-center justify-center text-6xl font-bold gradient-text">
                           {personalInfo.name.charAt(0)}
                         </div>
                       )}
                     </div>
                     {/* Status dot */}
                     <div className="absolute bottom-2 right-2">
-                      <div className="w-6 h-6 bg-emerald-500 rounded-full border-3 border-background" />
-                      <div className="absolute inset-0 w-6 h-6 bg-emerald-500 rounded-full animate-pulse-ring" />
+                      <div className="w-7 h-7 bg-emerald-500 rounded-full border-4 border-background" />
+                      <div className="absolute inset-0 w-7 h-7 bg-emerald-500 rounded-full animate-pulse-ring" />
                     </div>
                   </div>
                 </div>
 
-                {/* Orbiting Icons */}
-                {orbitingIcons.map((item, i) => (
-                  <OrbitingIcon
-                    key={`${item.name}-${i}`}
-                    tech={item}
-                    orbitRadius={item.orbitRadius}
-                    orbitDuration={item.orbitDuration}
-                    startAngle={item.startAngle}
-                    isPaused={isProfileHovered}
-                    ringIndex={item.ringIndex}
-                  />
-                ))}
+                {/* 6 Orbiting Programming/Tool Icons - Clean animation, no hover effects */}
+                {profileIcons.map((icon, i) => {
+                  const angle = (i / profileIcons.length) * 360;
+                  const orbitRadius = 155;
+                  const orbitDuration = 20 + i * 2;
+                  return (
+                    <div
+                      key={icon.name}
+                      className="orbit-icon absolute top-1/2 left-1/2 pointer-events-none"
+                      style={{
+                        // @ts-expect-error CSS custom properties
+                        '--orbit-radius': `${orbitRadius}px`,
+                        '--orbit-duration': `${orbitDuration}s`,
+                        animationDelay: `${(-angle / 360) * orbitDuration}s`,
+                        marginTop: '-22px',
+                        marginLeft: '-22px',
+                      }}
+                    >
+                      <div
+                        className="w-11 h-11 lg:w-12 lg:h-12 rounded-xl bg-[var(--glass-card-bg)] backdrop-blur-xl border border-[var(--glass-card-border)] shadow-[var(--glass-card-shadow)] flex items-center justify-center"
+                      >
+                        <ProfileOrbitIcon name={icon.name} color={icon.color} size={24} />
+                      </div>
+                    </div>
+                  );
+                })}
 
-                {/* Visible orbit path rings */}
+                {/* Visible orbit path ring - single ring */}
                 <div className="absolute inset-0 pointer-events-none">
-                  {/* Inner ring */}
-                  <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[170px] h-[170px] lg:w-[170px] lg:h-[170px] rounded-full border border-foreground/[0.08] dark:border-foreground/[0.06]" />
-                  {/* Middle ring */}
-                  <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[240px] h-[240px] lg:w-[240px] lg:h-[240px] rounded-full border border-foreground/[0.08] dark:border-foreground/[0.06]" />
-                  {/* Outer ring */}
-                  <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[310px] h-[310px] lg:w-[350px] lg:h-[350px] rounded-full border border-foreground/[0.06] dark:border-foreground/[0.04]" />
+                  <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[310px] h-[310px] lg:w-[350px] lg:h-[350px] rounded-full border border-foreground/[0.08] dark:border-foreground/[0.06]" />
                 </div>
               </div>
 
@@ -324,7 +311,7 @@ export default function AboutSection() {
               <div className="flex justify-center mb-6">
                 <Badge
                   variant="outline"
-                  className="bg-emerald-500/10 text-emerald-500 border-emerald-500/30 px-4 py-1.5 text-sm"
+                  className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-500 border-emerald-500/30 px-4 py-1.5 text-sm"
                 >
                   <span className="w-2 h-2 bg-emerald-500 rounded-full mr-2 inline-block animate-pulse" />
                   {personalInfo.status}
@@ -339,7 +326,7 @@ export default function AboutSection() {
                     href={social.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-10 h-10 rounded-xl glass flex items-center justify-center text-muted-foreground hover:text-purple-500 transition-colors duration-300"
+                    className="w-10 h-10 rounded-xl glass flex items-center justify-center text-muted-foreground hover:text-violet-600 dark:hover:text-violet-400 transition-colors duration-300"
                     aria-label={social.label}
                   >
                     <social.icon className="w-5 h-5" />

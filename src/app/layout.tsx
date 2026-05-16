@@ -14,22 +14,44 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Ganesh | Full Stack AI Developer",
+  title: {
+    default: "Ganesh | Full Stack AI Developer",
+    template: "%s | Ganesh Portfolio",
+  },
   description: "Passionate Full Stack AI Developer building intelligent web applications, machine learning solutions, and modern user interfaces. Available for freelance & full-time roles.",
-  keywords: ["Full Stack Developer", "AI Developer", "React", "Next.js", "TypeScript", "Python", "Machine Learning", "Portfolio"],
-  authors: [{ name: "Ganesh" }],
+  keywords: ["Full Stack Developer", "AI Developer", "React", "Next.js", "TypeScript", "Python", "Machine Learning", "Portfolio", "Web Development", "Freelance Developer", "MERN Stack", "ChatGPT", "LLM"],
+  authors: [{ name: "Ganesh", url: "https://ganeshdev.com" }],
+  creator: "Ganesh",
+  publisher: "Ganesh",
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-video-preview": -1,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
+  },
   icons: {
     icon: "https://z-cdn.chatglm.cn/z-ai/static/logo.svg",
   },
   openGraph: {
     title: "Ganesh | Full Stack AI Developer",
-    description: "Building the Future with AI & Code",
+    description: "Building the Future with AI & Code. Expert in React, Next.js, Python, Machine Learning, and Full Stack Development.",
     type: "website",
+    locale: "en_US",
+    siteName: "Ganesh Portfolio",
   },
   twitter: {
     card: "summary_large_image",
     title: "Ganesh | Full Stack AI Developer",
-    description: "Building the Future with AI & Code",
+    description: "Building the Future with AI & Code. Expert in React, Next.js, Python, Machine Learning, and Full Stack Development.",
+    creator: "@ganeshdev",
+  },
+  verification: {
+    google: "your-google-verification-code",
   },
 };
 
@@ -40,6 +62,28 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
+      <head>
+        {/* JSON-LD Structured Data for SEO */}
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "Person",
+              "name": "Ganesh",
+              "jobTitle": "Full Stack AI Developer",
+              "url": "https://ganeshdev.com",
+              "sameAs": [
+                "https://github.com/ganesh",
+                "https://linkedin.com/in/ganesh",
+                "https://twitter.com/ganeshdev"
+              ],
+              "knowsAbout": ["React", "Next.js", "TypeScript", "Python", "Machine Learning", "AI", "Full Stack Development"],
+              "description": "Passionate Full Stack AI Developer building intelligent web applications, machine learning solutions, and modern user interfaces."
+            })
+          }}
+        />
+      </head>
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased bg-background text-foreground`}
       >

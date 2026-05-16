@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -28,6 +29,9 @@ interface Service {
 // ─── ServiceCard ─────────────────────────────────────────────────────────────
 
 function ServiceCard({ service, index }: { service: Service; index: number }) {
+  const [imgError, setImgError] = useState(false);
+  const hasPoster = service.posterImage && !imgError;
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 40 }}
@@ -54,15 +58,16 @@ function ServiceCard({ service, index }: { service: Service; index: number }) {
         }`}
       >
         {/* Poster Image */}
-        {service.posterImage && (
-          <div className="relative -mx-6 -mt-6 mb-4 rounded-t-2xl overflow-hidden h-40">
+        {hasPoster && (
+          <div className="relative -mx-6 -mt-6 mb-4 rounded-t-2xl overflow-hidden h-48">
             <img
               src={service.posterImage}
               alt={service.title}
               className="w-full h-full object-cover"
               loading="lazy"
+              onError={() => setImgError(true)}
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-background/80 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-background/90 via-background/30 to-transparent" />
           </div>
         )}
 
@@ -76,15 +81,15 @@ function ServiceCard({ service, index }: { service: Service; index: number }) {
           </div>
         )}
 
-        {/* Icon */}
-        <div
-          className={`text-5xl mb-4 mt-${service.popular ? '4' : '0'} transition-transform duration-300 group-hover:scale-110`}
-        >
-          {service.icon}
-        </div>
+        {/* Icon - only show if no poster */}
+        {!hasPoster && (
+          <div className="text-5xl mb-4 transition-transform duration-300 group-hover:scale-110">
+            {service.icon}
+          </div>
+        )}
 
         {/* Title */}
-        <h3 className="text-xl font-bold text-foreground mb-2 group-hover:text-violet-400 transition-colors">
+        <h3 className="text-xl font-bold text-foreground mb-2 group-hover:text-violet-600 dark:group-hover:text-violet-400 transition-colors">
           {service.title}
         </h3>
 
