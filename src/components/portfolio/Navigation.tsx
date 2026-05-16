@@ -52,11 +52,11 @@ export default function Navigation({ activeSection, onSectionChange }: Navigatio
         <div className="flex items-center justify-between h-16 md:h-18">
           {/* Logo */}
           <button
-            onClick={() => handleNavClick('hero')}
+            onClick={() => handleNavClick('home')}
             className="flex items-center gap-2 group"
           >
-            <div className="relative w-9 h-9 rounded-lg bg-gradient-to-br from-violet-500 to-cyan-500 flex items-center justify-center shadow-lg group-hover:shadow-violet-500/30 transition-shadow duration-300">
-              <Terminal className="w-5 h-5 text-white" />
+            <div className="relative w-9 h-9 rounded-lg overflow-hidden flex items-center justify-center shadow-lg group-hover:shadow-violet-500/30 transition-shadow duration-300">
+              <img src="/favicon.png" alt="Logo" className="w-full h-full object-cover" />
             </div>
             <span className="text-xl font-bold gradient-text tracking-tight">
               {personalInfo.name}
@@ -67,7 +67,7 @@ export default function Navigation({ activeSection, onSectionChange }: Navigatio
           <div className="hidden md:flex items-center gap-1">
             {navItems.map((item) => {
               const sectionId = item.href.replace('#', '');
-              // Use mounted to avoid hydration mismatch - on SSR, activeSection is 'hero'
+              // Use mounted to avoid hydration mismatch - on SSR, activeSection is 'home'
               // but on client it could be different from hash
               const isActive = mounted && activeSection === sectionId;
 
@@ -164,8 +164,8 @@ export default function Navigation({ activeSection, onSectionChange }: Navigatio
                 <div className="flex flex-col gap-2 mt-8">
                   {/* Logo in mobile menu */}
                   <div className="flex items-center gap-2 mb-6 px-2">
-                    <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-violet-500 to-cyan-500 flex items-center justify-center">
-                      <Terminal className="w-5 h-5 text-white" />
+                    <div className="w-9 h-9 rounded-lg overflow-hidden flex items-center justify-center">
+                      <img src="/favicon.png" alt="Logo" className="w-full h-full object-cover" />
                     </div>
                     <span className="text-xl font-bold gradient-text">
                       {personalInfo.name}

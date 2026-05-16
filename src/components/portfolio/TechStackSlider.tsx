@@ -10,7 +10,7 @@ export default function TechStackSlider() {
   const doubledTech = [...techStack, ...techStack];
 
   return (
-    <section className="py-12 overflow-hidden">
+    <section className="py-12 overflow-hidden bg-background dark:bg-black">
       <div className="container mx-auto mb-6">
         <h2 className="text-center text-2xl font-bold md:text-3xl">
           Technologies I Work With

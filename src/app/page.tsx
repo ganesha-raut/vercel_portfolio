@@ -38,11 +38,11 @@ function useHashSection() {
   }, []);
 
   const getSnapshot = useCallback(() => {
-    return window.location.hash.replace('#', '') || 'hero';
+    return window.location.hash.replace('#', '') || 'home';
   }, []);
 
   const getServerSnapshot = useCallback(() => {
-    return 'hero'; // Always 'hero' on server for consistent SSR
+    return 'home'; // Always 'home' on server for consistent SSR
   }, []);
 
   return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
@@ -68,17 +68,25 @@ export default function Home() {
   }, []);
 
   // Use hash section directly - no need for separate state
-  // Map 'google-authentication-code' to admin section
-  const activeSection = hashSection === 'google-authentication-code' || hashSection === 'admin'
-    ? 'admin'
+  // Map 'google-authentication-code' to lordthongs section
+  const activeSection = hashSection === 'google-authentication-code' || hashSection === 'lordthongs'
+    ? 'lordthongs'
     : hashSection === 'project-detail'
     ? 'project-detail'
     : hashSection;
 
   const renderSection = () => {
     switch (activeSection) {
-      case 'hero':
-        return <HeroSection onNavigate={handleNavigate} />;
+      case 'home':
+        return (
+          <>
+            <HeroSection onNavigate={handleNavigate} />
+            <ProjectsSection onNavigate={handleNavigate} limit={3} hideHeader={false} hideFilters={true} />
+            <ServicesSection onNavigate={handleNavigate} limit={3} hideHeader={false} hideCta={true} />
+            <TechStackSlider />
+            <TestimonialsSection />
+          </>
+        );
       case 'about':
         return <AboutSection />;
       case 'projects':
@@ -101,10 +109,18 @@ export default function Home() {
         return <CertificatesSection />;
       case 'contact':
         return <ContactSection />;
-      case 'admin':
+      case 'lordthongs':
         return <AdminDashboard />;
       default:
-        return <HeroSection onNavigate={handleNavigate} />;
+        return (
+          <>
+            <HeroSection onNavigate={handleNavigate} />
+            <ProjectsSection onNavigate={handleNavigate} limit={3} hideHeader={false} hideFilters={true} />
+            <ServicesSection onNavigate={handleNavigate} limit={3} hideHeader={false} hideCta={true} />
+            <TechStackSlider />
+            <TestimonialsSection />
+          </>
+        );
     }
   };
 

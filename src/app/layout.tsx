@@ -35,7 +35,7 @@ export const metadata: Metadata = {
     },
   },
   icons: {
-    icon: "https://z-cdn.chatglm.cn/z-ai/static/logo.svg",
+    icon: "/favicon.png",
   },
   openGraph: {
     title: "Ganesh | Full Stack AI Developer",
@@ -51,7 +51,7 @@ export const metadata: Metadata = {
     creator: "@ganeshdev",
   },
   verification: {
-    google: "your-google-verification-code",
+    google: "ZZkHIoMAvYybUxRYScK-XlCh4v2G7rZrH3eDMbOsHZo",
   },
 };
 
@@ -63,6 +63,8 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        {/* Lottie Web Component */}
+        <script type="module" src="https://unpkg.com/@lottiefiles/dotlottie-wc@0.7.1/dist/dotlottie-wc.js" async></script>
         {/* JSON-LD Structured Data for SEO */}
         <script
           type="application/ld+json"

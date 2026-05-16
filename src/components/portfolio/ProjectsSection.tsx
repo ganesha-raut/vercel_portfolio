@@ -283,9 +283,12 @@ function ProjectCard({
 
 interface ProjectsSectionProps {
   onNavigate?: (section: string) => void;
+  limit?: number;
+  hideHeader?: boolean;
+  hideFilters?: boolean;
 }
 
-export default function ProjectsSection({ onNavigate }: ProjectsSectionProps) {
+export default function ProjectsSection({ onNavigate, limit, hideHeader, hideFilters }: ProjectsSectionProps) {
   const portfolioData = usePortfolio();
   const projects = portfolioData?.projects || fallbackProjects;
   const [activeFilter, setActiveFilter] = useState('All');
@@ -298,9 +301,15 @@ export default function ProjectsSection({ onNavigate }: ProjectsSectionProps) {
   }, [projects]);
 
   const filteredProjects = useMemo(() => {
-    if (activeFilter === 'All') return projects;
-    return projects.filter((p) => p.category === activeFilter);
-  }, [activeFilter, projects]);
+    let result = projects;
+    if (activeFilter !== 'All') {
+      result = projects.filter((p) => p.category === activeFilter);
+    }
+    if (limit) {
+      result = result.slice(0, limit);
+    }
+    return result;
+  }, [activeFilter, projects, limit]);
 
   const handleLike = useCallback(async (projectId: string): Promise<number | null> => {
     try {
@@ -339,50 +348,54 @@ export default function ProjectsSection({ onNavigate }: ProjectsSectionProps) {
     <section id="projects" className="section-padding relative">
       <div className="container mx-auto max-w-7xl">
         {/* Section heading */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: '-100px' }}
-          transition={{ duration: 0.6 }}
-          className="text-center mb-12"
-        >
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-violet-500/10 border border-violet-500/20 dark:text-violet-300 text-violet-600 text-sm font-medium mb-4">
-            <Layers className="size-4" />
-            My Work
-          </div>
-          <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold mb-4">
-            Featured{' '}
-            <span className="gradient-text">Projects</span>
-          </h2>
-          <p className="text-muted-foreground max-w-2xl mx-auto text-base md:text-lg">
-            A curated collection of projects that showcase my skills in AI, full-stack development, and creative problem-solving.
-          </p>
-        </motion.div>
+        {!hideHeader && (
+          <motion.div
+            initial={{ opacity: 0, y: 30 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: '-100px' }}
+            transition={{ duration: 0.6 }}
+            className="text-center mb-12"
+          >
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-violet-500/10 border border-violet-500/20 dark:text-violet-300 text-violet-600 text-sm font-medium mb-4">
+              <Layers className="size-4" />
+              My Work
+            </div>
+            <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold mb-4">
+              Featured{' '}
+              <span className="gradient-text">Projects</span>
+            </h2>
+            <p className="text-muted-foreground max-w-2xl mx-auto text-base md:text-lg">
+              A curated collection of projects that showcase my skills in AI, full-stack development, and creative problem-solving.
+            </p>
+          </motion.div>
+        )}
 
         {/* Category filter tabs */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: '-50px' }}
-          transition={{ duration: 0.5, delay: 0.2 }}
-          className="flex flex-wrap gap-2 justify-center mb-10"
-        >
-          {categories.map((cat) => (
-            <Button
-              key={cat}
-              variant={activeFilter === cat ? 'default' : 'outline'}
-              size="sm"
-              onClick={() => setActiveFilter(cat)}
-              className={`rounded-full transition-all duration-300 ${
-                activeFilter === cat
-                  ? 'bg-gradient-to-r from-violet-600 to-cyan-500 text-white border-0 shadow-lg shadow-violet-500/25'
-                  : 'hover:border-violet-500/50 dark:hover:text-violet-300 hover:text-violet-600'
-              }`}
-            >
-              {cat}
-            </Button>
-          ))}
-        </motion.div>
+        {!hideFilters && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: '-50px' }}
+            transition={{ duration: 0.5, delay: 0.2 }}
+            className="flex flex-wrap gap-2 justify-center mb-10"
+          >
+            {categories.map((cat) => (
+              <Button
+                key={cat}
+                variant={activeFilter === cat ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => setActiveFilter(cat)}
+                className={`rounded-full transition-all duration-300 ${
+                  activeFilter === cat
+                    ? 'bg-gradient-to-r from-violet-600 to-cyan-500 text-white border-0 shadow-lg shadow-violet-500/25'
+                    : 'hover:border-violet-500/50 dark:hover:text-violet-300 hover:text-violet-600'
+                }`}
+              >
+                {cat}
+              </Button>
+            ))}
+          </motion.div>
+        )}
 
         {/* Projects grid */}
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -421,6 +434,18 @@ export default function ProjectsSection({ onNavigate }: ProjectsSectionProps) {
               No projects found in this category.
             </p>
           </motion.div>
+        )}
+
+        {/* View All Button */}
+        {limit && onNavigate && (
+          <div className="mt-12 text-center">
+            <Button 
+              onClick={() => onNavigate('projects')}
+              className="bg-violet-600 hover:bg-violet-700 text-white rounded-full px-8 py-6 text-lg transition-transform hover:scale-105"
+            >
+              View All Projects
+            </Button>
+          </div>
         )}
       </div>
     </section>

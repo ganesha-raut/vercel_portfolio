@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/button';
 import { usePortfolio } from '@/components/portfolio/PortfolioDataProvider';
 import { TechIcon } from '@/components/portfolio/TechIcons';
 
+
+
 // ─── Particle Canvas ───────────────────────────────────────────────
 
 interface Particle {
@@ -143,420 +145,7 @@ function ParticleCanvas() {
   );
 }
 
-// ─── Code Animation Canvas ─────────────────────────────────────────
-
-const codeSnippets = [
-  'const developer = {',
-  '  name: "Ganesh",',
-  '  role: "Full Stack AI Dev",',
-  '  skills: ["React", "AI", "Node"],',
-  '  passion: "Building the future",',
-  '  available: true',
-  '};',
-  '',
-  'async function buildAmazing() {',
-  '  const idea = await getInspiration();',
-  '  const code = writeCleanCode(idea);',
-  '  const result = deploy(code);',
-  '  return result; // ✨ Magic!',
-  '}',
-];
-
-// Syntax highlighting tokens
-type TokenType = 'keyword' | 'string' | 'function' | 'comment' | 'operator' | 'property' | 'punctuation' | 'plain';
-
-interface Token {
-  text: string;
-  type: TokenType;
-}
-
-const KEYWORDS = new Set(['const', 'let', 'var', 'function', 'async', 'await', 'return', 'true', 'false', 'new', 'if', 'else', 'for', 'while', 'import', 'export', 'from', 'class', 'extends']);
-
-function tokenizeLine(line: string): Token[] {
-  const tokens: Token[] = [];
-  let i = 0;
-  const len = line.length;
-
-  while (i < len) {
-    // Whitespace
-    if (line[i] === ' ') {
-      let start = i;
-      while (i < len && line[i] === ' ') i++;
-      tokens.push({ text: line.slice(start, i), type: 'plain' });
-      continue;
-    }
-
-    // Single-line comment
-    if (line[i] === '/' && i + 1 < len && line[i + 1] === '/') {
-      tokens.push({ text: line.slice(i), type: 'comment' });
-      break;
-    }
-
-    // String (double quotes)
-    if (line[i] === '"') {
-      let start = i;
-      i++;
-      while (i < len && line[i] !== '"') i++;
-      if (i < len) i++;
-      tokens.push({ text: line.slice(start, i), type: 'string' });
-      continue;
-    }
-
-    // String (single quotes)
-    if (line[i] === "'") {
-      let start = i;
-      i++;
-      while (i < len && line[i] !== "'") i++;
-      if (i < len) i++;
-      tokens.push({ text: line.slice(start, i), type: 'string' });
-      continue;
-    }
-
-    // Word (identifier or keyword)
-    if (/[a-zA-Z_$]/.test(line[i])) {
-      let start = i;
-      while (i < len && /[a-zA-Z0-9_$]/.test(line[i])) i++;
-      const word = line.slice(start, i);
-
-      // Check if next non-space char is ( — it's a function call
-      let nextCharIdx = i;
-      while (nextCharIdx < len && line[nextCharIdx] === ' ') nextCharIdx++;
-
-      if (KEYWORDS.has(word)) {
-        tokens.push({ text: word, type: 'keyword' });
-      } else if (nextCharIdx < len && line[nextCharIdx] === '(') {
-        tokens.push({ text: word, type: 'function' });
-      } else if (start > 0 && line[start - 1] === '.') {
-        tokens.push({ text: word, type: 'function' });
-      } else {
-        tokens.push({ text: word, type: 'property' });
-      }
-      continue;
-    }
-
-    // Operators
-    if ('=<>+-*/!&|'.includes(line[i])) {
-      let start = i;
-      while (i < len && '=<>+-*/!&|'.includes(line[i])) i++;
-      tokens.push({ text: line.slice(start, i), type: 'operator' });
-      continue;
-    }
-
-    // Punctuation
-    if ('(){}[];:,.?'.includes(line[i])) {
-      tokens.push({ text: line[i], type: 'punctuation' });
-      i++;
-      continue;
-    }
-
-    // Emoji / special characters
-    tokens.push({ text: line[i], type: 'plain' });
-    i++;
-  }
-
-  return tokens;
-}
-
-const TOKEN_COLORS: Record<TokenType, string> = {
-  keyword: '#c084fc',    // violet
-  string: '#34d399',     // emerald
-  function: '#22d3ee',   // cyan
-  comment: '#6b7280',    // gray
-  operator: '#f472b6',   // pink
-  property: '#e2e8f0',   // light slate
-  punctuation: '#94a3b8', // slate
-  plain: '#e2e8f0',      // light slate
-};
-
-function CodeAnimationCanvas() {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const animationRef = useRef<number>(0);
-  const stateRef = useRef({
-    currentLine: 0,
-    currentChar: 0,
-    charTimer: 0,
-    linePauseTimer: 0,
-    cursorVisible: true,
-    cursorTimer: 0,
-    isPaused: false,
-    pauseTimer: 0,
-  });
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    const dpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
-
-    const resizeCanvas = () => {
-      const rect = canvas.getBoundingClientRect();
-      canvas.width = rect.width * dpr;
-      canvas.height = rect.height * dpr;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    };
-
-    resizeCanvas();
-    window.addEventListener('resize', resizeCanvas);
-
-    const state = stateRef.current;
-
-    const CHARS_PER_SECOND = 18; // typing speed
-    const LINE_PAUSE_FRAMES = 40; // pause after finishing a line
-    const LOOP_PAUSE_FRAMES = 180; // pause before looping
-    const CURSOR_BLINK_RATE = 30; // frames per blink toggle
-
-    const drawRoundedRect = (x: number, y: number, w: number, h: number, r: number) => {
-      ctx.beginPath();
-      ctx.moveTo(x + r, y);
-      ctx.lineTo(x + w - r, y);
-      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
-      ctx.lineTo(x + w, y + h - r);
-      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-      ctx.lineTo(x + r, y + h);
-      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
-      ctx.lineTo(x, y + r);
-      ctx.quadraticCurveTo(x, y, x + r, y);
-      ctx.closePath();
-    };
-
-    const animate = () => {
-      const width = canvas.getBoundingClientRect().width;
-      const height = canvas.getBoundingClientRect().height;
-
-      if (width === 0 || height === 0) {
-        animationRef.current = requestAnimationFrame(animate);
-        return;
-      }
-
-      // Clear
-      ctx.clearRect(0, 0, width, height);
-
-      // Terminal dimensions
-      const padding = 12;
-      const terminalX = padding;
-      const terminalY = padding;
-      const terminalW = width - padding * 2;
-      const terminalH = height - padding * 2;
-      const titleBarH = 36;
-      const borderRadius = 12;
-
-      // Draw terminal shadow
-      ctx.save();
-      ctx.shadowColor = 'rgba(139, 92, 246, 0.15)';
-      ctx.shadowBlur = 30;
-      ctx.shadowOffsetY = 10;
-      drawRoundedRect(terminalX, terminalY, terminalW, terminalH, borderRadius);
-      ctx.fillStyle = '#1e1e2e';
-      ctx.fill();
-      ctx.restore();
-
-      // Draw terminal body
-      drawRoundedRect(terminalX, terminalY, terminalW, terminalH, borderRadius);
-      ctx.fillStyle = '#1e1e2e';
-      ctx.fill();
-
-      // Draw gradient border
-      ctx.save();
-      const gradient = ctx.createLinearGradient(terminalX, terminalY, terminalX + terminalW, terminalY + terminalH);
-      gradient.addColorStop(0, 'rgba(139, 92, 246, 0.4)');
-      gradient.addColorStop(0.5, 'rgba(6, 182, 212, 0.3)');
-      gradient.addColorStop(1, 'rgba(236, 72, 153, 0.3)');
-      drawRoundedRect(terminalX, terminalY, terminalW, terminalH, borderRadius);
-      ctx.strokeStyle = gradient;
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-      ctx.restore();
-
-      // Draw title bar
-      ctx.save();
-      drawRoundedRect(terminalX, terminalY, terminalW, titleBarH, borderRadius);
-      ctx.clip();
-      ctx.fillStyle = '#181825';
-      ctx.fillRect(terminalX, terminalY, terminalW, titleBarH);
-      ctx.restore();
-
-      // Title bar bottom border
-      ctx.beginPath();
-      ctx.moveTo(terminalX, terminalY + titleBarH);
-      ctx.lineTo(terminalX + terminalW, terminalY + titleBarH);
-      ctx.strokeStyle = 'rgba(255,255,255,0.06)';
-      ctx.lineWidth = 1;
-      ctx.stroke();
-
-      // Traffic light dots
-      const dotY = terminalY + titleBarH / 2;
-      const dotStartX = terminalX + 20;
-      const dotRadius = 5;
-      const dotSpacing = 20;
-
-      // Red
-      ctx.beginPath();
-      ctx.arc(dotStartX, dotY, dotRadius, 0, Math.PI * 2);
-      ctx.fillStyle = '#ff5f57';
-      ctx.fill();
-
-      // Yellow
-      ctx.beginPath();
-      ctx.arc(dotStartX + dotSpacing, dotY, dotRadius, 0, Math.PI * 2);
-      ctx.fillStyle = '#febc2e';
-      ctx.fill();
-
-      // Green
-      ctx.beginPath();
-      ctx.arc(dotStartX + dotSpacing * 2, dotY, dotRadius, 0, Math.PI * 2);
-      ctx.fillStyle = '#28c840';
-      ctx.fill();
-
-      // Title text
-      ctx.font = '13px "Geist Mono", monospace';
-      ctx.fillStyle = 'rgba(255,255,255,0.5)';
-      ctx.textAlign = 'center';
-      ctx.fillText('portfolio.tsx', terminalX + terminalW / 2, dotY + 4.5);
-      ctx.textAlign = 'left';
-
-      // Code area
-      const codeAreaX = terminalX + 20;
-      const codeAreaY = terminalY + titleBarH + 16;
-      const codeAreaW = terminalW - 40;
-      const lineHeight = 22;
-      const maxVisibleLines = Math.floor((terminalH - titleBarH - 32) / lineHeight);
-
-      // Line numbers area
-      const lineNumberWidth = 30;
-
-      // Update typing state
-      state.cursorTimer++;
-      if (state.cursorTimer >= CURSOR_BLINK_RATE) {
-        state.cursorVisible = !state.cursorVisible;
-        state.cursorTimer = 0;
-      }
-
-      if (state.isPaused) {
-        state.pauseTimer++;
-        if (state.pauseTimer >= LOOP_PAUSE_FRAMES) {
-          state.currentLine = 0;
-          state.currentChar = 0;
-          state.isPaused = false;
-          state.pauseTimer = 0;
-          state.charTimer = 0;
-        }
-      } else {
-        state.charTimer++;
-        if (state.charTimer >= (60 / CHARS_PER_SECOND)) {
-          state.charTimer = 0;
-
-          if (state.currentLine < codeSnippets.length) {
-            const currentLineText = codeSnippets[state.currentLine];
-
-            if (currentLineText === '') {
-              // Empty line, skip immediately
-              state.currentLine++;
-              state.currentChar = 0;
-            } else if (state.currentChar < currentLineText.length) {
-              state.currentChar++;
-              state.cursorVisible = true;
-              state.cursorTimer = 0;
-            } else {
-              // Finished line
-              state.linePauseTimer++;
-              if (state.linePauseTimer >= LINE_PAUSE_FRAMES) {
-                state.currentLine++;
-                state.currentChar = 0;
-                state.linePauseTimer = 0;
-              }
-            }
-          } else {
-            // All lines typed, start loop pause
-            state.isPaused = true;
-            state.pauseTimer = 0;
-          }
-        }
-      }
-
-      // Calculate which lines to show (scroll if needed)
-      const totalLines = state.currentLine + 1;
-      const scrollOffset = Math.max(0, totalLines - maxVisibleLines);
-
-      // Draw visible code lines
-      ctx.font = '14px "Geist Mono", monospace';
-
-      for (let lineIdx = scrollOffset; lineIdx <= Math.min(state.currentLine, codeSnippets.length - 1); lineIdx++) {
-        const visibleIdx = lineIdx - scrollOffset;
-        const y = codeAreaY + visibleIdx * lineHeight;
-
-        if (y > terminalY + terminalH - 20) break;
-
-        // Line number
-        const lineNum = (lineIdx + 1).toString();
-        ctx.fillStyle = 'rgba(255,255,255,0.2)';
-        ctx.fillText(lineNum, codeAreaX + lineNumberWidth - ctx.measureText(lineNum).width, y);
-
-        // Code text
-        const lineText = codeSnippets[lineIdx];
-        const charCount = lineIdx === state.currentLine ? state.currentChar : lineText.length;
-        const visibleText = lineText.slice(0, charCount);
-
-        // Tokenize and draw with syntax highlighting
-        const tokens = tokenizeLine(visibleText);
-        let xPos = codeAreaX + lineNumberWidth + 12;
-
-        for (const token of tokens) {
-          ctx.fillStyle = TOKEN_COLORS[token.type];
-          ctx.fillText(token.text, xPos, y);
-          xPos += ctx.measureText(token.text).width;
-        }
-
-        // Draw cursor at the end of current line
-        if (lineIdx === state.currentLine && state.cursorVisible && !state.isPaused) {
-          const fullTokens = tokenizeLine(visibleText);
-          let cursorX = codeAreaX + lineNumberWidth + 12;
-          for (const token of fullTokens) {
-            cursorX += ctx.measureText(token.text).width;
-          }
-          ctx.fillStyle = '#22d3ee';
-          ctx.fillRect(cursorX, y - 13, 2, 16);
-        }
-      }
-
-      // Draw cursor blinking when paused (at the end)
-      if (state.isPaused && state.cursorVisible) {
-        const lastLineIdx = codeSnippets.length - 1;
-        const visibleIdx = lastLineIdx - scrollOffset;
-        if (visibleIdx >= 0) {
-          const y = codeAreaY + visibleIdx * lineHeight;
-          const lastLine = codeSnippets[lastLineIdx];
-          const tokens = tokenizeLine(lastLine);
-          let cursorX = codeAreaX + lineNumberWidth + 12;
-          for (const token of tokens) {
-            cursorX += ctx.measureText(token.text).width;
-          }
-          ctx.fillStyle = '#22d3ee';
-          ctx.fillRect(cursorX, y - 13, 2, 16);
-        }
-      }
-
-      animationRef.current = requestAnimationFrame(animate);
-    };
-
-    animate();
-
-    return () => {
-      window.removeEventListener('resize', resizeCanvas);
-      cancelAnimationFrame(animationRef.current);
-    };
-  }, []);
-
-  return (
-    <canvas
-      ref={canvasRef}
-      className="w-full h-full"
-      aria-hidden="true"
-    />
-  );
-}
+// Code animation removed
 
 // ─── Typing Effect Hook ────────────────────────────────────────────
 
@@ -717,23 +306,16 @@ export default function HeroSection({ onNavigate }: HeroSectionProps) {
 
   return (
     <section
-      id="hero"
+      id="home"
       ref={containerRef}
       onMouseMove={handleMouseMove}
-      className="relative min-h-screen flex items-center justify-center overflow-hidden gradient-bg"
+      className="relative min-h-screen flex items-center justify-center overflow-hidden bg-background dark:bg-black"
     >
       {/* Particle Canvas Background */}
       <ParticleCanvas />
 
-      {/* Gradient orbs for atmosphere */}
-      <div className="absolute inset-0 pointer-events-none overflow-hidden">
-        <div className="absolute -top-40 -left-40 w-80 h-80 bg-violet-500/20 rounded-full blur-[120px]" />
-        <div className="absolute -bottom-40 -right-40 w-96 h-96 bg-cyan-500/15 rounded-full blur-[120px]" />
-        <div className="absolute top-1/3 right-1/4 w-64 h-64 bg-pink-500/10 rounded-full blur-[100px]" />
-      </div>
-
       {/* Main Content - Two Column Layout */}
-      <div className="relative z-10 container mx-auto px-4 sm:px-6 w-full">
+      <div className="relative z-10 container mx-auto px-4 sm:px-6 w-full py-24 lg:py-0">
         <div className="flex flex-col lg:flex-row items-center gap-8 lg:gap-12">
           {/* Left Side - Text Content */}
           <div className="flex-1 lg:max-w-[60%] text-center lg:text-left">
@@ -849,16 +431,23 @@ export default function HeroSection({ onNavigate }: HeroSectionProps) {
             </motion.div>
           </div>
 
-          {/* Right Side - Code Animation Canvas */}
+          {/* Right Side - Lottie Animation */}
           <motion.div
-            initial={{ opacity: 0, x: 60 }}
+            initial={{ opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.9, delay: 0.8 }}
-            className="flex-1 lg:max-w-[40%] w-full"
+            className="flex-1 lg:max-w-[45%] w-full flex items-center justify-center mt-10 lg:mt-0"
           >
-            <div className="relative w-full aspect-[4/3] max-h-[500px] glass-card rounded-2xl overflow-hidden p-0">
-              {/* The canvas fills the entire glass card */}
-              <CodeAnimationCanvas />
+            <div className="relative w-full max-w-[100vw] aspect-square sm:aspect-auto sm:h-[450px] lg:h-[700px] flex items-center justify-center overflow-visible">
+              {/* @ts-ignore Custom Web Component not in standard JSX types */}
+              <dotlottie-wc 
+                src="https://lottie.host/aa1f771b-11ee-47f5-91eb-3c9b22ecc691/r99gRzGPxV.lottie" 
+                speed="1" 
+                style={{ width: '100%', height: '100%', transform: 'scale(1.2)' }} 
+                mode="forward" 
+                loop 
+                autoplay
+              ></dotlottie-wc>
             </div>
           </motion.div>
         </div>

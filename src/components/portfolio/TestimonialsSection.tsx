@@ -220,7 +220,7 @@ export default function TestimonialsSection() {
   };
 
   return (
-    <section className="section-padding relative">
+    <section className="section-padding relative bg-background dark:bg-black">
       <div className="container mx-auto">
         {/* Section Title */}
         <div className="text-center mb-16">
@@ -233,54 +233,64 @@ export default function TestimonialsSection() {
           <div className="w-20 h-1 bg-gradient-to-r from-violet-500 to-cyan-500 mx-auto mt-4 rounded-full" />
         </div>
 
-        {/* Carousel */}
+        {/* Carousel or Empty State */}
         <div className="relative px-2 sm:px-4 md:px-12">
-          <Carousel
-            setApi={setApi}
-            opts={{
-              align: 'start',
-              loop: true,
-            }}
-            plugins={[
-              Autoplay({
-                delay: 5000,
-                stopOnInteraction: true,
-              }),
-            ]}
-            className="w-full"
-          >
-            <CarouselContent className="-ml-4">
-              {testimonials.map((testimonial) => (
-                <CarouselItem key={testimonial.id} className="pl-4 basis-full sm:basis-1/2 lg:basis-1/3">
-                  <div className="h-full py-2">
-                    <TestimonialCard testimonial={testimonial} />
-                  </div>
-                </CarouselItem>
-              ))}
-            </CarouselContent>
+          {testimonials && testimonials.length > 0 ? (
+            <>
+              <Carousel
+                setApi={setApi}
+                opts={{
+                  align: 'start',
+                  loop: true,
+                }}
+                plugins={[
+                  Autoplay({
+                    delay: 5000,
+                    stopOnInteraction: true,
+                  }),
+                ]}
+                className="w-full"
+              >
+                <CarouselContent className="-ml-4">
+                  {testimonials.map((testimonial) => (
+                    <CarouselItem key={testimonial.id} className="pl-4 basis-full sm:basis-1/2 lg:basis-1/3">
+                      <div className="h-full py-2">
+                        <TestimonialCard testimonial={testimonial} />
+                      </div>
+                    </CarouselItem>
+                  ))}
+                </CarouselContent>
 
-            {/* Navigation Buttons */}
-            <div className="hidden md:block">
-              <CarouselPrevious className="left-0 top-1/2 -translate-y-1/2 border-border bg-foreground/5 text-foreground hover:bg-foreground/10 hover:text-foreground" />
-              <CarouselNext className="right-0 top-1/2 -translate-y-1/2 border-border bg-foreground/5 text-foreground hover:bg-foreground/10 hover:text-foreground" />
+                {/* Navigation Buttons */}
+                <div className="hidden md:block">
+                  <CarouselPrevious className="left-0 top-1/2 -translate-y-1/2 border-border bg-foreground/5 text-foreground hover:bg-foreground/10 hover:text-foreground" />
+                  <CarouselNext className="right-0 top-1/2 -translate-y-1/2 border-border bg-foreground/5 text-foreground hover:bg-foreground/10 hover:text-foreground" />
+                </div>
+              </Carousel>
+
+              {/* Dots Indicator */}
+              <div className="flex justify-center gap-2 mt-8">
+                {Array.from({ length: count }).map((_, i) => (
+                  <button
+                    key={i}
+                    className={`w-2 h-2 rounded-full transition-all duration-300 ${
+                      i === current
+                        ? 'w-6 bg-gradient-to-r from-violet-500 to-cyan-500'
+                        : 'bg-foreground/20 hover:bg-foreground/40'
+                    }`}
+                    onClick={() => api?.scrollTo(i)}
+                    aria-label={`Go to slide ${i + 1}`}
+                  />
+                ))}
+              </div>
+            </>
+          ) : (
+            <div className="text-center py-16 glass-card rounded-2xl mx-auto max-w-2xl">
+              <MessageSquarePlus className="w-12 h-12 mx-auto text-muted-foreground/50 mb-4" />
+              <p className="text-muted-foreground text-lg mb-2">No reviews yet.</p>
+              <p className="text-sm text-muted-foreground/70">Be the first to share your experience!</p>
             </div>
-          </Carousel>
-
-          {/* Dots Indicator */}
-          <div className="flex justify-center gap-2 mt-8">
-            {Array.from({ length: count }).map((_, i) => (
-              <button
-                key={i}
-                className={`w-2 h-2 rounded-full transition-all duration-300 ${
-                  i === current
-                    ? 'w-6 bg-gradient-to-r from-violet-500 to-cyan-500'
-                    : 'bg-foreground/20 hover:bg-foreground/40'
-                }`}
-                onClick={() => api?.scrollTo(i)}
-                aria-label={`Go to slide ${i + 1}`}
-              />
-            ))}
-          </div>
+          )}
         </div>
 
         {/* Write a Review - Collapsible Form */}

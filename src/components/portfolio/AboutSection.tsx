@@ -211,7 +211,7 @@ export default function AboutSection() {
               <div className="absolute inset-0 rounded-2xl bg-gradient-to-br from-purple-500/[0.03] via-transparent to-cyan-500/[0.03] pointer-events-none" />
 
               {/* Profile Photo with Orbiting Icons */}
-              <div className="relative mx-auto mb-6 w-[260px] h-[260px] sm:w-[320px] sm:h-[320px] md:w-[380px] md:h-[380px] lg:w-[460px] lg:h-[460px]">
+              <div className="relative mx-auto mb-6 w-[220px] h-[220px] sm:w-[320px] sm:h-[320px] md:w-[380px] md:h-[380px] lg:w-[460px] lg:h-[460px]">
                 {/* Pulsing glow effect around profile photo */}
                 <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[5]">
                   <div className="w-36 h-36 sm:w-48 sm:h-48 md:w-56 md:h-56 lg:w-72 lg:h-72 rounded-full bg-gradient-to-br from-purple-500/20 via-cyan-500/20 to-pink-500/20 animate-pulse" />
@@ -228,7 +228,9 @@ export default function AboutSection() {
                         <div className="w-full h-full rounded-full overflow-hidden bg-background">
                           <img
                             src={profilePhoto}
-                            alt={personalInfo.name}
+                            alt={`${personalInfo.name} - ${personalInfo.title} Profile Photo`}
+                            title={`${personalInfo.name} - ${personalInfo.title}`}
+                            itemProp="image"
                             className="w-full h-full object-cover"
                             onError={(e) => {
                               const target = e.target as HTMLImageElement;
