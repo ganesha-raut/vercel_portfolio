@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
+import { API } from '@/lib/api-config';
 import {
   Mail,
   Phone,
@@ -77,7 +78,7 @@ export default function ContactSection() {
     setLoading(true);
 
     try {
-      const response = await fetch('/api/contact', {
+      const response = await fetch(API.CONTACT, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(formData),
@@ -132,7 +133,7 @@ export default function ContactSection() {
     setSubscribeLoading(true);
 
     try {
-      const response = await fetch('/api/subscribe', {
+      const response = await fetch(API.SUBSCRIBE, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: subscribeEmail }),
@@ -230,10 +231,10 @@ export default function ContactSection() {
           <div className="w-20 h-1 bg-gradient-to-r from-violet-500 to-cyan-500 mx-auto mt-4 rounded-full" />
         </div>
 
-        <div className="grid lg:grid-cols-2 gap-12 items-start">
+        <div className="grid lg:grid-cols-2 gap-8 lg:gap-12 items-start">
           {/* Left: Contact Info */}
           <div>
-            <h3 className="text-2xl font-bold text-foreground mb-3">
+            <h3 className="text-xl sm:text-2xl font-bold text-foreground mb-3">
               Let&apos;s Work Together
             </h3>
             <p className="text-muted-foreground mb-8 leading-relaxed">
@@ -299,7 +300,7 @@ export default function ContactSection() {
           {/* Right: Contact Form + Subscribe */}
           <div className="space-y-6">
             {/* Contact Form */}
-            <div className="glass-card rounded-2xl p-6 md:p-8">
+            <div className="glass-card rounded-2xl p-4 sm:p-6 md:p-8">
               {submitted ? (
                 /* Success State */
                 <div className="flex flex-col items-center justify-center py-12 text-center">
@@ -376,7 +377,7 @@ export default function ContactSection() {
             </div>
 
             {/* Subscribe Section */}
-            <div className="glass-card rounded-2xl p-6 md:p-8">
+            <div className="glass-card rounded-2xl p-4 sm:p-6 md:p-8">
               <div className="flex items-center gap-3 mb-4">
                 <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-violet-500/20 to-cyan-500/20 flex items-center justify-center">
                   <Bell className="w-5 h-5 dark:text-violet-400 text-violet-600" />

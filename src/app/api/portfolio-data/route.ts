@@ -10,7 +10,7 @@ export async function GET() {
       db.skill.findMany({ orderBy: [{ category: 'asc' }, { order: 'asc' }] }),
       db.certificate.findMany({ orderBy: { order: 'asc' } }),
       db.service.findMany({ orderBy: { order: 'asc' } }),
-      db.testimonial.findMany({ orderBy: { createdAt: 'desc' } }),
+      db.testimonial.findMany({ where: { status: 'approved' }, orderBy: { createdAt: 'desc' } }),
       db.socialLink.findMany({ where: { visible: true }, orderBy: { order: 'asc' } }),
       db.timeline.findMany({ orderBy: { order: 'asc' } }),
       db.siteConfig.findMany(),

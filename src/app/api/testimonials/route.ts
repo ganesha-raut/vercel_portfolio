@@ -4,6 +4,7 @@ import { db } from '@/lib/db';
 export async function GET() {
   try {
     const testimonials = await db.testimonial.findMany({
+      where: { status: 'approved' },
       orderBy: { createdAt: 'desc' },
     });
 
@@ -19,8 +20,8 @@ export async function POST(request: Request) {
     const body = await request.json();
     const { name, role, company, avatar, content, rating } = body;
 
-    if (!name || !role || !content) {
-      return NextResponse.json({ error: 'name, role, and content are required' }, { status: 400 });
+    if (!name || !content) {
+      return NextResponse.json({ error: 'name and content are required' }, { status: 400 });
     }
 
     if (rating && (rating < 1 || rating > 5)) {
@@ -30,11 +31,12 @@ export async function POST(request: Request) {
     const testimonial = await db.testimonial.create({
       data: {
         name: String(name).slice(0, 100),
-        role: String(role).slice(0, 100),
+        role: role ? String(role).slice(0, 100) : '',
         company: company ? String(company).slice(0, 100) : '',
         avatar: avatar || '',
         content: String(content).slice(0, 2000),
         rating: rating ?? 5,
+        status: 'pending',
       },
     });
 

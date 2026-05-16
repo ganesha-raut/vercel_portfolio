@@ -31,6 +31,8 @@ export default function Navigation({ activeSection, onSectionChange }: Navigatio
     (sectionId: string) => {
       window.location.hash = sectionId;
       onSectionChange(sectionId);
+      // Jump to top instantly when switching sections
+      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
     },
     [onSectionChange]
   );
@@ -192,7 +194,7 @@ export default function Navigation({ activeSection, onSectionChange }: Navigatio
                         <div
                           className={cn(
                             'w-1.5 h-1.5 rounded-full transition-colors',
-                            isActive ? 'bg-cyan-400' : 'bg-muted-foreground/30'
+                            isActive ? 'bg-cyan-600 dark:bg-cyan-400' : 'bg-muted-foreground/30'
                           )}
                         />
                         {item.label}

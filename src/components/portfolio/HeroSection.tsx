@@ -744,7 +744,7 @@ export default function HeroSection({ onNavigate }: HeroSectionProps) {
               transition={{ duration: 0.6, delay: 0.2 }}
               className="flex justify-center lg:justify-start mb-8"
             >
-              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full glass-card text-sm text-foreground/80 hover:text-foreground group cursor-default">
+              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full glass-card text-sm text-foreground/90 hover:text-foreground group cursor-default">
                 <span className="relative flex h-2.5 w-2.5">
                   <span className="animate-pulse-ring absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
                   <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400" />
@@ -775,7 +775,7 @@ export default function HeroSection({ onNavigate }: HeroSectionProps) {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.7, delay: 0.6 }}
-              className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-semibold text-foreground/80 mb-6 h-10 sm:h-12 md:h-14 flex items-center justify-center lg:justify-start"
+              className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-semibold text-foreground/90 mb-6 h-10 sm:h-12 md:h-14 flex items-center justify-center lg:justify-start"
             >
               <span className="mr-2 text-violet-500 dark:text-violet-400">{'>'}</span>
               <span>{typedText}</span>
@@ -841,7 +841,7 @@ export default function HeroSection({ onNavigate }: HeroSectionProps) {
                   <div className="text-xl sm:text-2xl font-bold gradient-text mb-0.5">
                     <AnimatedCounter value={stat.value} suffix={stat.suffix} />
                   </div>
-                  <div className="text-xs text-muted-foreground group-hover:text-foreground/70 transition-colors">
+                  <div className="text-xs text-muted-foreground group-hover:text-foreground/80 transition-colors">
                     {stat.label}
                   </div>
                 </motion.div>
@@ -872,7 +872,7 @@ export default function HeroSection({ onNavigate }: HeroSectionProps) {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 2, duration: 1 }}
-        className="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 text-muted-foreground/50 hover:text-muted-foreground transition-colors cursor-pointer"
+        className="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 text-muted-foreground/60 hover:text-muted-foreground transition-colors cursor-pointer"
         onClick={() => onNavigate('about')}
       >
         <span className="text-xs tracking-widest uppercase">Scroll</span>

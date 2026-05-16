@@ -63,6 +63,8 @@ export default function Home() {
       setSelectedProjectId(null);
       window.location.hash = section;
     }
+    // Jump to top instantly when switching sections
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   }, []);
 
   // Use hash section directly - no need for separate state

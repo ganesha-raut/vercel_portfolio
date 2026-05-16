@@ -199,34 +199,31 @@ export default function AboutSection() {
           </p>
         </motion.div>
 
-        <div className="grid lg:grid-cols-2 gap-12 items-start">
+        <div className="grid lg:grid-cols-2 gap-8 lg:gap-12 items-start">
           {/* Left: Profile Card with Orbiting Icons */}
           <motion.div
             initial={{ opacity: 0, x: -40 }}
             animate={isInView ? { opacity: 1, x: 0 } : {}}
             transition={{ duration: 0.7, delay: 0.2 }}
           >
-            <div className="glass-card rounded-2xl p-8 relative overflow-visible">
-              {/* Shimmer overlay */}
-              <div className="absolute inset-0 animate-shimmer pointer-events-none rounded-2xl" />
-
+            <div className="glass-card-static rounded-2xl p-4 sm:p-6 md:p-8 relative overflow-visible">
               {/* Subtle gradient background overlay */}
               <div className="absolute inset-0 rounded-2xl bg-gradient-to-br from-purple-500/[0.03] via-transparent to-cyan-500/[0.03] pointer-events-none" />
 
               {/* Profile Photo with Orbiting Icons */}
-              <div className="relative mx-auto mb-6 w-[360px] h-[360px] lg:w-[420px] lg:h-[420px]">
+              <div className="relative mx-auto mb-6 w-[260px] h-[260px] sm:w-[320px] sm:h-[320px] md:w-[380px] md:h-[380px] lg:w-[460px] lg:h-[460px]">
                 {/* Pulsing glow effect around profile photo */}
                 <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[5]">
-                  <div className="w-48 h-48 lg:w-56 lg:h-56 rounded-full bg-gradient-to-br from-purple-500/20 via-cyan-500/20 to-pink-500/20 animate-pulse" />
+                  <div className="w-36 h-36 sm:w-48 sm:h-48 md:w-56 md:h-56 lg:w-72 lg:h-72 rounded-full bg-gradient-to-br from-purple-500/20 via-cyan-500/20 to-pink-500/20 animate-pulse" />
                 </div>
                 <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[5]">
-                  <div className="w-56 h-56 lg:w-64 lg:h-64 rounded-full bg-gradient-to-br from-purple-500/10 via-cyan-500/10 to-pink-500/10 animate-pulse" style={{ animationDelay: '0.5s' }} />
+                  <div className="w-44 h-44 sm:w-56 sm:h-56 md:w-64 md:h-64 lg:w-80 lg:h-80 rounded-full bg-gradient-to-br from-purple-500/10 via-cyan-500/10 to-pink-500/10 animate-pulse" style={{ animationDelay: '0.5s' }} />
                 </div>
 
                 {/* Central Profile Photo - BIGGER */}
                 <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-10">
                   <div className="relative">
-                    <div className="w-44 h-44 lg:w-52 lg:h-52 rounded-full bg-gradient-to-br from-purple-500 via-cyan-500 to-pink-500 p-[5px] shadow-lg shadow-purple-500/20">
+                    <div className="w-32 h-32 sm:w-40 sm:h-40 md:w-48 md:h-48 lg:w-64 lg:h-64 rounded-full bg-gradient-to-br from-purple-500 via-cyan-500 to-pink-500 p-[4px] sm:p-[6px] shadow-lg shadow-purple-500/20">
                       {profilePhoto ? (
                         <div className="w-full h-full rounded-full overflow-hidden bg-background">
                           <img
@@ -243,7 +240,7 @@ export default function AboutSection() {
                           />
                         </div>
                       ) : (
-                        <div className="w-full h-full rounded-full bg-background flex items-center justify-center text-6xl font-bold gradient-text">
+                        <div className="w-full h-full rounded-full bg-background flex items-center justify-center text-4xl sm:text-5xl lg:text-6xl font-bold gradient-text">
                           {personalInfo.name.charAt(0)}
                         </div>
                       )}
@@ -259,7 +256,7 @@ export default function AboutSection() {
                 {/* 6 Orbiting Programming/Tool Icons - Clean animation, no hover effects */}
                 {profileIcons.map((icon, i) => {
                   const angle = (i / profileIcons.length) * 360;
-                  const orbitRadius = 155;
+                  const orbitRadius = typeof window !== 'undefined' && window.innerWidth < 640 ? 105 : typeof window !== 'undefined' && window.innerWidth < 768 ? 140 : 175;
                   const orbitDuration = 20 + i * 2;
                   return (
                     <div
@@ -275,9 +272,9 @@ export default function AboutSection() {
                       }}
                     >
                       <div
-                        className="w-11 h-11 lg:w-12 lg:h-12 rounded-xl bg-[var(--glass-card-bg)] backdrop-blur-xl border border-[var(--glass-card-border)] shadow-[var(--glass-card-shadow)] flex items-center justify-center"
+                        className="w-8 h-8 sm:w-10 sm:h-10 lg:w-12 lg:h-12 rounded-xl bg-[var(--glass-card-bg)] backdrop-blur-xl border border-[var(--glass-card-border)] shadow-[var(--glass-card-shadow)] flex items-center justify-center"
                       >
-                        <ProfileOrbitIcon name={icon.name} color={icon.color} size={24} />
+                        <ProfileOrbitIcon name={icon.name} color={icon.color} size={typeof window !== 'undefined' && window.innerWidth < 640 ? 16 : 24} />
                       </div>
                     </div>
                   );
@@ -285,18 +282,18 @@ export default function AboutSection() {
 
                 {/* Visible orbit path ring - single ring */}
                 <div className="absolute inset-0 pointer-events-none">
-                  <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[310px] h-[310px] lg:w-[350px] lg:h-[350px] rounded-full border border-foreground/[0.08] dark:border-foreground/[0.06]" />
+                  <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[210px] h-[210px] sm:w-[280px] sm:h-[280px] md:w-[340px] md:h-[340px] lg:w-[390px] lg:h-[390px] rounded-full border border-foreground/[0.08] dark:border-foreground/[0.06]" />
                 </div>
               </div>
 
               {/* Name & Title */}
               <div className="text-center mb-4">
-                <h3 className="text-2xl font-bold mb-1">{personalInfo.name}</h3>
-                <p className="gradient-text font-semibold text-lg">{personalInfo.title}</p>
+                <h3 className="text-xl sm:text-2xl font-bold mb-1">{personalInfo.name}</h3>
+                <p className="gradient-text font-semibold text-base sm:text-lg">{personalInfo.title}</p>
               </div>
 
               {/* Location & Email */}
-              <div className="flex flex-col items-center gap-2 mb-4 text-muted-foreground text-sm">
+              <div className="flex flex-col items-center gap-2 mb-4 text-muted-foreground text-xs sm:text-sm">
                 <div className="flex items-center gap-1.5">
                   <MapPin className="w-4 h-4" />
                   <span>{personalInfo.location}</span>
@@ -335,7 +332,7 @@ export default function AboutSection() {
               </div>
 
               {/* Bio */}
-              <p className="text-muted-foreground text-center leading-relaxed mb-6">
+              <p className="text-muted-foreground text-center text-sm sm:text-base leading-relaxed mb-6 px-2">
                 {personalInfo.bio}
               </p>
 

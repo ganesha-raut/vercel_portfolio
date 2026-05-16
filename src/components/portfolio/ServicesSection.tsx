@@ -53,13 +53,13 @@ function ServiceCard({ service, index }: { service: Service; index: number }) {
       )}
 
       <div
-        className={`relative glass-card rounded-2xl p-6 h-full flex flex-col transition-all duration-300 ${
+        className={`relative glass-card rounded-2xl p-4 sm:p-6 h-full flex flex-col transition-all duration-300 ${
           service.popular ? 'border-violet-500/30' : ''
         }`}
       >
         {/* Poster Image */}
         {hasPoster && (
-          <div className="relative -mx-6 -mt-6 mb-4 rounded-t-2xl overflow-hidden h-48">
+          <div className="relative -mx-4 sm:-mx-6 -mt-4 sm:-mt-6 mb-4 rounded-t-2xl overflow-hidden h-36 sm:h-48">
             <img
               src={service.posterImage}
               alt={service.title}
@@ -89,18 +89,18 @@ function ServiceCard({ service, index }: { service: Service; index: number }) {
         )}
 
         {/* Title */}
-        <h3 className="text-xl font-bold text-foreground mb-2 group-hover:text-violet-600 dark:group-hover:text-violet-400 transition-colors">
+        <h3 className="text-lg sm:text-xl font-bold text-foreground mb-2 group-hover:text-violet-600 dark:group-hover:text-violet-400 transition-colors">
           {service.title}
         </h3>
 
         {/* Description */}
-        <p className="text-sm text-muted-foreground mb-4 leading-relaxed">
+        <p className="text-xs sm:text-sm text-muted-foreground mb-4 leading-relaxed">
           {service.description}
         </p>
 
         {/* Price */}
         <div className="mb-5">
-          <span className="text-2xl font-extrabold gradient-text">
+          <span className="text-xl sm:text-2xl font-extrabold gradient-text">
             {service.price}
           </span>
         </div>
@@ -175,7 +175,7 @@ export default function ServicesSection({ onNavigate }: ServicesSectionProps) {
         </motion.div>
 
         {/* Services grid */}
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
           {services.map((service, idx) => (
             <ServiceCard key={service.id} service={service} index={idx} />
           ))}
@@ -189,7 +189,7 @@ export default function ServicesSection({ onNavigate }: ServicesSectionProps) {
           transition={{ duration: 0.6, delay: 0.3 }}
           className="mt-16"
         >
-          <div className="relative glass-card rounded-2xl p-8 md:p-12 text-center overflow-hidden">
+          <div className="relative glass-card rounded-2xl p-6 sm:p-8 md:p-12 text-center overflow-hidden">
             {/* Background glow */}
             <div className="absolute inset-0 bg-gradient-to-r from-violet-600/5 via-cyan-500/5 to-pink-500/5" />
             <div className="absolute top-0 left-1/2 -translate-x-1/2 w-96 h-32 bg-violet-500/10 rounded-full blur-3xl" />

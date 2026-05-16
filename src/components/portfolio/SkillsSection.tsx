@@ -103,11 +103,11 @@ export default function SkillsSection() {
           transition={{ duration: 0.6 }}
           className="text-center mb-16"
         >
-          <h2 className="text-4xl md:text-5xl font-bold mb-4">
+          <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold mb-4">
             My <span className="gradient-text">Skills</span>
           </h2>
           <div className="w-24 h-1 bg-gradient-to-r from-purple-500 via-cyan-500 to-pink-500 mx-auto rounded-full" />
-          <p className="text-muted-foreground mt-4 max-w-2xl mx-auto text-lg">
+          <p className="text-muted-foreground mt-4 max-w-2xl mx-auto text-sm sm:text-base md:text-lg">
             Technologies and tools I work with on a daily basis
           </p>
         </motion.div>
@@ -120,13 +120,13 @@ export default function SkillsSection() {
         >
           <Tabs defaultValue={skillCategories[0].name} className="w-full">
             {/* Tab triggers with glassmorphism */}
-            <div className="flex justify-center mb-10">
-              <TabsList className="glass gap-1 p-1.5 flex-wrap h-auto">
+            <div className="flex justify-center mb-10 overflow-x-auto">
+              <TabsList className="glass gap-1 p-1.5 flex-nowrap min-w-0">
                 {skillCategories.map((category) => (
                   <TabsTrigger
                     key={category.name}
                     value={category.name}
-                    className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-600 data-[state=active]:to-cyan-600 data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-purple-500/20 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-300"
+                    className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-600 data-[state=active]:to-cyan-600 data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-purple-500/20 px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all duration-300 whitespace-nowrap"
                   >
                     <span className="mr-1.5"><TechIcon name={category.name} size={14} fallback={category.icon} /></span>
                     {category.name}
@@ -142,7 +142,7 @@ export default function SkillsSection() {
                   variants={containerVariants}
                   initial="hidden"
                   animate="visible"
-                  className="grid md:grid-cols-2 gap-5"
+                  className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5"
                 >
                   {category.skills.map((skill) => (
                     <motion.div
@@ -152,11 +152,11 @@ export default function SkillsSection() {
                       onMouseLeave={() => setHoveredSkill(null)}
                     >
                       <Card className="glass-card border-0 rounded-xl overflow-hidden group cursor-default">
-                        <CardContent className="p-5">
+                        <CardContent className="p-3 sm:p-5">
                           <div className="flex justify-between items-center mb-3">
                             <div className="flex items-center gap-2">
                               <TechIcon name={skill.name} size={18} />
-                              <span className="font-medium text-foreground text-sm group-hover:text-purple-400 transition-colors duration-300">
+                              <span className="font-medium text-foreground text-sm group-hover:text-purple-600 dark:group-hover:text-purple-400 transition-colors duration-300">
                                 {skill.name}
                               </span>
                             </div>
@@ -226,15 +226,15 @@ export default function SkillsSection() {
           className="mt-20"
         >
           <div className="text-center mb-8">
-            <h3 className="text-2xl md:text-3xl font-bold mb-2">
+            <h3 className="text-xl sm:text-2xl md:text-3xl font-bold mb-2">
               Skills <span className="gradient-text">Overview</span>
             </h3>
             <p className="text-muted-foreground">A bird&apos;s eye view of my skill distribution</p>
           </div>
 
           <Card className="glass-card border-0 rounded-2xl max-w-xl mx-auto">
-            <CardContent className="p-6">
-              <ChartContainer config={chartConfig} className="mx-auto aspect-square max-h-[400px]">
+            <CardContent className="p-3 sm:p-6">
+              <ChartContainer config={chartConfig} className="mx-auto aspect-square max-h-[280px] sm:max-h-[400px]">
                 <RadarChart data={radarData.length > 0 ? radarData : fallbackRadarData} cx="50%" cy="50%" outerRadius="75%">
                   <PolarGrid
                     stroke="rgba(139, 92, 246, 0.15)"

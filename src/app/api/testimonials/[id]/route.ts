@@ -38,7 +38,7 @@ export async function PUT(
     }
 
     const updateData: Record<string, unknown> = {};
-    const allowedFields = ['name', 'role', 'company', 'avatar', 'content', 'rating'];
+    const allowedFields = ['name', 'role', 'company', 'avatar', 'content', 'rating', 'status'];
 
     for (const field of allowedFields) {
       if (body[field] !== undefined) {

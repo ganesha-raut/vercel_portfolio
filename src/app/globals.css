@@ -179,6 +179,16 @@
   box-shadow: var(--glass-card-hover-shadow);
 }
 
+/* Glass card without hover transform - for profile cards and similar */
+.glass-card-static {
+  background: var(--glass-card-bg);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--glass-card-border);
+  box-shadow: var(--glass-card-shadow);
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
 /* Animated gradient background - Theme Aware */
 .gradient-bg {
   background: var(--gradient-hero);
@@ -346,14 +356,14 @@
 
 /* Gradient text */
 .gradient-text {
-  background: linear-gradient(135deg, #7c3aed, #0891b2, #db2777);
+  background: linear-gradient(135deg, #8b5cf6, #06b6d4, #ec4899);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
 }
 
 .dark .gradient-text {
-  background: linear-gradient(135deg, #8b5cf6, #06b6d4, #ec4899);
+  background: linear-gradient(135deg, #a78bfa, #22d3ee, #f472b6);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;

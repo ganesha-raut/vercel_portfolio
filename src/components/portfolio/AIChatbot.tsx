@@ -1,14 +1,16 @@
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { MessageCircle, X, Send, Bot, User, Loader2 } from 'lucide-react';
+import { MessageCircle, X, Send, Bot, User, Loader2, AlertCircle, RefreshCw } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { API } from '@/lib/api-config';
 
 interface Message {
   role: 'user' | 'assistant';
   content: string;
+  isError?: boolean;
 }
 
 const WELCOME_MESSAGE: Message = {
@@ -23,56 +25,96 @@ export default function AIChatbot() {
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const lastFailedMessageRef = useRef<string | null>(null);
 
   // Auto-scroll to bottom when messages change
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
-  const sendMessage = async (message: string) => {
+  const sendMessage = useCallback(async (message: string) => {
     if (!message.trim() || isLoading) return;
 
     const userMessage: Message = { role: 'user', content: message.trim() };
     setMessages((prev) => [...prev, userMessage]);
     setInput('');
     setIsLoading(true);
+    lastFailedMessageRef.current = null;
 
     try {
       // Build conversation history (excluding the welcome message)
       const history = messages
-        .filter((m) => m !== WELCOME_MESSAGE)
+        .filter((m) => m !== WELCOME_MESSAGE && !m.isError)
         .map((m) => ({ role: m.role, content: m.content }));
 
-      const res = await fetch('/api/chat', {
+      const res = await fetch(API.CHAT, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ message: message.trim(), history }),
       });
 
+      const data = await res.json();
+
       if (!res.ok) {
-        throw new Error('Failed to get response');
+        // API returned an error status
+        const errorMsg = data?.details
+          ? `Service error: ${data.details}`
+          : data?.error || 'Failed to get response';
+        const errorMessage: Message = {
+          role: 'assistant',
+          content: `⚠️ ${errorMsg}. Please try again in a moment.`,
+          isError: true,
+        };
+        lastFailedMessageRef.current = message.trim();
+        setMessages((prev) => [...prev, errorMessage]);
+        return;
       }
 
-      const data = await res.json();
       const aiMessage: Message = {
         role: 'assistant',
         content:
-          typeof data.reply === 'string'
+          typeof data.reply === 'string' && data.reply.trim()
             ? data.reply
-            : 'Sorry, I had trouble understanding that. Could you try again?',
+            : "I couldn't generate a proper response. Could you try rephrasing your question?",
       };
       setMessages((prev) => [...prev, aiMessage]);
-    } catch {
+    } catch (err) {
+      // Network or unexpected error
+      console.error('Chat request failed:', err);
       const errorMessage: Message = {
         role: 'assistant',
-        content:
-          "Oops! Something went wrong. Please try again or reach out to Ganesh directly at ganesh@devportfolio.com",
+        content: '⚠️ Unable to reach the AI service. This might be a temporary network issue. Please try again.',
+        isError: true,
       };
+      lastFailedMessageRef.current = message.trim();
       setMessages((prev) => [...prev, errorMessage]);
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [isLoading, messages]);
+
+  const handleRetry = useCallback(() => {
+    if (lastFailedMessageRef.current) {
+      // Remove the last error message
+      setMessages((prev) => {
+        const newMessages = [...prev];
+        // Remove the last message if it's an error
+        if (newMessages.length > 0 && newMessages[newMessages.length - 1].isError) {
+          newMessages.pop();
+        }
+        // Also remove the user message that preceded the error
+        if (newMessages.length > 0 && newMessages[newMessages.length - 1].role === 'user') {
+          newMessages.pop();
+        }
+        return newMessages;
+      });
+      // Re-send the failed message
+      const retryMsg = lastFailedMessageRef.current;
+      lastFailedMessageRef.current = null;
+      // Use setTimeout to allow state to update before sending
+      setTimeout(() => sendMessage(retryMsg), 100);
+    }
+  }, [sendMessage]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -140,13 +182,19 @@ export default function AIChatbot() {
                 >
                   {msg.role === 'assistant' && (
                     <div className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-r from-purple-600/30 to-cyan-500/30">
-                      <Bot className="h-4 w-4 dark:text-purple-400 text-purple-600" />
+                      {msg.isError ? (
+                        <AlertCircle className="h-4 w-4 text-amber-500" />
+                      ) : (
+                        <Bot className="h-4 w-4 dark:text-purple-400 text-purple-600" />
+                      )}
                     </div>
                   )}
                   <div
                     className={`max-w-[80%] rounded-2xl px-4 py-2 text-sm leading-relaxed ${
                       msg.role === 'user'
                         ? 'bg-gradient-to-r from-purple-600 to-cyan-500 text-white'
+                        : msg.isError
+                        ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20'
                         : 'bg-muted/50 text-foreground'
                     }`}
                   >
@@ -171,6 +219,21 @@ export default function AIChatbot() {
                     <span className="h-2 w-2 animate-bounce rounded-full bg-muted-foreground/50 [animation-delay:150ms]" />
                     <span className="h-2 w-2 animate-bounce rounded-full bg-muted-foreground/50 [animation-delay:300ms]" />
                   </div>
+                </div>
+              )}
+
+              {/* Retry button for last error */}
+              {!isLoading && messages.length > 0 && messages[messages.length - 1].isError && (
+                <div className="flex justify-center">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleRetry}
+                    className="gap-2 text-xs"
+                  >
+                    <RefreshCw className="h-3 w-3" />
+                    Retry
+                  </Button>
                 </div>
               )}
 

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { API } from '@/lib/api-config';
 import {
   projects as staticProjects,
   skillCategories as staticSkillCategories,
@@ -100,7 +101,7 @@ export function usePortfolioData(): PortfolioData {
 
     async function fetchData() {
       try {
-        const res = await fetch('/api/portfolio-data');
+        const res = await fetch(API.PORTFOLIO_DATA);
         if (!res.ok || cancelled) return;
         const apiData = await res.json();
         if (!cancelled) {

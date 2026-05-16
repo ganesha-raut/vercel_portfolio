@@ -25,6 +25,7 @@ import {
 import { usePortfolio } from '@/components/portfolio/PortfolioDataProvider';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { API } from '@/lib/api-config';
 import { useToast } from '@/hooks/use-toast';
 
 /* ────────────────────────────────────────────
@@ -124,7 +125,7 @@ export default function Footer() {
     }
     setSubscribing(true);
     try {
-      const res = await fetch('/api/subscribe', {
+      const res = await fetch(API.SUBSCRIBE, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: email.trim() }),

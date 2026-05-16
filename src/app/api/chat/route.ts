@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
-import { groqChat } from '@/lib/groq-chat';
 
 async function getPortfolioContext(): Promise<string> {
   try {
@@ -66,6 +65,26 @@ async function getPortfolioContext(): Promise<string> {
   }
 }
 
+// Singleton ZAI instance for reuse across requests
+let zaiInstance: Awaited<ReturnType<typeof import('z-ai-web-dev-sdk').default.create>> | null = null;
+
+async function getZAI() {
+  if (!zaiInstance) {
+    const ZAI = (await import('z-ai-web-dev-sdk')).default;
+    zaiInstance = await ZAI.create();
+  }
+  return zaiInstance;
+}
+
+async function callSDK(messages: { role: 'system' | 'user' | 'assistant'; content: string }[]): Promise<string> {
+  const zai = await getZAI();
+  const completion = await zai.chat.completions.create({
+    messages,
+    thinking: { type: 'disabled' },
+  });
+  return completion.choices?.[0]?.message?.content || '';
+}
+
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
@@ -111,32 +130,75 @@ Be enthusiastic and helpful. If asked about hiring, mention the owner is availab
 
     const systemPrompt = contextPrefix + (customSystemPrompt || defaultSystemPrompt);
 
-    const messages = [
+    // Build messages array — use 'system' role for system prompt (correct for both SDK and Groq)
+    const formattedMessages: { role: 'system' | 'user' | 'assistant'; content: string }[] = [
       { role: 'system', content: systemPrompt },
       ...(history || []).map((msg: { role: string; content: string }) => ({
-        role: msg.role as 'user' | 'assistant',
+        role: (msg.role === 'assistant' ? 'assistant' : 'user') as 'user' | 'assistant',
         content: msg.content,
       })),
-      { role: 'user' as const, content: message },
+      { role: 'user', content: message },
     ];
 
     let reply: string;
 
     // Use Groq if API key is set and provider is Groq or Custom
     if (apiKey && (provider === 'Groq' || provider === 'Custom')) {
-      reply = await groqChat(messages, apiKey, model);
-    } else {
-      // Fall back to z-ai-web-dev-sdk
       try {
-        const sdk = await import('z-ai-web-dev-sdk');
-        const chatFn = sdk.chat || sdk.default?.chat;
-        if (chatFn) {
-          reply = await chatFn({ messages, model: 'gpt-4o-mini' });
+        const groqResponse = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${apiKey}`,
+          },
+          body: JSON.stringify({
+            model,
+            messages: formattedMessages.map(m => ({ role: m.role, content: m.content })),
+            temperature: 0.7,
+            max_tokens: 500,
+          }),
+        });
+
+        if (!groqResponse.ok) {
+          const errorData = await groqResponse.json().catch(() => ({}));
+          console.error('Groq API error:', errorData?.error?.message || groqResponse.status);
+          // Fall back to z-ai-web-dev-sdk
+          try {
+            reply = await callSDK(formattedMessages);
+            if (!reply) {
+              reply = "I'm having trouble generating a response right now. Please try again!";
+            }
+          } catch (sdkError) {
+            console.error('z-ai-web-dev-sdk fallback error (after Groq failure):', sdkError);
+            reply = "I'm currently experiencing technical difficulties. The AI service is temporarily unavailable. Please try again later!";
+          }
         } else {
-          reply = "I'm here to help! Please configure a chatbot API key in the admin dashboard for the best experience.";
+          const data = await groqResponse.json();
+          reply = data.choices?.[0]?.message?.content || "I couldn't generate a response. Please try again!";
         }
-      } catch {
-        reply = "I'm here to help! Please configure a chatbot API key in the admin dashboard for the best experience.";
+      } catch (groqError) {
+        console.error('Groq API exception:', groqError);
+        // Fall back to z-ai-web-dev-sdk
+        try {
+          reply = await callSDK(formattedMessages);
+          if (!reply) {
+            reply = "I'm having trouble generating a response right now. Please try again!";
+          }
+        } catch (sdkError) {
+          console.error('z-ai-web-dev-sdk fallback error (after Groq exception):', sdkError);
+          reply = "I'm currently experiencing technical difficulties. The AI service is temporarily unavailable. Please try again later!";
+        }
+      }
+    } else {
+      // Use z-ai-web-dev-sdk as default (no API key needed)
+      try {
+        reply = await callSDK(formattedMessages);
+        if (!reply) {
+          reply = "I'm having trouble generating a response right now. Please try again!";
+        }
+      } catch (sdkError) {
+        console.error('z-ai-web-dev-sdk error:', sdkError);
+        reply = "I'm currently experiencing technical difficulties. The AI service is temporarily unavailable. Please try again later or reach out directly via the contact form!";
       }
     }
 
@@ -144,7 +206,7 @@ Be enthusiastic and helpful. If asked about hiring, mention the owner is availab
   } catch (error) {
     console.error('Chat API error:', error);
     return NextResponse.json(
-      { error: 'Failed to get response' },
+      { error: 'Failed to get response', details: error instanceof Error ? error.message : 'Unknown error' },
       { status: 500 }
     );
   }

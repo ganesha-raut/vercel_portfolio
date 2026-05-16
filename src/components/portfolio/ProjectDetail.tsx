@@ -33,6 +33,7 @@ import {
   X,
 } from 'lucide-react';
 import { projects as fallbackProjects } from '@/lib/portfolio-data';
+import { API } from '@/lib/api-config';
 import { usePortfolio } from '@/components/portfolio/PortfolioDataProvider';
 
 export interface Project {
@@ -141,7 +142,7 @@ export default function ProjectDetail({ project, projectId, onBack }: ProjectDet
     setLikes((prev) => prev + 1);
 
     try {
-      const res = await fetch(`/api/projects/${currentProject.id}/like`, { method: 'POST' });
+      const res = await fetch(API.PROJECT_LIKE(currentProject.id), { method: 'POST' });
       if (res.ok) {
         const data = await res.json();
         setLikes(data.likes);
@@ -358,7 +359,7 @@ MIT © Ganesh`;
           <div className="flex flex-wrap items-center gap-4">
             <div className="flex gap-3">
               <a href={currentProject.githubUrl} target="_blank" rel="noopener noreferrer">
-                <Button variant="outline" size="sm" className="gap-2 border-border hover:border-violet-500/50 hover:text-violet-500">
+                <Button variant="outline" size="sm" className="gap-2 border-border hover:border-violet-500/50 hover:text-violet-600 dark:hover:text-violet-400">
                   <Github className="size-4" />
                   Source Code
                 </Button>
@@ -451,7 +452,7 @@ MIT © Ganesh`;
                   ol: ({ children }) => <ol className="list-decimal pl-6 mb-4 space-y-1 text-foreground/90">{children}</ol>,
                   li: ({ children }) => <li className="leading-7">{children}</li>,
                   blockquote: ({ children }) => <blockquote className="border-l-4 border-violet-500/40 pl-4 py-1 my-4 text-muted-foreground italic bg-violet-500/5 rounded-r-md">{children}</blockquote>,
-                  a: ({ href, children }) => <a href={href} target="_blank" rel="noopener noreferrer" className="text-violet-500 hover:text-violet-400 underline underline-offset-2 transition-colors">{children}</a>,
+                  a: ({ href, children }) => <a href={href} target="_blank" rel="noopener noreferrer" className="text-violet-600 dark:text-violet-400 hover:text-violet-700 dark:hover:text-violet-300 underline underline-offset-2 transition-colors">{children}</a>,
                   table: ({ children }) => <div className="overflow-x-auto mb-4 rounded-lg border border-border"><table className="w-full">{children}</table></div>,
                   thead: ({ children }) => <thead className="bg-muted">{children}</thead>,
                   th: ({ children }) => <th className="px-4 py-2 text-left text-sm font-semibold text-foreground border-b border-border">{children}</th>,

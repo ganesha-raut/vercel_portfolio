@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { projects as fallbackProjects } from '@/lib/portfolio-data';
 import { usePortfolio } from '@/components/portfolio/PortfolioDataProvider';
 import ProjectDetail, { type Project } from './ProjectDetail';
+import { API } from '@/lib/api-config';
 import {
   Eye,
   Heart,
@@ -303,7 +304,7 @@ export default function ProjectsSection({ onNavigate }: ProjectsSectionProps) {
 
   const handleLike = useCallback(async (projectId: string): Promise<number | null> => {
     try {
-      const res = await fetch(`/api/projects/${projectId}/like`, { method: 'POST' });
+      const res = await fetch(API.PROJECT_LIKE(projectId), { method: 'POST' });
       if (!res.ok) return null;
       const data = await res.json();
       return data.likes;
@@ -316,7 +317,7 @@ export default function ProjectsSection({ onNavigate }: ProjectsSectionProps) {
     // Increment views before opening detail view
     setSelectedProject(project);
     try {
-      await fetch(`/api/projects/${project.id}/view`, { method: 'POST' });
+      await fetch(API.PROJECT_VIEW(project.id), { method: 'POST' });
     } catch {
       // Silently fail - view increment is non-critical
     }

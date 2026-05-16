@@ -86,6 +86,7 @@ model Testimonial {
   avatar    String   @default("")
   content   String
   rating    Int      @default(5)
+  status    String   @default("pending")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }

@@ -19,7 +19,6 @@ interface CertificateCardProps {
 }
 
 function CertificateCard({ certificate }: CertificateCardProps) {
-  const [isFlipped, setIsFlipped] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [isZoomed, setIsZoomed] = useState(false);
   const skills = certificate.skills.split(',').map(s => s.trim());
@@ -32,115 +31,54 @@ function CertificateCard({ certificate }: CertificateCardProps) {
 
   return (
     <>
+      {/* Static card - no flip animation */}
       <div
-        className="perspective-1000"
-        onMouseEnter={() => setIsFlipped(true)}
-        onMouseLeave={() => setIsFlipped(false)}
+        className="relative rounded-xl overflow-hidden h-56 sm:h-64 md:h-72 group cursor-pointer transition-all duration-300 hover:scale-[1.02] hover:shadow-xl hover:shadow-violet-500/10"
+        onClick={() => setDialogOpen(true)}
+        role="button"
+        tabIndex={0}
+        aria-label={`View certificate: ${certificate.title}`}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            setDialogOpen(true);
+          }
+        }}
       >
-        <div
-          className="relative preserve-3d transition-transform duration-700 ease-in-out h-72"
-          style={{ transform: isFlipped ? 'rotateY(180deg)' : 'rotateY(0)' }}
-        >
-          {/* Front Side */}
-          <div className="absolute inset-0 backface-hidden rounded-xl overflow-hidden">
-            <div className="relative w-full h-full group">
-              {/* Certificate Image */}
-              <img
-                src={certificate.image}
-                alt={certificate.title}
-                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
-                loading="lazy"
-              />
-              {/* Gradient Overlay */}
-              <div className="absolute inset-0 bg-gradient-to-t from-background/90 via-background/40 to-transparent" />
-              {/* Title Overlay at Bottom */}
-              <div className="absolute bottom-0 left-0 right-0 p-5">
-                <div className="flex items-center gap-2 mb-2">
-                  <Award className="w-4 h-4 text-violet-600 dark:text-violet-400" />
-                  <Badge variant="secondary" className="bg-violet-500/20 text-violet-700 dark:text-violet-300 border-violet-500/30 text-xs">
-                    Certificate
-                  </Badge>
-                </div>
-                <h3 className="text-lg font-bold text-foreground mb-1 line-clamp-2">
-                  {certificate.title}
-                </h3>
-                <p className="text-sm text-foreground/70">{certificate.organization}</p>
-              </div>
-              {/* Shimmer Effect */}
-              <div className="absolute inset-0 animate-shimmer opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-              {/* View Certificate Button - More prominent */}
-              <div className="absolute bottom-3 right-3 z-10">
-                <Button
-                  size="sm"
-                  className="h-9 gap-2 bg-violet-600 hover:bg-violet-700 dark:bg-violet-500 dark:hover:bg-violet-600 text-white shadow-lg shadow-violet-500/25 hover:shadow-violet-500/40 transition-all duration-300 hover:scale-105"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setDialogOpen(true);
-                  }}
-                >
-                  <Eye className="w-4 h-4" />
-                  View Certificate
-                </Button>
-              </div>
-            </div>
+        {/* Certificate Image */}
+        <img
+          src={certificate.image}
+          alt={certificate.title}
+          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+          loading="lazy"
+        />
+
+        {/* Gradient Overlay */}
+        <div className="absolute inset-0 bg-gradient-to-t from-background/95 via-background/50 to-background/10 transition-all duration-300 group-hover:from-background/95 group-hover:via-background/60 group-hover:to-background/20" />
+
+        {/* Content Overlay */}
+        <div className="absolute inset-0 flex flex-col justify-between p-3 sm:p-5">
+          {/* Top: View Certificate Button in top-right */}
+          <div className="flex justify-end">
+            <Button
+              size="sm"
+              className="h-8 sm:h-9 gap-1.5 sm:gap-2 bg-violet-600 hover:bg-violet-700 dark:bg-violet-500 dark:hover:bg-violet-600 text-white shadow-lg shadow-violet-500/25 hover:shadow-violet-500/40 transition-all duration-300 hover:scale-105 z-10 text-xs sm:text-sm"
+              onClick={(e) => {
+                e.stopPropagation();
+                setDialogOpen(true);
+              }}
+            >
+              <Eye className="w-4 h-4" />
+              View Certificate
+            </Button>
           </div>
 
-          {/* Back Side */}
-          <div
-            className="absolute inset-0 backface-hidden rounded-xl glass-card p-6 flex flex-col justify-between"
-            style={{ transform: 'rotateY(180deg)' }}
-          >
-            <div>
-              {/* Title */}
-              <h3 className="text-lg font-bold text-foreground mb-3">
-                {certificate.title}
-              </h3>
-
-              {/* Organization */}
-              <div className="flex items-center gap-2 mb-2">
-                <Building2 className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
-                <span className="text-sm text-foreground/80">{certificate.organization}</span>
-              </div>
-
-              {/* Issue Date */}
-              <div className="flex items-center gap-2 mb-4">
-                <Calendar className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                <span className="text-sm text-foreground/80">Issued: {certificate.issueDate}</span>
-              </div>
-
-              {/* Skills Badges */}
-              <div className="mb-4">
-                <p className="text-xs text-muted-foreground uppercase tracking-wider mb-2">Skills Gained</p>
-                <div className="flex flex-wrap gap-1.5">
-                  {skills.map((skill) => (
-                    <Badge
-                      key={skill}
-                      variant="outline"
-                      className="text-xs border-violet-500/30 bg-violet-500/10 text-violet-700 dark:text-violet-300 hover:bg-violet-500/20"
-                    >
-                      {skill}
-                    </Badge>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {/* Verify Button */}
-            <a
-              href={certificate.verifyUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="block"
-            >
-              <Button
-                variant="outline"
-                size="sm"
-                className="w-full border-cyan-500/30 bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 hover:bg-cyan-500/20 dark:hover:text-cyan-200 hover:text-cyan-800"
-              >
-                <ExternalLink className="w-3.5 h-3.5 mr-1.5" />
-                Verify Certificate
-              </Button>
-            </a>
+          {/* Bottom: Title + Organization */}
+          <div>
+            <h3 className="text-base sm:text-lg font-bold text-foreground mb-1 line-clamp-2">
+              {certificate.title}
+            </h3>
+            <p className="text-xs sm:text-sm text-foreground/80">{certificate.organization}</p>
           </div>
         </div>
       </div>
@@ -298,7 +236,7 @@ export default function CertificatesSection() {
         </div>
 
         {/* Certificates Grid */}
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
           {certificates.map((cert) => (
             <CertificateCard key={cert.id} certificate={cert} />
           ))}

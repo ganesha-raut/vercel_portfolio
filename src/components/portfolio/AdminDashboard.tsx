@@ -25,6 +25,7 @@ import {
   Smartphone, ShieldCheck, QrCode
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import CropableImageInput from '@/components/ui/CropableImageInput';
 
 // ==================== TYPES ====================
 
@@ -198,6 +199,7 @@ export default function AdminDashboard() {
 
   // Gate state - TOTP code required before showing login
   const [gateVerified, setGateVerified] = useState(false);
+  const [gate2FAEnabled, setGate2FAEnabled] = useState<boolean | null>(null); // null = loading
   const [gateCode, setGateCode] = useState('');
   const [gateVerifying, setGateVerifying] = useState(false);
   const [gateAttempts, setGateAttempts] = useState(0);
@@ -347,6 +349,23 @@ export default function AdminDashboard() {
   // ==================== LOGIN ====================
 
   useEffect(() => {
+    // Check if 2FA is enabled for gate screen
+    fetch('/api/admin/2fa/status')
+      .then(res => res.json())
+      .then(data => {
+        const enabled = !!data.twoFactorEnabled;
+        setGate2FAEnabled(enabled);
+        // If 2FA is not enabled, skip the gate entirely
+        if (!enabled) {
+          setGateVerified(true);
+        }
+      })
+      .catch(() => {
+        // On error, skip gate (default to no 2FA)
+        setGate2FAEnabled(false);
+        setGateVerified(true);
+      });
+
     // Check for existing JWT token in localStorage
     const storedToken = localStorage.getItem('admin_token');
     if (storedToken) {
@@ -541,8 +560,16 @@ export default function AdminDashboard() {
   // ==================== RENDER: LOGIN ====================
 
   if (!state.isLoggedIn) {
-    // GATE SCREEN - Show TOTP code entry before login
-    if (!gateVerified) {
+    // GATE SCREEN - Show TOTP code entry before login (only when 2FA is enabled)
+    if (gate2FAEnabled === null) {
+      // Loading state - checking 2FA status
+      return (
+        <div className="fixed inset-0 z-[100] bg-background flex items-center justify-center">
+          <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+        </div>
+      );
+    }
+    if (gate2FAEnabled && !gateVerified) {
       return (
         <div className="fixed inset-0 z-[100] bg-background flex items-center justify-center">
           <motion.div
@@ -1792,7 +1819,7 @@ function ProjectForm({ item, saving, onSave, onClose }: {
           </div>
           <div className="space-y-2">
             <Label>Image URL *</Label>
-            <Input value={form.image} onChange={e => setForm(s => ({ ...s, image: e.target.value }))} required className="bg-input border-border" />
+            <CropableImageInput value={form.image} onChange={v => setForm(s => ({ ...s, image: v }))} required cropTitle="Crop Project Image" aspectRatio={16/9} />
           </div>
           <div className="space-y-2">
             <Label>Images (comma-separated URLs)</Label>
@@ -1946,7 +1973,7 @@ function CertificateForm({ item, saving, onSave, onClose }: {
         </div>
         <div className="space-y-2">
           <Label>Image URL</Label>
-          <Input value={form.image} onChange={e => setForm(s => ({ ...s, image: e.target.value }))} className="bg-input border-border" />
+          <CropableImageInput value={form.image} onChange={v => setForm(s => ({ ...s, image: v }))} cropTitle="Crop Certificate Image" />
         </div>
         <div className="space-y-2">
           <Label>Verify URL</Label>
@@ -2019,12 +2046,7 @@ function ServiceForm({ item, saving, onSave, onClose }: {
         </div>
         <div className="space-y-2">
           <Label>Poster Image URL</Label>
-          <Input value={form.posterImage} onChange={e => setForm(s => ({ ...s, posterImage: e.target.value }))} className="bg-input border-border" placeholder="https://example.com/poster.jpg" />
-          {form.posterImage && (
-            <div className="mt-2 rounded-lg overflow-hidden h-24">
-              <img src={form.posterImage} alt="Poster preview" className="w-full h-full object-cover" />
-            </div>
-          )}
+          <CropableImageInput value={form.posterImage} onChange={v => setForm(s => ({ ...s, posterImage: v }))} placeholder="https://example.com/poster.jpg" cropTitle="Crop Service Poster" aspectRatio={16/9} />
         </div>
         <div className="space-y-2">
           <Label>Price</Label>
@@ -2096,7 +2118,7 @@ function TestimonialForm({ item, saving, onSave, onClose }: {
         </div>
         <div className="space-y-2">
           <Label>Avatar URL</Label>
-          <Input value={form.avatar} onChange={e => setForm(s => ({ ...s, avatar: e.target.value }))} className="bg-input border-border" />
+          <CropableImageInput value={form.avatar} onChange={v => setForm(s => ({ ...s, avatar: v }))} cropTitle="Crop Avatar" aspectRatio={1} previewClassName="mt-2 flex items-center gap-3" preview={false} />
         </div>
         <div className="space-y-2">
           <Label>Content *</Label>
@@ -2416,7 +2438,7 @@ function SiteSettingsPanel({ siteConfig, apiFetch, toast, fetchAllData }: {
           </div>
           <div className="space-y-2 sm:col-span-2">
             <Label>Profile Photo URL</Label>
-            <Input value={siteProfilePhoto} onChange={e => setSiteProfilePhoto(e.target.value)} placeholder="https://example.com/photo.jpg" className="bg-input border-border" />
+            <CropableImageInput value={siteProfilePhoto} onChange={v => setSiteProfilePhoto(v)} placeholder="https://example.com/photo.jpg" cropTitle="Crop Profile Photo" aspectRatio={1} preview={false} />
             <p className="text-xs text-muted-foreground">Image URL for your profile photo in the About section</p>
             {siteProfilePhoto && (
               <div className="mt-2 w-16 h-16 rounded-full overflow-hidden border border-border">
@@ -2693,7 +2715,7 @@ function AboutSettingsPanel({ funFacts, apiFetch, toast, fetchAllData }: {
         <CardContent className="space-y-4">
           <div className="space-y-2">
             <Label>Profile Photo URL</Label>
-            <Input value={profilePhoto} onChange={e => setProfilePhoto(e.target.value)} placeholder="https://example.com/photo.jpg" className="bg-input border-border" />
+            <CropableImageInput value={profilePhoto} onChange={v => setProfilePhoto(v)} placeholder="https://example.com/photo.jpg" cropTitle="Crop Profile Photo" aspectRatio={1} preview={false} />
             <p className="text-xs text-muted-foreground">Image URL for your profile photo. If not set, the first letter of your name will be shown.</p>
             {profilePhoto && (
               <div className="mt-2 flex items-center gap-3">
