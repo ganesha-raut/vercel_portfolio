@@ -14,18 +14,39 @@ import {
   BookOpen,
   Globe,
   ChevronRight,
+  Sparkles,
+  Code2,
+  Heart,
+  Rocket,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { usePortfolio } from '@/components/portfolio/PortfolioDataProvider';
 import { personalInfo as fallbackPersonalInfo, timeline as fallbackTimeline, techStack as fallbackTechStack } from '@/lib/portfolio-data';
 
-const funFacts = [
+// Default fun facts (used when no API data available)
+const defaultFunFacts = [
   { icon: Coffee, label: '1000+', description: 'Cups of coffee while coding', color: 'from-amber-500 to-orange-500' },
   { icon: Bug, label: '500+', description: 'Bugs fixed (and created some too)', color: 'from-rose-500 to-pink-500' },
   { icon: BookOpen, label: '50+', description: 'Tech books read', color: 'from-emerald-500 to-green-500' },
   { icon: Globe, label: '10+', description: 'Countries with clients', color: 'from-cyan-500 to-blue-500' },
 ];
+
+// Map emoji strings to Lucide icon components
+const emojiToIcon: Record<string, React.ComponentType<{ className?: string }>> = {
+  '☕': Coffee,
+  '🐛': Bug,
+  '📚': BookOpen,
+  '🌍': Globe,
+  '✨': Sparkles,
+  '💻': Code2,
+  '❤️': Heart,
+  '🚀': Rocket,
+};
+
+function getIcon(emojiStr: string): React.ComponentType<{ className?: string }> {
+  return emojiToIcon[emojiStr] || Sparkles;
+}
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -102,6 +123,14 @@ export default function AboutSection() {
   const timelineData = portfolioData?.timeline || fallbackTimeline;
   const techStackData = portfolioData?.techStack || fallbackTechStack;
   const socialLinks = portfolioData?.socialLinks || [];
+
+  // Build fun facts from API data or defaults
+  const funFacts = portfolioData?.aboutFunFacts?.length
+    ? portfolioData.aboutFunFacts.map(fact => ({
+        ...fact,
+        icon: getIcon(fact.icon),
+      }))
+    : defaultFunFacts;
 
   // Orbiting tech icons data - first 8 items from techStack
   const orbitingIcons = techStackData.slice(0, 8).map((tech, i) => ({

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { safeJsonParse } from '@/lib/json-utils';
+import { getAuthenticatedAdmin, unauthorizedResponse } from '@/lib/admin-auth';
 
 export async function GET() {
   try {
@@ -21,6 +22,9 @@ export async function GET() {
 
 export async function PUT(request: Request) {
   try {
+    const admin = await getAuthenticatedAdmin(request);
+    if (!admin) return unauthorizedResponse();
+
     const body = await request.json();
 
     if (typeof body !== 'object' || body === null) {

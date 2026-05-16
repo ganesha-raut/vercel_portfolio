@@ -1,8 +1,12 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
+import { getAuthenticatedAdmin, unauthorizedResponse } from '@/lib/admin-auth';
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
+    const admin = await getAuthenticatedAdmin(request);
+    if (!admin) return unauthorizedResponse();
+
     const messages = await db.contactMessage.findMany({
       orderBy: { createdAt: 'desc' },
     });
@@ -16,6 +20,9 @@ export async function GET() {
 
 export async function PUT(request: Request) {
   try {
+    const admin = await getAuthenticatedAdmin(request);
+    if (!admin) return unauthorizedResponse();
+
     const body = await request.json();
     const { id, read, starred } = body;
 
@@ -46,6 +53,9 @@ export async function PUT(request: Request) {
 
 export async function DELETE(request: Request) {
   try {
+    const admin = await getAuthenticatedAdmin(request);
+    if (!admin) return unauthorizedResponse();
+
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
 

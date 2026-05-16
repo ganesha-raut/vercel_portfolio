@@ -188,3 +188,123 @@ Stage Summary:
 - Chatbot configurable via admin (Groq API key + model)
 - Admin panel is now a separate full-screen experience
 - Services support poster images via URL
+
+---
+Task ID: 2
+Agent: admin-panel-enhancer
+Task: Add About tab, Emails & Announcements tab, Account tab to admin panel; fix non-working buttons
+
+Work Log:
+- Fixed non-working admin panel buttons by replacing AnimatePresence mode="wait" with a simple key-based div transition. AnimatePresence was causing server instability and blocking dialog interactions during tab transitions.
+- Removed unused AnimatePresence import from framer-motion (kept motion import)
+- Added 3 new AdminTab types: 'about', 'emails', 'account'
+- Added 3 new ADMIN_TABS entries: About (UserCircle icon), Emails & Announce (Users icon), Account (KeyRound icon)
+- Added FunFact interface and aboutFunFacts/subscribers to AdminState
+- Updated fetchAllData to extract about_fun_facts from siteConfig and fetch subscribers
+- Added AboutSettingsPanel component at bottom of AdminDashboard.tsx:
+  - Edit fun facts with icon emoji, label, description, and color preset picker
+  - Add/remove fun facts dynamically
+  - Live preview of each fact card
+  - Saves to SiteConfig under key 'about_fun_facts'
+- Added EmailsPanel component:
+  - Shows combined list of subscriber emails and contact message emails
+  - Badges for "Subscriber" and/or "Messenger" status
+  - Search/filter input for email list
+  - Announcement section with subject, HTML message textarea, "Send to All" button
+- Added AccountSettingsPanel component:
+  - Shows current admin account info
+  - Change email form with password confirmation
+  - Change password form with current password, new password, confirm new password
+  - Password match validation
+- Created /api/announcements/route.ts:
+  - POST: Fetches all subscriber + unique contact message emails, sends announcement email to each
+  - Returns count of emails sent
+- Created /api/admin/account/route.ts:
+  - GET: Returns current admin user info (email, name)
+  - PUT: Supports changeEmail and changePassword actions with current password verification
+- Updated AboutSection.tsx:
+  - Replaced hardcoded funFacts with dynamic data from usePortfolio()
+  - Added emoji-to-icon mapping (Coffee, Bug, BookOpen, Globe, Sparkles, Code2, Heart, Rocket)
+  - Falls back to default fun facts when no API data available
+- Updated use-portfolio-data.ts:
+  - Added aboutFunFacts field to PortfolioData interface
+  - Extracts about_fun_facts from siteConfig API response
+- Added posterImage to Service interface and fixed ServiceForm posterImage read
+- Added new icon imports: UserCircle, Users, KeyRound, Megaphone
+
+Stage Summary:
+- Admin panel buttons now work correctly (AnimatePresence removed)
+- About tab: manage fun facts with emoji, label, description, color presets
+- Emails tab: combined email list with subscriber/messenger badges + announcement sender
+- Account tab: change email and password with validation
+- Two new API endpoints: /api/announcements (POST) and /api/admin/account (GET/PUT)
+- AboutSection dynamically reads fun facts from API, falls back to defaults
+- All lint checks pass (0 errors, 0 warnings)
+- All API endpoints tested and returning 200
+
+---
+Task ID: 3
+Agent: secure-auth-agent
+Task: Secure Admin Panel with Proper Authentication (bcrypt + JWT)
+
+Work Log:
+- Installed `bcryptjs` (with `@types/bcryptjs`) and `jose` packages for password hashing and JWT
+- Created `/src/lib/auth.ts` - JWT utilities:
+  - `generateToken(payload)`: Creates JWT with { userId, email, role } and 24h expiry using HS256 algorithm
+  - `verifyToken(token)`: Verifies and decodes a JWT, returns payload or null
+  - Uses secret from `JWT_SECRET` env var or hardcoded dev fallback
+- Created `/src/lib/admin-auth.ts` - Admin auth middleware helper:
+  - `getAuthenticatedAdmin(request)`: Reads `admin_session` cookie and/or `Authorization: Bearer` header, verifies JWT, returns admin data or null
+  - `unauthorizedResponse()`: Returns standardized 401 JSON response
+- Created `/api/admin/logout/route.ts`:
+  - POST endpoint that clears the `admin_session` cookie (maxAge: 0) and returns success
+- Created `/api/admin/verify/route.ts`:
+  - GET endpoint that verifies the session cookie/bearer token
+  - Returns { authenticated: true, user: { email, role, userId } } if valid
+  - Returns 401 if not valid (used by client to check session validity on page load)
+- Updated `/api/admin/login/route.ts`:
+  - Replaced plaintext password comparison with `bcrypt.compare()`
+  - Added backward-compatible migration: if bcrypt.compare() fails but plaintext matches, auto-hashes the password with `bcrypt.hash()` and saves it (one-time migration)
+  - Generates JWT token on successful login via `generateToken()`
+  - Sets `admin_session` httpOnly cookie (secure in production, sameSite: lax, 24h maxAge)
+  - Returns JWT token in response body for client-side storage
+- Updated `/api/admin/account/route.ts`:
+  - Added auth verification to both GET and PUT (returns 401 if not authenticated)
+  - Replaced plaintext password verification with `bcrypt.compare()` + migration fallback
+  - New passwords are now hashed with `bcrypt.hash()` before saving
+- Added auth verification to all write operation API routes:
+  - `/api/projects` POST; `/api/projects/[id]` PUT, DELETE
+  - `/api/skills` POST; `/api/skills/[id]` PUT, DELETE
+  - `/api/certificates` POST; `/api/certificates/[id]` PUT, DELETE
+  - `/api/services` POST; `/api/services/[id]` PUT, DELETE
+  - `/api/testimonials` POST; `/api/testimonials/[id]` PUT, DELETE
+  - `/api/timeline` POST; `/api/timeline/[id]` PUT, DELETE
+  - `/api/social-links` POST; `/api/social-links/[id]` PUT, DELETE
+  - `/api/contact-messages` GET, PUT, DELETE (all admin-only now)
+  - `/api/contact-messages/reply` POST
+  - `/api/announcements` POST
+  - `/api/site-config` PUT (GET remains public for portfolio frontend)
+  - `/api/smtp` GET, PUT, POST (all admin-only now)
+- Updated `AdminDashboard.tsx` client-side auth:
+  - Added `authToken` state variable
+  - Modified `apiFetch` to include `Authorization: Bearer {token}` header on all requests
+  - Added automatic logout on 401 responses (clears token, shows toast, redirects to login)
+  - Replaced `sessionStorage.getItem('admin_logged_in')` with JWT verification via `/api/admin/verify`
+  - On page load: reads token from localStorage, verifies with server, auto-logs in if valid
+  - Login handler stores JWT token in both state and localStorage
+  - Logout handler calls `/api/admin/logout` API and clears token from localStorage
+- All lint checks pass (0 errors, 0 warnings)
+- All API endpoints tested and verified:
+  - Public GET endpoints (projects, skills, certificates, services, testimonials, timeline, social-links, site-config) work without auth
+  - Write operations return 401 without valid JWT
+  - Login returns JWT token + sets httpOnly cookie
+  - Verify endpoint validates sessions correctly
+
+Stage Summary:
+- Admin authentication is now secure with bcrypt password hashing and JWT session tokens
+- Passwords are hashed with bcrypt (10 salt rounds); existing plaintext passwords auto-migrate on first login
+- JWT tokens (24h expiry) stored in httpOnly cookies AND localStorage for redundancy
+- All admin write operations require authentication (401 without valid token)
+- Public portfolio data remains accessible without auth
+- Client auto-verifies session on page load, auto-logs out on 401 responses
+- Logout clears both server-side cookie and client-side token

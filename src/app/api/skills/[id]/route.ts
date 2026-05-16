@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
+import { getAuthenticatedAdmin, unauthorizedResponse } from '@/lib/admin-auth';
 
 export async function GET(
   request: Request,
@@ -25,6 +26,9 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const admin = await getAuthenticatedAdmin(request);
+    if (!admin) return unauthorizedResponse();
+
     const { id } = await params;
     const body = await request.json();
 
@@ -59,6 +63,9 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const admin = await getAuthenticatedAdmin(request);
+    if (!admin) return unauthorizedResponse();
+
     const { id } = await params;
 
     const existing = await db.skill.findUnique({ where: { id } });

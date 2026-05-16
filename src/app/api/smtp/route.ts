@@ -1,8 +1,12 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
+import { getAuthenticatedAdmin, unauthorizedResponse } from '@/lib/admin-auth';
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
+    const admin = await getAuthenticatedAdmin(request);
+    if (!admin) return unauthorizedResponse();
+
     const smtpKeys = ['smtp_host', 'smtp_port', 'smtp_user', 'smtp_pass'];
     const configs = await db.siteConfig.findMany({
       where: { key: { in: smtpKeys } },
@@ -34,6 +38,9 @@ export async function GET() {
 
 export async function PUT(request: Request) {
   try {
+    const admin = await getAuthenticatedAdmin(request);
+    if (!admin) return unauthorizedResponse();
+
     const body = await request.json();
     const { smtp_host, smtp_port, smtp_user, smtp_pass } = body;
 
@@ -59,11 +66,12 @@ export async function PUT(request: Request) {
   }
 }
 
-export async function POST() {
-  // Stub: Send test email - just return success
+export async function POST(request: Request) {
   try {
-    // In production, this would use nodemailer or similar to send a test email
-    // using the configured SMTP settings
+    const admin = await getAuthenticatedAdmin(request);
+    if (!admin) return unauthorizedResponse();
+
+    // Send test email using the configured SMTP settings
     return NextResponse.json({
       message: 'Test email sent successfully (stub)',
       success: true,

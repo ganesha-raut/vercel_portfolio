@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
+import { getAuthenticatedAdmin, unauthorizedResponse } from '@/lib/admin-auth';
 
 export async function GET(request: Request) {
   try {
@@ -20,6 +21,9 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
+    const admin = await getAuthenticatedAdmin(request);
+    if (!admin) return unauthorizedResponse();
+
     const body = await request.json();
     const { platform, url, icon, order, visible } = body;
 
@@ -27,7 +31,6 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'platform and url are required' }, { status: 400 });
     }
 
-    // TODO: Add admin check once authentication is implemented
     const socialLink = await db.socialLink.create({
       data: {
         platform,

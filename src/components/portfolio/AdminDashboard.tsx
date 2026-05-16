@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -21,7 +21,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import {
   LayoutDashboard, FolderKanban, Wrench, Award, Briefcase, MessageSquareQuote, Clock, Link2, Mail, Settings, Shield, Bot,
   Plus, Pencil, Trash2, Loader2, LogOut, Menu, Star, StarOff, Eye, EyeOff, MailOpen, MailX, Search, Send,
-  ChevronDown, ExternalLink, TestTube2, Save, X, Check
+  ChevronDown, ExternalLink, TestTube2, Save, X, Check, UserCircle, Users, KeyRound, Megaphone
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -44,7 +44,7 @@ interface Certificate {
 
 interface Service {
   id: string; title: string; description: string; icon: string; price: string;
-  features: string[]; popular: boolean; order: number;
+  features: string[]; popular: boolean; order: number; posterImage?: string;
 }
 
 interface Testimonial {
@@ -80,7 +80,14 @@ interface SiteConfigData {
   [key: string]: unknown;
 }
 
-type AdminTab = 'dashboard' | 'projects' | 'skills' | 'certificates' | 'services' | 'testimonials' | 'timeline' | 'social-links' | 'messages' | 'smtp' | 'chatbot' | 'site-settings';
+type AdminTab = 'dashboard' | 'about' | 'projects' | 'skills' | 'certificates' | 'services' | 'testimonials' | 'timeline' | 'social-links' | 'messages' | 'emails' | 'smtp' | 'chatbot' | 'site-settings' | 'account';
+
+interface FunFact {
+  icon: string;
+  label: string;
+  description: string;
+  color: string;
+}
 
 interface AdminState {
   isLoggedIn: boolean;
@@ -96,12 +103,15 @@ interface AdminState {
   smtpConfig: SmtpConfig;
   chatbotConfig: ChatbotConfig;
   siteConfig: SiteConfigData;
+  aboutFunFacts: FunFact[];
+  subscribers: Array<{ id: string; email: string; createdAt: string }>;
   loading: boolean;
   loginLoading: boolean;
 }
 
 const ADMIN_TABS: { id: AdminTab; label: string; icon: React.ElementType }[] = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { id: 'about', label: 'About', icon: UserCircle },
   { id: 'projects', label: 'Projects', icon: FolderKanban },
   { id: 'skills', label: 'Skills', icon: Wrench },
   { id: 'certificates', label: 'Certificates', icon: Award },
@@ -110,9 +120,11 @@ const ADMIN_TABS: { id: AdminTab; label: string; icon: React.ElementType }[] = [
   { id: 'timeline', label: 'Timeline', icon: Clock },
   { id: 'social-links', label: 'Social Links', icon: Link2 },
   { id: 'messages', label: 'Messages', icon: Mail },
+  { id: 'emails', label: 'Emails & Announce', icon: Users },
   { id: 'smtp', label: 'SMTP Settings', icon: Settings },
   { id: 'chatbot', label: 'Chatbot', icon: Bot },
   { id: 'site-settings', label: 'Site Settings', icon: Shield },
+  { id: 'account', label: 'Account', icon: KeyRound },
 ];
 
 const PROJECT_CATEGORIES = ['AI/ML', 'Full Stack', 'AI/SaaS', 'IoT', 'Developer Tools'];
@@ -135,6 +147,8 @@ export default function AdminDashboard() {
     smtpConfig: { smtp_host: '', smtp_port: '', smtp_user: '', smtp_pass: '' },
     chatbotConfig: { chatbot_provider: 'Groq', chatbot_api_key: '', chatbot_model: 'llama-3.3-70b-versatile', chatbot_system_prompt: '' },
     siteConfig: {},
+    aboutFunFacts: [],
+    subscribers: [],
     loading: false,
     loginLoading: false,
   });
@@ -165,19 +179,36 @@ export default function AdminDashboard() {
   // Search
   const [searchQuery, setSearchQuery] = useState('');
 
+  // Auth token
+  const [authToken, setAuthToken] = useState<string | null>(null);
+
   const { toast } = useToast();
 
   // ==================== API HELPERS ====================
 
   const apiFetch = useCallback(async (url: string, options?: RequestInit) => {
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    // Add Bearer token if available
+    const token = authToken || localStorage.getItem('admin_token');
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
     const res = await fetch(url, {
-      headers: { 'Content-Type': 'application/json' },
+      headers,
       ...options,
     });
+    // Auto-logout on 401
+    if (res.status === 401) {
+      localStorage.removeItem('admin_token');
+      setAuthToken(null);
+      setState(s => ({ ...s, isLoggedIn: false }));
+      toast({ title: 'Session Expired', description: 'Please log in again', variant: 'destructive' });
+      throw new Error('Authentication required');
+    }
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Request failed');
     return data;
-  }, []);
+  }, [authToken, toast]);
 
   const fetchAllData = useCallback(async () => {
     setState(s => ({ ...s, loading: true }));
@@ -204,6 +235,24 @@ export default function AdminDashboard() {
         chatbot_system_prompt: (sc.chatbot_system_prompt as string) || '',
       };
 
+      // Extract about fun facts from siteConfig
+      const aboutFunFacts: FunFact[] = Array.isArray(sc.about_fun_facts)
+        ? sc.about_fun_facts as FunFact[]
+        : [
+            { icon: '☕', label: '1000+', description: 'Cups of coffee while coding', color: 'from-amber-500 to-orange-500' },
+            { icon: '🐛', label: '500+', description: 'Bugs fixed (and created some too)', color: 'from-rose-500 to-pink-500' },
+            { icon: '📚', label: '50+', description: 'Tech books read', color: 'from-emerald-500 to-green-500' },
+            { icon: '🌍', label: '10+', description: 'Countries with clients', color: 'from-cyan-500 to-blue-500' },
+          ];
+
+      // Fetch subscribers
+      let subscribers: Array<{ id: string; email: string; createdAt: string }> = [];
+      try {
+        subscribers = await apiFetch('/api/subscribe');
+      } catch {
+        // subscribers may not be available
+      }
+
       setState(s => ({
         ...s,
         projects,
@@ -217,6 +266,8 @@ export default function AdminDashboard() {
         smtpConfig,
         chatbotConfig,
         siteConfig,
+        aboutFunFacts,
+        subscribers,
         loading: false,
       }));
     } catch {
@@ -274,9 +325,27 @@ export default function AdminDashboard() {
   // ==================== LOGIN ====================
 
   useEffect(() => {
-    const isLogged = sessionStorage.getItem('admin_logged_in');
-    if (isLogged === 'true') {
-      setState(s => ({ ...s, isLoggedIn: true }));
+    // Check for existing JWT token in localStorage
+    const storedToken = localStorage.getItem('admin_token');
+    if (storedToken) {
+      setAuthToken(storedToken);
+      // Verify the token is still valid by calling the verify endpoint
+      fetch('/api/admin/verify', {
+        headers: { 'Authorization': `Bearer ${storedToken}` },
+      })
+        .then(res => {
+          if (res.ok) {
+            setState(s => ({ ...s, isLoggedIn: true }));
+          } else {
+            // Token is invalid/expired
+            localStorage.removeItem('admin_token');
+            setAuthToken(null);
+          }
+        })
+        .catch(() => {
+          localStorage.removeItem('admin_token');
+          setAuthToken(null);
+        });
     }
   }, []);
 
@@ -288,14 +357,21 @@ export default function AdminDashboard() {
     e.preventDefault();
     setState(s => ({ ...s, loginLoading: true }));
     try {
-      const result = await apiFetch('/api/admin/login', {
+      const res = await fetch('/api/admin/login', {
         method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: loginEmail, password: loginPassword }),
       });
-      if (result.success) {
-        sessionStorage.setItem('admin_logged_in', 'true');
+      const result = await res.json();
+      if (res.ok && result.success) {
+        const token = result.token as string;
+        localStorage.setItem('admin_token', token);
+        setAuthToken(token);
         setState(s => ({ ...s, isLoggedIn: true, loginLoading: false }));
         toast({ title: 'Welcome!', description: 'Logged in successfully' });
+      } else {
+        toast({ title: 'Login Failed', description: result.error || 'Invalid email or password', variant: 'destructive' });
+        setState(s => ({ ...s, loginLoading: false }));
       }
     } catch {
       toast({ title: 'Login Failed', description: 'Invalid email or password', variant: 'destructive' });
@@ -303,8 +379,21 @@ export default function AdminDashboard() {
     }
   };
 
-  const handleLogout = () => {
-    sessionStorage.removeItem('admin_logged_in');
+  const handleLogout = async () => {
+    try {
+      const token = authToken || localStorage.getItem('admin_token');
+      await fetch('/api/admin/logout', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+        },
+      });
+    } catch {
+      // Logout API call failed, but we still clear local state
+    }
+    localStorage.removeItem('admin_token');
+    setAuthToken(null);
     setState(s => ({ ...s, isLoggedIn: false }));
     toast({ title: 'Logged Out', description: 'You have been logged out' });
   };
@@ -1149,6 +1238,30 @@ export default function AdminDashboard() {
 
   // ==================== RENDER: SMTP SETTINGS ====================
 
+  const renderAbout = () => (
+    <AboutSettingsPanel funFacts={state.aboutFunFacts} apiFetch={apiFetch} toast={toast} fetchAllData={fetchAllData} />
+  );
+
+  // ==================== RENDER: EMAILS & ANNOUNCEMENTS ====================
+
+  const renderEmails = () => (
+    <EmailsPanel
+      subscribers={state.subscribers}
+      contactMessages={state.contactMessages}
+      apiFetch={apiFetch}
+      toast={toast}
+      fetchAllData={fetchAllData}
+    />
+  );
+
+  // ==================== RENDER: ACCOUNT ====================
+
+  const renderAccount = () => (
+    <AccountSettingsPanel apiFetch={apiFetch} toast={toast} />
+  );
+
+  // ==================== RENDER: SMTP SETTINGS ====================
+
   const renderSmtpSettings = () => (
     <SmtpSettingsPanel smtpConfig={state.smtpConfig} apiFetch={apiFetch} toast={toast} fetchAllData={fetchAllData} />
   );
@@ -1205,6 +1318,7 @@ export default function AdminDashboard() {
 
     switch (state.activeTab) {
       case 'dashboard': return renderDashboard();
+      case 'about': return renderAbout();
       case 'projects': return renderProjects();
       case 'skills': return renderSkills();
       case 'certificates': return renderCertificates();
@@ -1213,9 +1327,11 @@ export default function AdminDashboard() {
       case 'timeline': return renderTimeline();
       case 'social-links': return renderSocialLinks();
       case 'messages': return renderMessages();
+      case 'emails': return renderEmails();
       case 'smtp': return renderSmtpSettings();
       case 'chatbot': return renderChatbotSettings();
       case 'site-settings': return renderSiteSettings();
+      case 'account': return renderAccount();
       default: return renderDashboard();
     }
   };
@@ -1335,17 +1451,9 @@ export default function AdminDashboard() {
 
         {/* Main Content */}
         <main className="flex-1 overflow-y-auto p-4 lg:p-6">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={state.activeTab}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.2 }}
-            >
-              {renderContent()}
-            </motion.div>
-          </AnimatePresence>
+          <div key={state.activeTab}>
+            {renderContent()}
+          </div>
         </main>
       </div>
 
@@ -1623,7 +1731,7 @@ function ServiceForm({ item, saving, onSave, onClose }: {
     title: service?.title || '',
     description: service?.description || '',
     icon: service?.icon || '',
-    posterImage: (service as Record<string, unknown>)?.posterImage as string || '',
+    posterImage: service?.posterImage || '',
     price: service?.price || '',
     features: Array.isArray(service?.features) ? (service?.features as string[]).join('\n') : '',
     popular: service?.popular || false,
@@ -2205,6 +2313,529 @@ function ChatbotSettingsPanel({ chatbotConfig, apiFetch, toast, fetchAllData }: 
               Save Settings
             </Button>
           </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+// ==================== ABOUT SETTINGS PANEL ====================
+
+const COLOR_PRESETS = [
+  'from-amber-500 to-orange-500',
+  'from-rose-500 to-pink-500',
+  'from-emerald-500 to-green-500',
+  'from-cyan-500 to-blue-500',
+  'from-violet-500 to-purple-500',
+  'from-yellow-500 to-amber-500',
+  'from-red-500 to-rose-500',
+  'from-teal-500 to-emerald-500',
+  'from-indigo-500 to-violet-500',
+  'from-fuchsia-500 to-pink-500',
+];
+
+function AboutSettingsPanel({ funFacts, apiFetch, toast, fetchAllData }: {
+  funFacts: FunFact[];
+  apiFetch: (url: string, options?: RequestInit) => Promise<unknown>;
+  toast: (props: { title: string; description: string; variant?: 'destructive' | 'default' | null }) => void;
+  fetchAllData: () => Promise<void>;
+}) {
+  const [facts, setFacts] = useState<FunFact[]>(funFacts);
+  const [saving, setSaving] = useState(false);
+
+  // Sync with prop changes
+  useEffect(() => {
+    setFacts(funFacts);
+  }, [funFacts]);
+
+  const addFact = () => {
+    setFacts(prev => [...prev, { icon: '✨', label: '', description: '', color: 'from-violet-500 to-purple-500' }]);
+  };
+
+  const removeFact = (index: number) => {
+    setFacts(prev => prev.filter((_, i) => i !== index));
+  };
+
+  const updateFact = (index: number, field: keyof FunFact, value: string) => {
+    setFacts(prev => prev.map((f, i) => i === index ? { ...f, [field]: value } : f));
+  };
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      await apiFetch('/api/site-config', {
+        method: 'PUT',
+        body: JSON.stringify({ about_fun_facts: facts }),
+      });
+      toast({ title: 'Saved', description: 'Fun facts updated successfully' });
+      await fetchAllData();
+    } catch (err) {
+      toast({ title: 'Error', description: (err as Error).message || 'Failed to save', variant: 'destructive' });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-2xl font-bold text-foreground">About Settings</h2>
+        <p className="text-muted-foreground">Manage the fun facts displayed in the About section</p>
+      </div>
+
+      <Card className="glass-card border-border">
+        <CardHeader>
+          <CardTitle className="text-lg flex items-center gap-2">
+            <Star className="w-5 h-5 text-violet-500" />
+            Fun Facts
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {facts.map((fact, index) => (
+            <div key={index} className="p-4 rounded-lg border border-border bg-muted/20 space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-medium text-foreground">Fact #{index + 1}</span>
+                <Button size="icon" variant="ghost" className="h-7 w-7 text-muted-foreground hover:text-destructive" onClick={() => removeFact(index)}>
+                  <Trash2 className="w-3.5 h-3.5" />
+                </Button>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label className="text-xs text-muted-foreground">Icon Emoji</Label>
+                  <Input
+                    value={fact.icon}
+                    onChange={(e) => updateFact(index, 'icon', e.target.value)}
+                    className="bg-input border-border text-2xl text-center w-16 h-12"
+                    maxLength={4}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs text-muted-foreground">Label (e.g. &quot;1000+&quot;)</Label>
+                  <Input
+                    value={fact.label}
+                    onChange={(e) => updateFact(index, 'label', e.target.value)}
+                    className="bg-input border-border"
+                    placeholder="1000+"
+                  />
+                </div>
+                <div className="space-y-1.5 sm:col-span-2">
+                  <Label className="text-xs text-muted-foreground">Description</Label>
+                  <Input
+                    value={fact.description}
+                    onChange={(e) => updateFact(index, 'description', e.target.value)}
+                    className="bg-input border-border"
+                    placeholder="Cups of coffee while coding"
+                  />
+                </div>
+                <div className="space-y-1.5 sm:col-span-2">
+                  <Label className="text-xs text-muted-foreground">Color Preset</Label>
+                  <div className="flex flex-wrap gap-2">
+                    {COLOR_PRESETS.map((color) => (
+                      <button
+                        key={color}
+                        type="button"
+                        onClick={() => updateFact(index, 'color', color)}
+                        className={cn(
+                          'w-8 h-8 rounded-full bg-gradient-to-br transition-all duration-200',
+                          color,
+                          fact.color === color ? 'ring-2 ring-foreground ring-offset-2 ring-offset-background scale-110' : 'hover:scale-105'
+                        )}
+                      />
+                    ))}
+                  </div>
+                </div>
+              </div>
+              {/* Preview */}
+              <div className="flex items-center gap-3 p-3 rounded-lg bg-background border border-border">
+                <div className={cn('w-10 h-10 rounded-xl bg-gradient-to-br flex items-center justify-center', fact.color)}>
+                  <span className="text-lg">{fact.icon}</span>
+                </div>
+                <div>
+                  <p className="text-lg font-bold gradient-text">{fact.label || 'Label'}</p>
+                  <p className="text-xs text-muted-foreground">{fact.description || 'Description'}</p>
+                </div>
+              </div>
+            </div>
+          ))}
+
+          <Button variant="outline" onClick={addFact} className="w-full border-dashed border-border text-muted-foreground hover:text-foreground">
+            <Plus className="w-4 h-4 mr-2" /> Add Fun Fact
+          </Button>
+        </CardContent>
+      </Card>
+
+      <div className="flex items-center gap-3">
+        <Button onClick={handleSave} disabled={saving} className="bg-gradient-to-r from-violet-500 to-cyan-500 text-white hover:from-violet-600 hover:to-cyan-600">
+          {saving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
+          Save Fun Facts
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+// ==================== EMAILS PANEL ====================
+
+function EmailsPanel({ subscribers, contactMessages, apiFetch, toast, fetchAllData }: {
+  subscribers: Array<{ id: string; email: string; createdAt: string }>;
+  contactMessages: ContactMessage[];
+  apiFetch: (url: string, options?: RequestInit) => Promise<unknown>;
+  toast: (props: { title: string; description: string; variant?: 'destructive' | 'default' | null }) => void;
+  fetchAllData: () => Promise<void>;
+}) {
+  const [searchQuery, setSearchQuery] = useState('');
+  const [subject, setSubject] = useState('');
+  const [message, setMessage] = useState('');
+  const [sending, setSending] = useState(false);
+
+  // Build combined email list
+  const subscriberEmails = new Set(subscribers.map(s => s.email));
+  const messengerEmails = new Set(contactMessages.map(m => m.email));
+  const allEmails = Array.from(new Set([...subscriberEmails, ...messengerEmails]));
+
+  const filtered = allEmails.filter(email =>
+    email.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  const handleSendAnnouncement = async () => {
+    if (!subject.trim() || !message.trim()) {
+      toast({ title: 'Validation', description: 'Subject and message are required', variant: 'destructive' });
+      return;
+    }
+    setSending(true);
+    try {
+      const result = await apiFetch('/api/announcements', {
+        method: 'POST',
+        body: JSON.stringify({ subject: subject.trim(), message: message.trim() }),
+      }) as { message: string; totalEmails: number; sentCount: number };
+      toast({ title: 'Announcement Sent', description: result.message });
+      setSubject('');
+      setMessage('');
+    } catch (err) {
+      toast({ title: 'Error', description: (err as Error).message || 'Failed to send announcement', variant: 'destructive' });
+    } finally {
+      setSending(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-2xl font-bold text-foreground">Emails & Announcements</h2>
+        <p className="text-muted-foreground">Manage subscriber emails and send announcements</p>
+      </div>
+
+      {/* Announcement Section */}
+      <Card className="glass-card border-border">
+        <CardHeader>
+          <CardTitle className="text-lg flex items-center gap-2">
+            <Megaphone className="w-5 h-5 text-violet-500" />
+            Send Announcement
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="space-y-1.5">
+            <Label className="text-sm">Subject</Label>
+            <Input
+              value={subject}
+              onChange={(e) => setSubject(e.target.value)}
+              placeholder="Newsletter: New updates!"
+              className="bg-input border-border"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label className="text-sm">Message (HTML capable)</Label>
+            <Textarea
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              placeholder="<h2>Hello!</h2><p>Here's what's new...</p>"
+              rows={6}
+              className="bg-input border-border resize-none"
+            />
+          </div>
+          <div className="flex items-center justify-between">
+            <p className="text-xs text-muted-foreground">
+              Will be sent to {allEmails.length} email{allEmails.length !== 1 ? 's' : ''}
+            </p>
+            <Button
+              onClick={handleSendAnnouncement}
+              disabled={sending || !subject.trim() || !message.trim()}
+              className="bg-gradient-to-r from-violet-500 to-cyan-500 text-white hover:from-violet-600 hover:to-cyan-600"
+            >
+              {sending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Send className="w-4 h-4 mr-2" />}
+              Send to All
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Email List */}
+      <Card className="glass-card border-border">
+        <CardHeader>
+          <CardTitle className="text-lg flex items-center gap-2">
+            <Users className="w-5 h-5 text-cyan-500" />
+            Email List ({allEmails.length})
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <div className="relative max-w-sm">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input
+              placeholder="Search emails..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-9 bg-input border-border"
+            />
+          </div>
+          <div className="space-y-2 max-h-96 overflow-y-auto custom-scrollbar">
+            {filtered.map(email => (
+              <div key={email} className="flex items-center gap-3 p-3 rounded-lg bg-muted/20 border border-border">
+                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-violet-500 to-cyan-500 flex items-center justify-center text-white font-bold text-xs shrink-0">
+                  {email.charAt(0).toUpperCase()}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-foreground truncate">{email}</p>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  {subscriberEmails.has(email) && (
+                    <Badge variant="outline" className="border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-[10px]">
+                      Subscriber
+                    </Badge>
+                  )}
+                  {messengerEmails.has(email) && (
+                    <Badge variant="outline" className="border-violet-500/30 text-violet-500 text-[10px]">
+                      Messenger
+                    </Badge>
+                  )}
+                </div>
+              </div>
+            ))}
+            {filtered.length === 0 && (
+              <p className="text-center py-4 text-muted-foreground text-sm">
+                {allEmails.length === 0 ? 'No emails yet' : 'No matching emails'}
+              </p>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+// ==================== ACCOUNT SETTINGS PANEL ====================
+
+function AccountSettingsPanel({ apiFetch, toast }: {
+  apiFetch: (url: string, options?: RequestInit) => Promise<unknown>;
+  toast: (props: { title: string; description: string; variant?: 'destructive' | 'default' | null }) => void;
+}) {
+  const [accountInfo, setAccountInfo] = useState<{ email: string; name: string } | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  // Change email form
+  const [newEmail, setNewEmail] = useState('');
+  const [emailPassword, setEmailPassword] = useState('');
+  const [emailSaving, setEmailSaving] = useState(false);
+
+  // Change password form
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [passwordSaving, setPasswordSaving] = useState(false);
+
+  useEffect(() => {
+    const fetchAccount = async () => {
+      try {
+        const data = await apiFetch('/api/admin/account') as { email: string; name: string };
+        setAccountInfo(data);
+        setNewEmail(data.email);
+      } catch {
+        toast({ title: 'Error', description: 'Failed to fetch account info', variant: 'destructive' });
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchAccount();
+  }, [apiFetch, toast]);
+
+  const handleChangeEmail = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newEmail.trim()) return;
+    setEmailSaving(true);
+    try {
+      await apiFetch('/api/admin/account', {
+        method: 'PUT',
+        body: JSON.stringify({ action: 'changeEmail', currentPassword: emailPassword, newEmail: newEmail.trim() }),
+      });
+      toast({ title: 'Email Updated', description: 'Your email has been changed successfully' });
+      setEmailPassword('');
+      // Refresh account info
+      const data = await apiFetch('/api/admin/account') as { email: string; name: string };
+      setAccountInfo(data);
+      setNewEmail(data.email);
+    } catch (err) {
+      toast({ title: 'Error', description: (err as Error).message || 'Failed to update email', variant: 'destructive' });
+    } finally {
+      setEmailSaving(false);
+    }
+  };
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newPassword !== confirmPassword) {
+      toast({ title: 'Error', description: 'New passwords do not match', variant: 'destructive' });
+      return;
+    }
+    if (newPassword.length < 4) {
+      toast({ title: 'Error', description: 'Password must be at least 4 characters', variant: 'destructive' });
+      return;
+    }
+    setPasswordSaving(true);
+    try {
+      await apiFetch('/api/admin/account', {
+        method: 'PUT',
+        body: JSON.stringify({ action: 'changePassword', currentPassword, newPassword }),
+      });
+      toast({ title: 'Password Updated', description: 'Your password has been changed successfully' });
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+    } catch (err) {
+      toast({ title: 'Error', description: (err as Error).message || 'Failed to update password', variant: 'destructive' });
+    } finally {
+      setPasswordSaving(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-[40vh]">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-2xl font-bold text-foreground">Account Settings</h2>
+        <p className="text-muted-foreground">Manage your admin account</p>
+      </div>
+
+      {/* Current Account Info */}
+      <Card className="glass-card border-border">
+        <CardHeader>
+          <CardTitle className="text-lg flex items-center gap-2">
+            <KeyRound className="w-5 h-5 text-violet-500" />
+            Account Information
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-3">
+            <div className="flex items-center gap-3 p-3 rounded-lg bg-muted/20 border border-border">
+              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-violet-500 to-cyan-500 flex items-center justify-center text-white font-bold text-sm">
+                {accountInfo?.name?.charAt(0) || 'A'}
+              </div>
+              <div>
+                <p className="font-medium text-foreground">{accountInfo?.name || 'Admin'}</p>
+                <p className="text-sm text-muted-foreground">{accountInfo?.email}</p>
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Change Email */}
+      <Card className="glass-card border-border">
+        <CardHeader>
+          <CardTitle className="text-lg">Change Email</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleChangeEmail} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label className="text-sm">New Email</Label>
+              <Input
+                type="email"
+                value={newEmail}
+                onChange={(e) => setNewEmail(e.target.value)}
+                className="bg-input border-border"
+                required
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-sm">Current Password (to confirm)</Label>
+              <Input
+                type="password"
+                value={emailPassword}
+                onChange={(e) => setEmailPassword(e.target.value)}
+                className="bg-input border-border"
+                required
+                placeholder="Enter your current password"
+              />
+            </div>
+            <Button
+              type="submit"
+              disabled={emailSaving || !newEmail.trim() || !emailPassword}
+              className="bg-gradient-to-r from-violet-500 to-cyan-500 text-white hover:from-violet-600 hover:to-cyan-600"
+            >
+              {emailSaving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
+              Update Email
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
+
+      {/* Change Password */}
+      <Card className="glass-card border-border">
+        <CardHeader>
+          <CardTitle className="text-lg">Change Password</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleChangePassword} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label className="text-sm">Current Password</Label>
+              <Input
+                type="password"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                className="bg-input border-border"
+                required
+                placeholder="Enter current password"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-sm">New Password</Label>
+              <Input
+                type="password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                className="bg-input border-border"
+                required
+                placeholder="Enter new password (min 4 chars)"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-sm">Confirm New Password</Label>
+              <Input
+                type="password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                className="bg-input border-border"
+                required
+                placeholder="Confirm new password"
+              />
+              {confirmPassword && newPassword !== confirmPassword && (
+                <p className="text-xs text-destructive mt-1">Passwords do not match</p>
+              )}
+            </div>
+            <Button
+              type="submit"
+              disabled={passwordSaving || !currentPassword || !newPassword || !confirmPassword || newPassword !== confirmPassword}
+              className="bg-gradient-to-r from-violet-500 to-cyan-500 text-white hover:from-violet-600 hover:to-cyan-600"
+            >
+              {passwordSaving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <KeyRound className="w-4 h-4 mr-2" />}
+              Update Password
+            </Button>
+          </form>
         </CardContent>
       </Card>
     </div>

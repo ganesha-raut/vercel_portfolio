@@ -26,6 +26,7 @@ export interface PortfolioData {
   personalInfo: typeof staticPersonalInfo;
   stats: typeof staticStats;
   typingTexts: string[];
+  aboutFunFacts: Array<{ icon: string; label: string; description: string; color: string }>;
   loading: boolean;
 }
 
@@ -41,6 +42,7 @@ const defaultData: PortfolioData = {
   personalInfo: staticPersonalInfo,
   stats: staticStats,
   typingTexts: staticTypingTexts,
+  aboutFunFacts: [],
   loading: true,
 };
 
@@ -84,6 +86,7 @@ export function usePortfolioData(): PortfolioData {
           personalInfo: apiPersonalInfo,
           stats: apiData.siteConfig?.stats?.length ? apiData.siteConfig.stats : staticStats,
           typingTexts: apiData.siteConfig?.typingTexts?.length ? apiData.siteConfig.typingTexts : staticTypingTexts,
+          aboutFunFacts: Array.isArray(apiData.siteConfig?.about_fun_facts) ? apiData.siteConfig.about_fun_facts : [],
           loading: false,
         });
       } catch {
