@@ -1,12 +1,8 @@
 #!/bin/bash
-# Keep checking and restarting the Next.js server
-LOG=/tmp/next-keepalive.log
 while true; do
-  if ! pgrep -f "next-server" > /dev/null 2>&1; then
-    cd /home/z/my-project
-    node node_modules/.bin/next dev -p 3000 >> $LOG 2>&1 &
-    disown
-    echo "$(date): Restarted server" >> $LOG
-  fi
-  sleep 5
+  echo "[$(date)] Starting Next.js..."
+  NODE_OPTIONS="--max-old-space-size=3072" npx next dev -p 3000 2>&1
+  EXIT=$?
+  echo "[$(date)] Exited with code $EXIT. Restarting in 2s..."
+  sleep 2
 done
