@@ -134,7 +134,7 @@ function ParticleCanvas() {
 
     return () => {
       window.removeEventListener('resize', resizeCanvas);
-      canvas.parentElement?.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('mousemove', handleMouseMove);
       cancelAnimationFrame(animationRef.current);
     };
   }, []);

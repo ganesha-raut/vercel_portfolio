@@ -120,7 +120,7 @@ export default function SkillsSection() {
         >
           <Tabs defaultValue={skillCategories[0].name} className="w-full">
             {/* Tab triggers with glassmorphism */}
-            <div className="flex justify-start sm:justify-center mb-10 overflow-x-auto px-1 pb-2">
+            <div className="flex justify-start sm:justify-center mb-10 overflow-x-auto px-1 pb-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               <TabsList className="glass gap-1 p-1.5 flex-nowrap min-w-0">
                 {skillCategories.map((category) => (
                   <TabsTrigger
