@@ -35,8 +35,10 @@ function ParticleCanvas() {
     const resizeCanvas = () => {
       canvas.width = canvas.offsetWidth;
       canvas.height = canvas.offsetHeight;
+      canvasRect = canvas.getBoundingClientRect();
     };
 
+    let canvasRect = canvas.getBoundingClientRect();
     resizeCanvas();
     window.addEventListener('resize', resizeCanvas);
 
@@ -51,10 +53,9 @@ function ParticleCanvas() {
     }));
 
     const handleMouseMove = (e: MouseEvent) => {
-      const rect = canvas.getBoundingClientRect();
-      mouseRef.current = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+      mouseRef.current = { x: e.clientX - canvasRect.left, y: e.clientY - canvasRect.top };
     };
-    canvas.parentElement?.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mousemove', handleMouseMove);
 
     const connectionDistance = 120;
 
@@ -66,11 +67,13 @@ function ParticleCanvas() {
       return { particleColor, lineColorBase: lineColor.replace(/[\d.]+\)$/, '') };
     };
 
+    const cachedColors = getParticleColors();
+
     const animate = () => {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       const particles = particlesRef.current;
       const mouse = mouseRef.current;
-      const { particleColor, lineColorBase } = getParticleColors();
+      const { particleColor, lineColorBase } = cachedColors;
 
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];
