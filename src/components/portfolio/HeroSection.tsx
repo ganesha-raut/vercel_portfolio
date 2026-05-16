@@ -5,6 +5,7 @@ import { motion, useMotionValue, useSpring, useInView } from 'framer-motion';
 import { ArrowDown, Mail, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { usePortfolio } from '@/components/portfolio/PortfolioDataProvider';
+import { TechIcon } from '@/components/portfolio/TechIcons';
 
 // ─── Particle Canvas ───────────────────────────────────────────────
 
@@ -659,7 +660,7 @@ function FloatingTechIcons({ techStack }: { techStack: Array<{ name: string; ico
       {techStack.slice(0, 5).map((tech, i) => (
         <motion.div
           key={i}
-          className="absolute hidden lg:flex items-center justify-center w-10 h-10 rounded-xl glass-card text-lg"
+          className="absolute hidden lg:flex items-center justify-center w-10 h-10 rounded-xl glass-card"
           style={{
             left: positions[i]?.left,
             top: positions[i]?.top,
@@ -677,7 +678,7 @@ function FloatingTechIcons({ techStack }: { techStack: Array<{ name: string; ico
             ease: 'easeInOut',
           }}
         >
-          <span title={tech.name}>{tech.icon}</span>
+          <TechIcon name={tech.name} size={20} fallback={tech.icon} />
         </motion.div>
       ))}
     </div>

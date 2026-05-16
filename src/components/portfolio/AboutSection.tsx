@@ -22,6 +22,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { usePortfolio } from '@/components/portfolio/PortfolioDataProvider';
+import { TechIcon } from '@/components/portfolio/TechIcons';
 import { personalInfo as fallbackPersonalInfo, timeline as fallbackTimeline, techStack as fallbackTechStack } from '@/lib/portfolio-data';
 
 // Default fun facts (used when no API data available)
@@ -105,7 +106,7 @@ function OrbitingIcon({
       onMouseLeave={() => setShowTooltip(false)}
     >
       <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-lg bg-[var(--glass-card-bg)] backdrop-blur-xl border border-[var(--glass-card-border)] shadow-[var(--glass-card-shadow)] flex items-center justify-center text-lg sm:text-xl transition-all duration-300 hover:scale-110 hover:shadow-lg hover:shadow-violet-500/20 cursor-default relative">
-        <span>{tech.icon}</span>
+        <TechIcon name={tech.name} size={22} fallback={tech.icon} />
         {/* Tooltip */}
         {showTooltip && (
           <div className="absolute -bottom-8 left-1/2 -translate-x-1/2 px-2 py-1 rounded-md bg-foreground text-background text-xs font-medium whitespace-nowrap z-50 pointer-events-none">
@@ -123,6 +124,8 @@ export default function AboutSection() {
   const timelineData = portfolioData?.timeline || fallbackTimeline;
   const techStackData = portfolioData?.techStack || fallbackTechStack;
   const socialLinks = portfolioData?.socialLinks || [];
+  const profilePhoto = portfolioData?.profilePhoto || '';
+  const resumeUrl = portfolioData?.resumeUrl || '';
 
   // Build fun facts from API data or defaults
   const funFacts = portfolioData?.aboutFunFacts?.length
@@ -214,9 +217,24 @@ export default function AboutSection() {
                 <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-10">
                   <div className="relative">
                     <div className="w-28 h-28 rounded-full bg-gradient-to-br from-purple-500 via-cyan-500 to-pink-500 p-[3px]">
-                      <div className="w-full h-full rounded-full bg-background flex items-center justify-center text-4xl font-bold gradient-text">
-                        G
-                      </div>
+                      {profilePhoto ? (
+                        <div className="w-full h-full rounded-full overflow-hidden">
+                          <img
+                            src={profilePhoto}
+                            alt={personalInfo.name}
+                            className="w-full h-full object-cover"
+                            onError={(e) => {
+                              const target = e.target as HTMLImageElement;
+                              target.style.display = 'none';
+                              target.parentElement!.innerHTML = `<span class=\"w-full h-full rounded-full bg-background flex items-center justify-center text-4xl font-bold gradient-text\">${personalInfo.name.charAt(0)}</span>`;
+                            }}
+                          />
+                        </div>
+                      ) : (
+                        <div className="w-full h-full rounded-full bg-background flex items-center justify-center text-4xl font-bold gradient-text">
+                          {personalInfo.name.charAt(0)}
+                        </div>
+                      )}
                     </div>
                     {/* Status dot */}
                     <div className="absolute bottom-1 right-1">
@@ -298,13 +316,29 @@ export default function AboutSection() {
 
               {/* Download Resume Button */}
               <div className="flex justify-center">
-                <Button
-                  size="lg"
-                  className="bg-gradient-to-r from-purple-600 to-cyan-600 hover:from-purple-700 hover:to-cyan-700 text-white shadow-lg hover:shadow-xl hover:shadow-purple-500/25 transition-all duration-300 group"
-                >
-                  <Download className="w-4 h-4 mr-2 group-hover:animate-bounce" />
-                  Download Resume
-                </Button>
+                {resumeUrl ? (
+                  <a
+                    href={resumeUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <Button
+                      size="lg"
+                      className="bg-gradient-to-r from-purple-600 to-cyan-600 hover:from-purple-700 hover:to-cyan-700 text-white shadow-lg hover:shadow-xl hover:shadow-purple-500/25 transition-all duration-300 group"
+                    >
+                      <Download className="w-4 h-4 mr-2 group-hover:animate-bounce" />
+                      Download Resume
+                    </Button>
+                  </a>
+                ) : (
+                  <Button
+                    size="lg"
+                    className="bg-gradient-to-r from-purple-600 to-cyan-600 hover:from-purple-700 hover:to-cyan-700 text-white shadow-lg hover:shadow-xl hover:shadow-purple-500/25 transition-all duration-300 group"
+                  >
+                    <Download className="w-4 h-4 mr-2 group-hover:animate-bounce" />
+                    Download Resume
+                  </Button>
+                )}
               </div>
             </div>
           </motion.div>

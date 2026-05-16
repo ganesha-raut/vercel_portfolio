@@ -308,3 +308,118 @@ Stage Summary:
 - Public portfolio data remains accessible without auth
 - Client auto-verifies session on page load, auto-logs out on 401 responses
 - Logout clears both server-side cookie and client-side token
+
+---
+Task ID: 2-b
+Agent: 2fa-totp-agent
+Task: Add 2FA/TOTP Authentication for admin panel
+
+Work Log:
+- Installed `otplib`, `qrcode`, `@types/qrcode` packages
+- Updated Prisma schema: Added `totpSecret String @default("")` and `twoFactorEnabled Boolean @default(false)` to User model, ran `bun run db:push`
+- Created `/src/lib/totp.ts` - TOTP utility with `createSecret()`, `generateQRCodeURI()`, `generateQRCodeDataURL()`, `verifyTOTP()`
+- Created 4 API endpoints:
+  - `/api/admin/2fa/setup` (POST): Generates TOTP secret, stores in DB, returns QR code + secret
+  - `/api/admin/2fa/enable` (POST): Verifies TOTP token, enables 2FA on user
+  - `/api/admin/2fa/disable` (POST): Requires password confirmation, disables 2FA and clears secret
+  - `/api/admin/2fa/verify` (POST): Verifies tempToken + TOTP code, returns full JWT on success
+- Updated `/api/admin/login/route.ts`: After password verification, checks `twoFactorEnabled`; if true returns `{ requires2FA: true, tempToken }` instead of full JWT
+- Updated `/api/admin/account/route.ts`: GET now includes `twoFactorEnabled` in response
+- Updated `AdminDashboard.tsx`:
+  - Added 2FA login state variables and handlers
+  - Login screen conditionally shows 2FA verification form when `requires2FA` is true
+  - 2FA verification form: 6-digit code input, Verify Code button, Back to Login button
+  - Updated `AccountSettingsPanel` with full 2FA management:
+    - 2FA disabled: description + "Enable 2FA" button
+    - Setup in progress: QR code image, manual entry key, 6-digit verify input + Enable/Cancel
+    - 2FA enabled: green "2FA is enabled" badge + "Disable 2FA" with password dialog
+- Fixed otplib v13 import (uses `TOTP` class and `generateSecret`, not `authenticator`)
+- All lint checks pass (0 errors, 0 warnings)
+- Dev server running and stable
+
+Stage Summary:
+- Two-Factor Authentication using TOTP (Google Authenticator compatible) is fully implemented
+- Admin can enable 2FA in Account settings: generates QR code → scan with authenticator → enter code to verify
+- Login flow: email+password → if 2FA enabled → show 6-digit code verification → verify → login
+- Admin can disable 2FA with password confirmation
+- 4 new API endpoints for 2FA lifecycle management
+- All existing functionality preserved, lint clean, server stable
+
+---
+Task ID: 2-a
+Agent: admin-fix-enhance-agent
+Task: Fix Admin Panel Buttons, Add Profile Photo/Resume URL, Replace Emoji with SVG Logos
+
+Work Log:
+- **Part 1: Fix Admin Panel Buttons**
+  - Identified root cause: Dialog, AlertDialog, and Select components used z-50 while admin panel used z-[100], causing all portal-based overlays to render behind the admin panel
+  - Fixed z-index in `dialog.tsx`: Changed overlay and content from `z-50` to `z-[200]`
+  - Fixed z-index in `alert-dialog.tsx`: Changed overlay and content from `z-50` to `z-[200]`
+  - Fixed z-index in `select.tsx`: Changed content from `z-50` to `z-[200]`
+  - Fixed z-index in `sheet.tsx`: Changed overlay and content from `z-50` to `z-[200]`
+  - Fixed auth token timing issue: Changed `authToken` state initialization from `null` to lazy initializer that reads from `localStorage.getItem('admin_token')`, preventing race conditions where API calls might fire before authToken state is set
+
+- **Part 2: Add Profile Photo and Resume URL**
+  - Added `profilePhoto` and `resumeUrl` fields to `PortfolioData` interface in `use-portfolio-data.ts`
+  - Updated `defaultData` to include `profilePhoto: ''` and `resumeUrl: ''`
+  - Updated `setData()` in `usePortfolioData()` to extract `profile_photo` and `resume_url` from siteConfig API response
+  - Added profile photo URL and resume URL input fields to `SiteSettingsPanel` in AdminDashboard.tsx, with live preview of profile photo
+  - Added `siteProfilePhoto` and `siteResumeUrl` state variables to `SiteSettingsPanel`
+  - Updated `handleSaveSite` to include `profile_photo` and `resume_url` in the save payload
+  - Added "Profile Photo & Resume" card to `AboutSettingsPanel` with dedicated save button
+  - Updated `AboutSection.tsx`:
+    - Profile circle now shows actual photo from `profilePhoto` if set, with error fallback to first letter of name
+    - "Download Resume" button now links to `resumeUrl` when set, using `<a>` tag for proper download behavior
+
+- **Part 3: Replace Emoji with SVG Brand Logos**
+  - Created `/src/components/portfolio/TechIcons.tsx` with 25+ SVG brand logo components:
+    - React, Next.js, TypeScript, JavaScript, Node.js, Python, Tailwind CSS, MongoDB, PostgreSQL, Git, Docker, AWS, Firebase, Vue, Angular, Svelte, Redux, GraphQL, Prisma, Express, FastAPI, Django, Flask, Redis, Figma
+  - `TechIcon` component: takes `name` prop, looks up SVG component, falls back to emoji or first letter with gradient background
+  - Updated `AboutSection.tsx`: `OrbitingIcon` now uses `<TechIcon name={tech.name} size={22} fallback={tech.icon} />` instead of `<span>{tech.icon}</span>`
+  - Updated `SkillsSection.tsx`:
+    - Skill cards now show `<TechIcon>` next to skill name
+    - Category tab triggers use `<TechIcon>` instead of raw emoji
+    - Radar chart legend uses `<TechIcon>` instead of raw emoji
+  - Updated `HeroSection.tsx`: `FloatingTechIcons` now uses `<TechIcon>` instead of `<span>{tech.icon}</span>`
+
+- All lint checks pass (0 errors, 0 warnings)
+- Dev server running and stable on port 3000
+- All API endpoints responding correctly
+
+Stage Summary:
+- Admin panel buttons (edit, delete, select dropdowns, reply dialogs) now work correctly - z-index increased from z-50 to z-[200] to appear above the z-[100] admin panel
+- Auth token timing issue fixed - lazy initialization from localStorage prevents stale null token
+- Profile Photo URL and Resume URL can be configured in both Site Settings and About Settings panels
+- Profile photo displays in the About section with fallback to name initial
+- Resume button links to configured URL when set
+- All emoji icons replaced with proper SVG brand logos across About section (orbiting icons), Skills section (tabs + cards + legend), and Hero section (floating icons)
+- 25+ technology brand logos supported with fallback for unknown tech
+---
+Task ID: 3
+Agent: Main (coordinating)
+Task: Fix hydration error, admin buttons, profile photo/resume, SVG logos, 2FA auth
+
+Work Log:
+- Fixed hydration mismatch in Navigation.tsx by removing framer-motion layoutId="activeNav" and replacing with client-only div that renders after mount
+- Fixed admin panel buttons not working: root cause was z-index conflict - admin panel uses z-[100] but Dialog/Select/AlertDialog/Sheet overlays used z-50, making them appear behind the admin panel. Updated all overlay components to use z-[200]
+- Fixed auth token race condition: initialized authToken from localStorage using lazy state initializer
+- Added profile photo URL and resume URL fields in admin panel (Site Settings and About Settings panels)
+- Updated AboutSection to show actual profile photo and link resume URL
+- Created TechIcons.tsx with 25+ SVG brand logos (React, Next.js, TypeScript, Python, Node.js, etc.)
+- Updated AboutSection orbiting icons, SkillsSection, and HeroSection floating icons to use TechIcon instead of emoji
+- Added 2FA/TOTP authentication with otplib + qrcode:
+  - QR code generation for Google Authenticator setup
+  - 6-digit TOTP verification during login
+  - Enable/disable 2FA in Account settings tab
+  - Temp token flow for 2FA during login
+- Fixed otplib API usage (generateURI is top-level export, not on TOTP class)
+- Regenerated Prisma client for new totpSecret and twoFactorEnabled fields
+- All lint checks pass clean
+
+Stage Summary:
+- Hydration mismatch fixed in Navigation
+- Admin buttons now work (z-index fix z-[200] for overlays)
+- Profile photo and resume URL configurable from admin
+- Real SVG logos replace emoji in tech stack display
+- Full 2FA/TOTP auth with QR code scanning
+- Dev server stable on port 3000

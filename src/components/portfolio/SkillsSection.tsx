@@ -14,6 +14,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent } from '@/components/ui/card';
 import { ChartContainer, type ChartConfig } from '@/components/ui/chart';
+import { TechIcon } from '@/components/portfolio/TechIcons';
 import { skillCategories as fallbackSkillCategories } from '@/lib/portfolio-data';
 import { usePortfolio } from '@/components/portfolio/PortfolioDataProvider';
 
@@ -127,7 +128,7 @@ export default function SkillsSection() {
                     value={category.name}
                     className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-600 data-[state=active]:to-cyan-600 data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-purple-500/20 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-300"
                   >
-                    <span className="mr-1.5">{category.icon}</span>
+                    <span className="mr-1.5"><TechIcon name={category.name} size={14} fallback={category.icon} /></span>
                     {category.name}
                   </TabsTrigger>
                 ))}
@@ -153,9 +154,12 @@ export default function SkillsSection() {
                       <Card className="glass-card border-0 rounded-xl overflow-hidden group cursor-default">
                         <CardContent className="p-5">
                           <div className="flex justify-between items-center mb-3">
-                            <span className="font-medium text-foreground text-sm group-hover:text-purple-400 transition-colors duration-300">
-                              {skill.name}
-                            </span>
+                            <div className="flex items-center gap-2">
+                              <TechIcon name={skill.name} size={18} />
+                              <span className="font-medium text-foreground text-sm group-hover:text-purple-400 transition-colors duration-300">
+                                {skill.name}
+                              </span>
+                            </div>
                             <span className="text-sm font-mono font-bold gradient-text">
                               {skill.level}%
                             </span>
@@ -304,8 +308,9 @@ export default function SkillsSection() {
                         className="w-3 h-3 rounded-full"
                         style={{ backgroundColor: colors[index % colors.length] }}
                       />
-                      <span className="text-muted-foreground">
-                        {cat.icon} {cat.name} ({avg}%)
+                      <span className="text-muted-foreground flex items-center gap-1">
+                        <TechIcon name={cat.name} size={12} fallback={cat.icon} />
+                        {cat.name} ({avg}%)
                       </span>
                     </div>
                   );

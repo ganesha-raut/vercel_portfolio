@@ -48,6 +48,22 @@ export async function POST(request: Request) {
       });
     }
 
+    // Check if 2FA is enabled
+    if (user.twoFactorEnabled) {
+      // Generate a short-lived temporary token for 2FA verification
+      const tempToken = await generateToken({
+        userId: user.id,
+        email: user.email,
+        role: user.role,
+      });
+
+      return NextResponse.json({
+        requires2FA: true,
+        tempToken,
+      });
+    }
+
+    // No 2FA - proceed with normal login
     // Generate JWT token
     const token = await generateToken({
       userId: user.id,

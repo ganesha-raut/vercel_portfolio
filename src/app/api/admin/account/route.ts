@@ -12,7 +12,7 @@ export async function GET(request: NextRequest) {
 
     const user = await db.user.findUnique({
       where: { id: admin.userId },
-      select: { id: true, email: true, name: true },
+      select: { id: true, email: true, name: true, twoFactorEnabled: true },
     });
 
     if (!user) {

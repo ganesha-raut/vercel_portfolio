@@ -21,7 +21,8 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import {
   LayoutDashboard, FolderKanban, Wrench, Award, Briefcase, MessageSquareQuote, Clock, Link2, Mail, Settings, Shield, Bot,
   Plus, Pencil, Trash2, Loader2, LogOut, Menu, Star, StarOff, Eye, EyeOff, MailOpen, MailX, Search, Send,
-  ChevronDown, ExternalLink, TestTube2, Save, X, Check, UserCircle, Users, KeyRound, Megaphone
+  ChevronDown, ExternalLink, TestTube2, Save, X, Check, UserCircle, Users, KeyRound, Megaphone,
+  Smartphone, ShieldCheck, QrCode
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -179,8 +180,19 @@ export default function AdminDashboard() {
   // Search
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Auth token
-  const [authToken, setAuthToken] = useState<string | null>(null);
+  // Auth token - initialize from localStorage to avoid timing issues
+  const [authToken, setAuthToken] = useState<string | null>(() => {
+    if (typeof window !== 'undefined') {
+      return localStorage.getItem('admin_token');
+    }
+    return null;
+  });
+
+  // 2FA login state
+  const [requires2FA, setRequires2FA] = useState(false);
+  const [tempToken, setTempToken] = useState<string>('');
+  const [totpCode, setTotpCode] = useState('');
+  const [verifying2FA, setVerifying2FA] = useState(false);
 
   const { toast } = useToast();
 
@@ -363,7 +375,12 @@ export default function AdminDashboard() {
         body: JSON.stringify({ email: loginEmail, password: loginPassword }),
       });
       const result = await res.json();
-      if (res.ok && result.success) {
+      if (res.ok && result.requires2FA) {
+        // 2FA is required - show verification screen
+        setTempToken(result.tempToken);
+        setRequires2FA(true);
+        setState(s => ({ ...s, loginLoading: false }));
+      } else if (res.ok && result.success) {
         const token = result.token as string;
         localStorage.setItem('admin_token', token);
         setAuthToken(token);
@@ -376,6 +393,39 @@ export default function AdminDashboard() {
     } catch {
       toast({ title: 'Login Failed', description: 'Invalid email or password', variant: 'destructive' });
       setState(s => ({ ...s, loginLoading: false }));
+    }
+  };
+
+  const handle2FAVerify = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!totpCode || totpCode.length !== 6) {
+      toast({ title: 'Invalid Code', description: 'Please enter a 6-digit verification code', variant: 'destructive' });
+      return;
+    }
+    setVerifying2FA(true);
+    try {
+      const res = await fetch('/api/admin/2fa/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tempToken, totpCode }),
+      });
+      const result = await res.json();
+      if (res.ok && result.success) {
+        const token = result.token as string;
+        localStorage.setItem('admin_token', token);
+        setAuthToken(token);
+        setRequires2FA(false);
+        setTempToken('');
+        setTotpCode('');
+        setState(s => ({ ...s, isLoggedIn: true, loginLoading: false }));
+        toast({ title: 'Welcome!', description: 'Logged in successfully' });
+      } else {
+        toast({ title: 'Verification Failed', description: result.error || 'Invalid verification code', variant: 'destructive' });
+      }
+    } catch {
+      toast({ title: 'Verification Failed', description: 'Something went wrong. Please try again.', variant: 'destructive' });
+    } finally {
+      setVerifying2FA(false);
     }
   };
 
@@ -427,47 +477,99 @@ export default function AdminDashboard() {
           animate={{ opacity: 1, y: 0 }}
           className="glass-card rounded-2xl p-8 w-full max-w-md"
         >
-          <div className="text-center mb-8">
-            <div className="w-16 h-16 mx-auto mb-4 rounded-xl bg-gradient-to-br from-violet-500 to-cyan-500 flex items-center justify-center">
-              <Shield className="w-8 h-8 text-white" />
-            </div>
-            <h2 className="text-2xl font-bold text-foreground">Admin Login</h2>
-            <p className="text-muted-foreground mt-1">Sign in to manage your portfolio</p>
-          </div>
-          <form onSubmit={handleLogin} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input
-                id="email"
-                type="email"
-                value={loginEmail}
-                onChange={e => setLoginEmail(e.target.value)}
-                placeholder="admin@portfolio.com"
-                required
-                className="bg-input border-border"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
-              <Input
-                id="password"
-                type="password"
-                value={loginPassword}
-                onChange={e => setLoginPassword(e.target.value)}
-                placeholder="Enter password"
-                required
-                className="bg-input border-border"
-              />
-            </div>
-            <Button
-              type="submit"
-              className="w-full bg-gradient-to-r from-violet-500 to-cyan-500 text-white hover:from-violet-600 hover:to-cyan-600"
-              disabled={state.loginLoading}
-            >
-              {state.loginLoading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
-              Sign In
-            </Button>
-          </form>
+          {!requires2FA ? (
+            <>
+              <div className="text-center mb-8">
+                <div className="w-16 h-16 mx-auto mb-4 rounded-xl bg-gradient-to-br from-violet-500 to-cyan-500 flex items-center justify-center">
+                  <Shield className="w-8 h-8 text-white" />
+                </div>
+                <h2 className="text-2xl font-bold text-foreground">Admin Login</h2>
+                <p className="text-muted-foreground mt-1">Sign in to manage your portfolio</p>
+              </div>
+              <form onSubmit={handleLogin} className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="email">Email</Label>
+                  <Input
+                    id="email"
+                    type="email"
+                    value={loginEmail}
+                    onChange={e => setLoginEmail(e.target.value)}
+                    placeholder="admin@portfolio.com"
+                    required
+                    className="bg-input border-border"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="password">Password</Label>
+                  <Input
+                    id="password"
+                    type="password"
+                    value={loginPassword}
+                    onChange={e => setLoginPassword(e.target.value)}
+                    placeholder="Enter password"
+                    required
+                    className="bg-input border-border"
+                  />
+                </div>
+                <Button
+                  type="submit"
+                  className="w-full bg-gradient-to-r from-violet-500 to-cyan-500 text-white hover:from-violet-600 hover:to-cyan-600"
+                  disabled={state.loginLoading}
+                >
+                  {state.loginLoading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+                  Sign In
+                </Button>
+              </form>
+            </>
+          ) : (
+            <>
+              <div className="text-center mb-8">
+                <div className="w-16 h-16 mx-auto mb-4 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-500 flex items-center justify-center">
+                  <Smartphone className="w-8 h-8 text-white" />
+                </div>
+                <h2 className="text-2xl font-bold text-foreground\">Two-Factor Authentication</h2>
+                <p className="text-muted-foreground mt-1">Enter the 6-digit code from your authenticator app</p>
+              </div>
+              <form onSubmit={handle2FAVerify} className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="totp-code">Verification Code</Label>
+                  <Input
+                    id="totp-code"
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    maxLength={6}
+                    value={totpCode}
+                    onChange={e => setTotpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    placeholder="000000"
+                    required
+                    className="bg-input border-border text-center text-2xl tracking-[0.5em] font-mono"
+                    autoFocus
+                  />
+                </div>
+                <Button
+                  type="submit"
+                  className="w-full bg-gradient-to-r from-emerald-500 to-teal-500 text-white hover:from-emerald-600 hover:to-teal-600"
+                  disabled={verifying2FA || totpCode.length !== 6}
+                >
+                  {verifying2FA ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <ShieldCheck className="w-4 h-4 mr-2" />}
+                  Verify Code
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="w-full text-muted-foreground hover:text-foreground"
+                  onClick={() => {
+                    setRequires2FA(false);
+                    setTempToken('');
+                    setTotpCode('');
+                  }}
+                >
+                  Back to Login
+                </Button>
+              </form>
+            </>
+          )}
           <div className="mt-4 text-center">
             <Button
               variant="ghost"
@@ -2080,6 +2182,8 @@ function SiteSettingsPanel({ siteConfig, apiFetch, toast, fetchAllData }: {
   const [pInfo, setPInfo] = useState(personalInfo);
   const [tTexts, setTTexts] = useState(typingTexts.join('\n'));
   const [statsList, setStatsList] = useState(stats);
+  const [siteProfilePhoto, setSiteProfilePhoto] = useState((siteConfig.profile_photo as string) || '');
+  const [siteResumeUrl, setSiteResumeUrl] = useState((siteConfig.resume_url as string) || '');
   const [siteSaving, setSiteSaving] = useState(false);
 
   const handleSaveSite = async () => {
@@ -2089,6 +2193,8 @@ function SiteSettingsPanel({ siteConfig, apiFetch, toast, fetchAllData }: {
         personalInfo: pInfo,
         typingTexts: tTexts.split('\n').filter(Boolean),
         stats: statsList,
+        profile_photo: siteProfilePhoto,
+        resume_url: siteResumeUrl,
       };
       await apiFetch('/api/site-config', {
         method: 'PUT',
@@ -2157,6 +2263,21 @@ function SiteSettingsPanel({ siteConfig, apiFetch, toast, fetchAllData }: {
           <div className="space-y-2 sm:col-span-2">
             <Label>Bio</Label>
             <Textarea value={pInfo.bio || ''} onChange={e => setPInfo(s => ({ ...s, bio: e.target.value }))} rows={3} className="bg-input border-border" />
+          </div>
+          <div className="space-y-2 sm:col-span-2">
+            <Label>Profile Photo URL</Label>
+            <Input value={siteProfilePhoto} onChange={e => setSiteProfilePhoto(e.target.value)} placeholder="https://example.com/photo.jpg" className="bg-input border-border" />
+            <p className="text-xs text-muted-foreground">Image URL for your profile photo in the About section</p>
+            {siteProfilePhoto && (
+              <div className="mt-2 w-16 h-16 rounded-full overflow-hidden border border-border">
+                <img src={siteProfilePhoto} alt="Profile preview" className="w-full h-full object-cover" onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+              </div>
+            )}
+          </div>
+          <div className="space-y-2 sm:col-span-2">
+            <Label>Resume URL</Label>
+            <Input value={siteResumeUrl} onChange={e => setSiteResumeUrl(e.target.value)} placeholder="https://example.com/resume.pdf" className="bg-input border-border" />
+            <p className="text-xs text-muted-foreground">URL for the &quot;Download Resume&quot; button in the About section</p>
           </div>
         </CardContent>
       </Card>
@@ -2341,12 +2462,24 @@ function AboutSettingsPanel({ funFacts, apiFetch, toast, fetchAllData }: {
   fetchAllData: () => Promise<void>;
 }) {
   const [facts, setFacts] = useState<FunFact[]>(funFacts);
+  const [profilePhoto, setProfilePhoto] = useState('');
+  const [resumeUrl, setResumeUrl] = useState('');
   const [saving, setSaving] = useState(false);
+  const [profileSaving, setProfileSaving] = useState(false);
 
   // Sync with prop changes
   useEffect(() => {
     setFacts(funFacts);
   }, [funFacts]);
+
+  // Fetch profile photo and resume URL on mount
+  useEffect(() => {
+    apiFetch('/api/site-config').then((data: unknown) => {
+      const sc = data as Record<string, unknown>;
+      setProfilePhoto((sc.profile_photo as string) || '');
+      setResumeUrl((sc.resume_url as string) || '');
+    }).catch(() => {});
+  }, [apiFetch]);
 
   const addFact = () => {
     setFacts(prev => [...prev, { icon: '✨', label: '', description: '', color: 'from-violet-500 to-purple-500' }]);
@@ -2376,12 +2509,62 @@ function AboutSettingsPanel({ funFacts, apiFetch, toast, fetchAllData }: {
     }
   };
 
+  const handleSaveProfile = async () => {
+    setProfileSaving(true);
+    try {
+      await apiFetch('/api/site-config', {
+        method: 'PUT',
+        body: JSON.stringify({ profile_photo: profilePhoto, resume_url: resumeUrl }),
+      });
+      toast({ title: 'Saved', description: 'Profile photo and resume URL updated successfully' });
+      await fetchAllData();
+    } catch (err) {
+      toast({ title: 'Error', description: (err as Error).message || 'Failed to save', variant: 'destructive' });
+    } finally {
+      setProfileSaving(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div>
         <h2 className="text-2xl font-bold text-foreground">About Settings</h2>
-        <p className="text-muted-foreground">Manage the fun facts displayed in the About section</p>
+        <p className="text-muted-foreground">Manage profile photo, resume, and fun facts for the About section</p>
       </div>
+
+      {/* Profile Photo & Resume */}
+      <Card className="glass-card border-border">
+        <CardHeader>
+          <CardTitle className="text-lg flex items-center gap-2">
+            <UserCircle className="w-5 h-5 text-violet-500" />
+            Profile Photo &amp; Resume
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="space-y-2">
+            <Label>Profile Photo URL</Label>
+            <Input value={profilePhoto} onChange={e => setProfilePhoto(e.target.value)} placeholder="https://example.com/photo.jpg" className="bg-input border-border" />
+            <p className="text-xs text-muted-foreground">Image URL for your profile photo. If not set, the first letter of your name will be shown.</p>
+            {profilePhoto && (
+              <div className="mt-2 flex items-center gap-3">
+                <div className="w-16 h-16 rounded-full overflow-hidden border-2 border-violet-500/30">
+                  <img src={profilePhoto} alt="Profile preview" className="w-full h-full object-cover" onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+                </div>
+                <span className="text-xs text-muted-foreground">Preview</span>
+              </div>
+            )}
+          </div>
+          <div className="space-y-2">
+            <Label>Resume URL</Label>
+            <Input value={resumeUrl} onChange={e => setResumeUrl(e.target.value)} placeholder="https://example.com/resume.pdf" className="bg-input border-border" />
+            <p className="text-xs text-muted-foreground">URL for the &quot;Download Resume&quot; button. If not set, the button will be hidden.</p>
+          </div>
+          <Button onClick={handleSaveProfile} disabled={profileSaving} className="bg-gradient-to-r from-violet-500 to-cyan-500 text-white hover:from-violet-600 hover:to-cyan-600">
+            {profileSaving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
+            Save Profile &amp; Resume
+          </Button>
+        </CardContent>
+      </Card>
 
       <Card className="glass-card border-border">
         <CardHeader>
@@ -2628,7 +2811,7 @@ function AccountSettingsPanel({ apiFetch, toast }: {
   apiFetch: (url: string, options?: RequestInit) => Promise<unknown>;
   toast: (props: { title: string; description: string; variant?: 'destructive' | 'default' | null }) => void;
 }) {
-  const [accountInfo, setAccountInfo] = useState<{ email: string; name: string } | null>(null);
+  const [accountInfo, setAccountInfo] = useState<{ email: string; name: string; twoFactorEnabled?: boolean } | null>(null);
   const [loading, setLoading] = useState(true);
 
   // Change email form
@@ -2642,10 +2825,19 @@ function AccountSettingsPanel({ apiFetch, toast }: {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [passwordSaving, setPasswordSaving] = useState(false);
 
+  // 2FA state
+  const [twoFASetup, setTwoFASetup] = useState<{ secret: string; qrCode: string } | null>(null);
+  const [setupLoading, setSetupLoading] = useState(false);
+  const [enableCode, setEnableCode] = useState('');
+  const [enableLoading, setEnableLoading] = useState(false);
+  const [disablePassword, setDisablePassword] = useState('');
+  const [disableLoading, setDisableLoading] = useState(false);
+  const [showDisableDialog, setShowDisableDialog] = useState(false);
+
   useEffect(() => {
     const fetchAccount = async () => {
       try {
-        const data = await apiFetch('/api/admin/account') as { email: string; name: string };
+        const data = await apiFetch('/api/admin/account') as { email: string; name: string; twoFactorEnabled?: boolean };
         setAccountInfo(data);
         setNewEmail(data.email);
       } catch {
@@ -2703,6 +2895,67 @@ function AccountSettingsPanel({ apiFetch, toast }: {
       toast({ title: 'Error', description: (err as Error).message || 'Failed to update password', variant: 'destructive' });
     } finally {
       setPasswordSaving(false);
+    }
+  };
+
+  // 2FA handlers
+  const handle2FASetup = async () => {
+    setSetupLoading(true);
+    try {
+      const data = await apiFetch('/api/admin/2fa/setup', { method: 'POST' }) as { secret: string; qrCode: string };
+      setTwoFASetup(data);
+    } catch (err) {
+      toast({ title: 'Error', description: (err as Error).message || 'Failed to setup 2FA', variant: 'destructive' });
+    } finally {
+      setSetupLoading(false);
+    }
+  };
+
+  const handle2FAEnable = async () => {
+    if (!enableCode || enableCode.length !== 6) {
+      toast({ title: 'Error', description: 'Please enter a 6-digit code', variant: 'destructive' });
+      return;
+    }
+    setEnableLoading(true);
+    try {
+      await apiFetch('/api/admin/2fa/enable', {
+        method: 'POST',
+        body: JSON.stringify({ token: enableCode }),
+      });
+      toast({ title: '2FA Enabled', description: 'Two-factor authentication has been enabled successfully' });
+      setTwoFASetup(null);
+      setEnableCode('');
+      // Refresh account info
+      const data = await apiFetch('/api/admin/account') as { email: string; name: string; twoFactorEnabled?: boolean };
+      setAccountInfo(data);
+    } catch (err) {
+      toast({ title: 'Error', description: (err as Error).message || 'Failed to enable 2FA', variant: 'destructive' });
+    } finally {
+      setEnableLoading(false);
+    }
+  };
+
+  const handle2FADisable = async () => {
+    if (!disablePassword) {
+      toast({ title: 'Error', description: 'Please enter your password', variant: 'destructive' });
+      return;
+    }
+    setDisableLoading(true);
+    try {
+      await apiFetch('/api/admin/2fa/disable', {
+        method: 'POST',
+        body: JSON.stringify({ password: disablePassword }),
+      });
+      toast({ title: '2FA Disabled', description: 'Two-factor authentication has been disabled' });
+      setDisablePassword('');
+      setShowDisableDialog(false);
+      // Refresh account info
+      const data = await apiFetch('/api/admin/account') as { email: string; name: string; twoFactorEnabled?: boolean };
+      setAccountInfo(data);
+    } catch (err) {
+      toast({ title: 'Error', description: (err as Error).message || 'Failed to disable 2FA', variant: 'destructive' });
+    } finally {
+      setDisableLoading(false);
     }
   };
 
@@ -2836,6 +3089,121 @@ function AccountSettingsPanel({ apiFetch, toast }: {
               Update Password
             </Button>
           </form>
+        </CardContent>
+      </Card>
+
+      {/* Two-Factor Authentication */}
+      <Card className="glass-card border-border">
+        <CardHeader>
+          <CardTitle className="text-lg flex items-center gap-2">
+            <ShieldCheck className="w-5 h-5 text-emerald-500" />
+            Two-Factor Authentication
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {accountInfo?.twoFactorEnabled ? (
+            <div className="space-y-4">
+              <div className="flex items-center gap-3 p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
+                <ShieldCheck className="w-5 h-5 text-emerald-500" />
+                <div>
+                  <p className="font-medium text-emerald-600 dark:text-emerald-400">2FA is enabled</p>
+                  <p className="text-sm text-muted-foreground">Your account is protected with two-factor authentication</p>
+                </div>
+              </div>
+              <Button
+                variant="destructive"
+                onClick={() => setShowDisableDialog(true)}
+              >
+                Disable 2FA
+              </Button>
+
+              {/* Disable 2FA Dialog */}
+              <Dialog open={showDisableDialog} onOpenChange={setShowDisableDialog}>
+                <DialogContent className="bg-card border-border">
+                  <DialogHeader>
+                    <DialogTitle>Disable Two-Factor Authentication</DialogTitle>
+                    <DialogDescription>Enter your password to confirm disabling 2FA. This will make your account less secure.</DialogDescription>
+                  </DialogHeader>
+                  <div className="space-y-4 py-2">
+                    <div className="space-y-1.5">
+                      <Label className="text-sm">Confirm Password</Label>
+                      <Input
+                        type="password"
+                        value={disablePassword}
+                        onChange={(e) => setDisablePassword(e.target.value)}
+                        className="bg-input border-border"
+                        placeholder="Enter your password"
+                      />
+                    </div>
+                  </div>
+                  <DialogFooter>
+                    <Button variant="ghost" onClick={() => { setShowDisableDialog(false); setDisablePassword(''); }}>
+                      Cancel
+                    </Button>
+                    <Button
+                      variant="destructive"
+                      onClick={handle2FADisable}
+                      disabled={disableLoading || !disablePassword}
+                    >
+                      {disableLoading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+                      Disable 2FA
+                    </Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
+            </div>
+          ) : twoFASetup ? (
+            <div className="space-y-4">
+              <div className="p-3 rounded-lg bg-muted/20 border border-border">
+                <p className="text-sm text-muted-foreground mb-3">Scan this QR code with your authenticator app (Google Authenticator, Authy, etc.)</p>
+                <div className="flex justify-center">
+                  <img src={twoFASetup.qrCode} alt="2FA QR Code" className="w-48 h-48 rounded-lg" />
+                </div>
+              </div>
+              <div className="p-3 rounded-lg bg-muted/20 border border-border">
+                <p className="text-sm text-muted-foreground mb-1">Manual entry key:</p>
+                <p className="font-mono text-sm text-foreground break-all select-all">{twoFASetup.secret}</p>
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-sm">Enter the 6-digit code from your authenticator app</Label>
+                <Input
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  maxLength={6}
+                  value={enableCode}
+                  onChange={(e) => setEnableCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  className="bg-input border-border text-center text-xl tracking-[0.3em] font-mono"
+                  placeholder="000000"
+                />
+              </div>
+              <div className="flex items-center gap-2">
+                <Button
+                  onClick={handle2FAEnable}
+                  disabled={enableLoading || enableCode.length !== 6}
+                  className="bg-gradient-to-r from-emerald-500 to-teal-500 text-white hover:from-emerald-600 hover:to-teal-600"
+                >
+                  {enableLoading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <ShieldCheck className="w-4 h-4 mr-2" />}
+                  Enable 2FA
+                </Button>
+                <Button variant="ghost" onClick={() => { setTwoFASetup(null); setEnableCode(''); }}>
+                  Cancel
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <p className="text-sm text-muted-foreground">Add an extra layer of security to your account. When enabled, you&apos;ll need to enter a verification code from your authenticator app each time you sign in.</p>
+              <Button
+                onClick={handle2FASetup}
+                disabled={setupLoading}
+                className="bg-gradient-to-r from-emerald-500 to-teal-500 text-white hover:from-emerald-600 hover:to-teal-600"
+              >
+                {setupLoading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <QrCode className="w-4 h-4 mr-2" />}
+                Enable 2FA
+              </Button>
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>

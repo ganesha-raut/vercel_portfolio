@@ -79,17 +79,9 @@ export default function Navigation({ activeSection, onSectionChange }: Navigatio
                   )}
                 >
                   {item.label}
-                  {/* Active indicator */}
-                  {isActive && (
-                    <motion.div
-                      layoutId="activeNav"
-                      className="absolute inset-0 rounded-lg bg-primary/10"
-                      transition={{
-                        type: 'spring',
-                        stiffness: 380,
-                        damping: 30,
-                      }}
-                    />
+                  {/* Active indicator - client-only to avoid hydration mismatch */}
+                  {isActive && mounted && (
+                    <div className="absolute inset-0 rounded-lg bg-primary/10" />
                   )}
                 </button>
               );
@@ -107,16 +99,8 @@ export default function Navigation({ activeSection, onSectionChange }: Navigatio
             >
               <Shield className="w-4 h-4" />
               Admin
-              {activeSection === 'admin' && (
-                <motion.div
-                  layoutId="activeNav"
-                  className="absolute inset-0 rounded-lg bg-primary/10"
-                  transition={{
-                    type: 'spring',
-                    stiffness: 380,
-                    damping: 30,
-                  }}
-                />
+              {activeSection === 'admin' && mounted && (
+                <div className="absolute inset-0 rounded-lg bg-primary/10" />
               )}
             </button>
 
