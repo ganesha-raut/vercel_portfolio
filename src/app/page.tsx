@@ -31,15 +31,14 @@ const ProjectDetail = dynamic(
 );
 
 export default function Home() {
-  const [activeSection, setActiveSection] = useState(() => {
-    if (typeof window !== 'undefined') {
-      return window.location.hash.replace('#', '') || 'hero';
-    }
-    return 'hero';
-  });
+  const [activeSection, setActiveSection] = useState('hero');
 
-  // Listen for hash changes (e.g., browser back/forward)
+  // Listen for hash changes (e.g., browser back/forward) and set initial section
   useEffect(() => {
+    // Set initial section from hash on mount (client-only)
+    const initialHash = window.location.hash.replace('#', '') || 'hero';
+    setActiveSection(initialHash);
+
     const handleHashChange = () => {
       const newHash = window.location.hash.replace('#', '') || 'hero';
       setActiveSection(newHash);

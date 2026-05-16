@@ -3,6 +3,12 @@ import { db } from '@/lib/db';
 import { verifyToken, generateToken } from '@/lib/auth';
 import { verifyTOTP } from '@/lib/totp';
 
+// In-memory rate limiting for 2FA attempts
+const totpAttempts = new Map<string, { attempts: number; lockedUntil: number | null }>();
+
+const MAX_2FA_ATTEMPTS = 3;
+const LOCK_DURATION = 60 * 60 * 1000; // 1 hour
+
 export async function POST(request: Request) {
   try {
     const body = await request.json();
@@ -19,7 +25,6 @@ export async function POST(request: Request) {
     }
 
     // Check if this is a pending 2FA token
-    // We verify the token is valid and the user has 2FA enabled
     const user = await db.user.findUnique({ where: { id: payload.userId } });
     if (!user || user.role !== 'admin') {
       return NextResponse.json({ error: 'Invalid user' }, { status: 401 });
@@ -29,11 +34,49 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: '2FA is not enabled for this account' }, { status: 400 });
     }
 
+    // Check if 2FA attempts are locked
+    const attemptKey = `2fa_${user.id}`;
+    const attemptData = totpAttempts.get(attemptKey);
+    if (attemptData?.lockedUntil && attemptData.lockedUntil > Date.now()) {
+      const remainingMinutes = Math.ceil((attemptData.lockedUntil - Date.now()) / 60000);
+      return NextResponse.json({
+        error: `2FA verification locked for ${remainingMinutes} minute${remainingMinutes !== 1 ? 's' : ''} due to too many failed attempts.`,
+        locked: true,
+        remainingMinutes,
+      }, { status: 429 });
+    }
+
+    // If lock has expired, reset
+    if (attemptData?.lockedUntil && attemptData.lockedUntil <= Date.now()) {
+      totpAttempts.delete(attemptKey);
+    }
+
     // Verify the TOTP code
     const isValid = verifyTOTP(totpCode, user.totpSecret);
     if (!isValid) {
-      return NextResponse.json({ error: 'Invalid verification code' }, { status: 401 });
+      const current = totpAttempts.get(attemptKey) || { attempts: 0, lockedUntil: null };
+      current.attempts += 1;
+
+      if (current.attempts >= MAX_2FA_ATTEMPTS) {
+        current.lockedUntil = Date.now() + LOCK_DURATION;
+        totpAttempts.set(attemptKey, current);
+        return NextResponse.json({
+          error: `2FA verification locked for 1 hour due to ${MAX_2FA_ATTEMPTS} failed attempts.`,
+          locked: true,
+          remainingMinutes: 60,
+        }, { status: 429 });
+      }
+
+      totpAttempts.set(attemptKey, current);
+      const remaining = MAX_2FA_ATTEMPTS - current.attempts;
+      return NextResponse.json({
+        error: `Invalid verification code. ${remaining} attempt${remaining !== 1 ? 's' : ''} remaining.`,
+        attemptsRemaining: remaining,
+      }, { status: 401 });
     }
+
+    // Successful 2FA - clear attempts
+    totpAttempts.delete(attemptKey);
 
     // Generate the full JWT token
     const token = await generateToken({

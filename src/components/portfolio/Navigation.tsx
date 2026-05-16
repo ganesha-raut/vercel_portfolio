@@ -2,7 +2,7 @@
 
 import { useCallback, useSyncExternalStore } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Menu, Sun, Moon, Terminal, Shield } from 'lucide-react';
+import { Menu, Sun, Moon, Terminal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from '@/components/ui/sheet';
 import { useTheme } from 'next-themes';
@@ -65,7 +65,9 @@ export default function Navigation({ activeSection, onSectionChange }: Navigatio
           <div className="hidden md:flex items-center gap-1">
             {navItems.map((item) => {
               const sectionId = item.href.replace('#', '');
-              const isActive = activeSection === sectionId;
+              // Use mounted to avoid hydration mismatch - on SSR, activeSection is 'hero'
+              // but on client it could be different from hash
+              const isActive = mounted && activeSection === sectionId;
 
               return (
                 <button
@@ -79,30 +81,13 @@ export default function Navigation({ activeSection, onSectionChange }: Navigatio
                   )}
                 >
                   {item.label}
-                  {/* Active indicator - client-only to avoid hydration mismatch */}
-                  {isActive && mounted && (
+                  {/* Active indicator */}
+                  {isActive && (
                     <div className="absolute inset-0 rounded-lg bg-primary/10" />
                   )}
                 </button>
               );
             })}
-
-            {/* Admin Link */}
-            <button
-              onClick={() => handleNavClick('admin')}
-              className={cn(
-                'relative px-4 py-2 text-sm font-medium transition-colors duration-300 rounded-lg flex items-center gap-1.5',
-                activeSection === 'admin'
-                  ? 'text-foreground'
-                  : 'text-muted-foreground hover:text-foreground'
-              )}
-            >
-              <Shield className="w-4 h-4" />
-              Admin
-              {activeSection === 'admin' && mounted && (
-                <div className="absolute inset-0 rounded-lg bg-primary/10" />
-              )}
-            </button>
 
             {/* Theme Toggle */}
             {mounted && (
@@ -188,7 +173,7 @@ export default function Navigation({ activeSection, onSectionChange }: Navigatio
                   {/* Nav items */}
                   {navItems.map((item, index) => {
                     const sectionId = item.href.replace('#', '');
-                    const isActive = activeSection === sectionId;
+                    const isActive = mounted && activeSection === sectionId;
 
                     return (
                       <motion.button
@@ -215,22 +200,7 @@ export default function Navigation({ activeSection, onSectionChange }: Navigatio
                     );
                   })}
 
-                  {/* Admin link in mobile */}
-                  <motion.button
-                    onClick={() => handleNavClick('admin')}
-                    initial={{ opacity: 0, x: 20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: navItems.length * 0.05 }}
-                    className={cn(
-                      'flex items-center gap-3 px-4 py-3 rounded-xl text-base font-medium transition-all duration-300 w-full text-left',
-                      activeSection === 'admin'
-                        ? 'bg-primary/10 text-foreground'
-                        : 'text-muted-foreground hover:text-foreground hover:bg-foreground/5'
-                    )}
-                  >
-                    <Shield className="w-4 h-4" />
-                    Admin
-                  </motion.button>
+
                 </div>
               </SheetContent>
             </Sheet>

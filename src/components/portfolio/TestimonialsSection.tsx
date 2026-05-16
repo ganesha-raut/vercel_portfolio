@@ -11,7 +11,20 @@ import {
   CarouselPrevious,
   type CarouselApi,
 } from '@/components/ui/carousel';
-import { Star, Quote } from 'lucide-react';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import { Button } from '@/components/ui/button';
+import { useToast } from '@/hooks/use-toast';
+import { Star, Quote, PenLine, Loader2, CheckCircle2 } from 'lucide-react';
 import Autoplay from 'embla-carousel-autoplay';
 
 interface TestimonialCardProps {
@@ -70,12 +83,80 @@ function TestimonialCard({ testimonial }: TestimonialCardProps) {
   );
 }
 
+interface ReviewFormData {
+  name: string;
+  role: string;
+  company: string;
+  rating: number;
+  content: string;
+}
+
+function WriteReviewCard({ onClick }: { onClick: () => void }) {
+  return (
+    <div className="glass-card rounded-2xl p-6 h-full flex flex-col items-center justify-center cursor-pointer group transition-all duration-300 hover:border-violet-500/40 hover:shadow-lg hover:shadow-violet-500/10"
+      onClick={onClick}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') onClick(); }}
+    >
+      <div className="w-14 h-14 rounded-full bg-gradient-to-br from-violet-500/20 to-cyan-500/20 flex items-center justify-center mb-4 group-hover:from-violet-500/30 group-hover:to-cyan-500/30 transition-all duration-300">
+        <PenLine className="w-6 h-6 dark:text-violet-400 text-violet-600" />
+      </div>
+      <h4 className="text-foreground font-semibold text-sm mb-1">Write a Review</h4>
+      <p className="text-muted-foreground text-xs text-center">
+        Share your experience working with me
+      </p>
+    </div>
+  );
+}
+
+function StarRatingInput({ value, onChange }: { value: number; onChange: (rating: number) => void }) {
+  const [hovered, setHovered] = useState(0);
+
+  return (
+    <div className="flex gap-1">
+      {Array.from({ length: 5 }).map((_, i) => (
+        <button
+          key={i}
+          type="button"
+          className="p-0.5 transition-transform hover:scale-110 focus:outline-none focus:ring-0"
+          onMouseEnter={() => setHovered(i + 1)}
+          onMouseLeave={() => setHovered(0)}
+          onClick={() => onChange(i + 1)}
+          aria-label={`Rate ${i + 1} star${i > 0 ? 's' : ''}`}
+        >
+          <Star
+            className={`w-6 h-6 transition-colors ${
+              i < (hovered || value)
+                ? 'text-yellow-400 fill-yellow-400'
+                : 'text-foreground/20'
+            }`}
+          />
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export default function TestimonialsSection() {
   const portfolioData = usePortfolio();
   const testimonials = portfolioData?.testimonials || fallbackTestimonials;
   const [api, setApi] = useState<CarouselApi>();
   const [current, setCurrent] = useState(0);
   const [count, setCount] = useState(0);
+
+  // Review dialog state
+  const [reviewDialogOpen, setReviewDialogOpen] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [formData, setFormData] = useState<ReviewFormData>({
+    name: '',
+    role: '',
+    company: '',
+    rating: 0,
+    content: '',
+  });
+
+  const { toast } = useToast();
 
   const onSelect = useCallback(() => {
     if (!api) return;
@@ -91,6 +172,82 @@ export default function TestimonialsSection() {
       api.off('select', onSelect);
     };
   }, [api, onSelect]);
+
+  const handleFormChange = (field: keyof ReviewFormData, value: string | number) => {
+    setFormData((prev) => ({ ...prev, [field]: value }));
+  };
+
+  const resetForm = () => {
+    setFormData({
+      name: '',
+      role: '',
+      company: '',
+      rating: 0,
+      content: '',
+    });
+  };
+
+  const handleSubmit = async () => {
+    if (!formData.name.trim() || !formData.role.trim() || !formData.content.trim()) {
+      toast({
+        title: 'Missing Fields',
+        description: 'Please fill in all required fields (Name, Role, and Review).',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    if (formData.rating === 0) {
+      toast({
+        title: 'Rating Required',
+        description: 'Please select a star rating for your review.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    setIsSubmitting(true);
+
+    try {
+      const response = await fetch('/api/testimonials', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: formData.name.trim(),
+          role: formData.role.trim(),
+          company: formData.company.trim(),
+          rating: formData.rating,
+          content: formData.content.trim(),
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to submit review');
+      }
+
+      toast({
+        title: 'Review Submitted!',
+        description: 'Thank you for sharing your experience. Your review has been received.',
+      });
+
+      resetForm();
+      setReviewDialogOpen(false);
+
+      // Refresh portfolio data to show the new testimonial
+      if (portfolioData?.refresh) {
+        portfolioData.refresh();
+      }
+    } catch (error) {
+      toast({
+        title: 'Submission Failed',
+        description: error instanceof Error ? error.message : 'Something went wrong. Please try again.',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   return (
     <section className="section-padding relative">
@@ -130,6 +287,12 @@ export default function TestimonialsSection() {
                   </div>
                 </CarouselItem>
               ))}
+              {/* Write a Review Card */}
+              <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3">
+                <div className="h-full py-2">
+                  <WriteReviewCard onClick={() => setReviewDialogOpen(true)} />
+                </div>
+              </CarouselItem>
             </CarouselContent>
 
             {/* Navigation Buttons */}
@@ -156,6 +319,120 @@ export default function TestimonialsSection() {
           </div>
         </div>
       </div>
+
+      {/* Write a Review Dialog */}
+      <Dialog open={reviewDialogOpen} onOpenChange={setReviewDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <PenLine className="w-5 h-5 dark:text-violet-400 text-violet-600" />
+              Write a Review
+            </DialogTitle>
+            <DialogDescription>
+              Share your experience working with me. Your feedback is greatly appreciated.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4 py-2">
+            {/* Name */}
+            <div className="space-y-2">
+              <Label htmlFor="review-name">
+                Name <span className="text-red-500">*</span>
+              </Label>
+              <Input
+                id="review-name"
+                placeholder="Your full name"
+                value={formData.name}
+                onChange={(e) => handleFormChange('name', e.target.value)}
+                disabled={isSubmitting}
+              />
+            </div>
+
+            {/* Role */}
+            <div className="space-y-2">
+              <Label htmlFor="review-role">
+                Role <span className="text-red-500">*</span>
+              </Label>
+              <Input
+                id="review-role"
+                placeholder="e.g. Product Manager, CTO, Developer"
+                value={formData.role}
+                onChange={(e) => handleFormChange('role', e.target.value)}
+                disabled={isSubmitting}
+              />
+            </div>
+
+            {/* Company */}
+            <div className="space-y-2">
+              <Label htmlFor="review-company">Company (optional)</Label>
+              <Input
+                id="review-company"
+                placeholder="Your company name"
+                value={formData.company}
+                onChange={(e) => handleFormChange('company', e.target.value)}
+                disabled={isSubmitting}
+              />
+            </div>
+
+            {/* Rating */}
+            <div className="space-y-2">
+              <Label>
+                Rating <span className="text-red-500">*</span>
+              </Label>
+              <StarRatingInput
+                value={formData.rating}
+                onChange={(rating) => handleFormChange('rating', rating)}
+              />
+            </div>
+
+            {/* Content */}
+            <div className="space-y-2">
+              <Label htmlFor="review-content">
+                Review <span className="text-red-500">*</span>
+              </Label>
+              <Textarea
+                id="review-content"
+                placeholder="Share your experience working with me..."
+                value={formData.content}
+                onChange={(e) => handleFormChange('content', e.target.value)}
+                disabled={isSubmitting}
+                rows={4}
+                className="resize-none"
+              />
+            </div>
+          </div>
+
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button
+              variant="secondary"
+              onClick={() => {
+                resetForm();
+                setReviewDialogOpen(false);
+              }}
+              disabled={isSubmitting}
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleSubmit}
+              disabled={isSubmitting}
+              className="bg-gradient-to-r from-violet-600 to-cyan-600 hover:from-violet-700 hover:to-cyan-700 text-white"
+            >
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Submitting...
+                </>
+              ) : (
+                <>
+                  <CheckCircle2 className="w-4 h-4 mr-2" />
+                  Submit Review
+                </>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }

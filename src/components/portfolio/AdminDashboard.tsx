@@ -193,6 +193,8 @@ export default function AdminDashboard() {
   const [tempToken, setTempToken] = useState<string>('');
   const [totpCode, setTotpCode] = useState('');
   const [verifying2FA, setVerifying2FA] = useState(false);
+  const [loginLocked, setLoginLocked] = useState(false);
+  const [lockMinutes, setLockMinutes] = useState(0);
 
   const { toast } = useToast();
 
@@ -367,6 +369,7 @@ export default function AdminDashboard() {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (loginLocked) return;
     setState(s => ({ ...s, loginLoading: true }));
     try {
       const res = await fetch('/api/admin/login', {
@@ -375,7 +378,13 @@ export default function AdminDashboard() {
         body: JSON.stringify({ email: loginEmail, password: loginPassword }),
       });
       const result = await res.json();
-      if (res.ok && result.requires2FA) {
+      if (res.status === 429 && result.locked) {
+        // Account locked
+        setLoginLocked(true);
+        setLockMinutes(result.remainingMinutes || 60);
+        toast({ title: 'Account Locked', description: result.error, variant: 'destructive' });
+        setState(s => ({ ...s, loginLoading: false }));
+      } else if (res.ok && result.requires2FA) {
         // 2FA is required - show verification screen
         setTempToken(result.tempToken);
         setRequires2FA(true);

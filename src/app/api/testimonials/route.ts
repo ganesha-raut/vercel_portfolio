@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
-import { getAuthenticatedAdmin, unauthorizedResponse } from '@/lib/admin-auth';
 
 export async function GET() {
   try {
@@ -17,9 +16,6 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
-    const admin = await getAuthenticatedAdmin(request);
-    if (!admin) return unauthorizedResponse();
-
     const body = await request.json();
     const { name, role, company, avatar, content, rating } = body;
 
@@ -27,13 +23,17 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'name, role, and content are required' }, { status: 400 });
     }
 
+    if (rating && (rating < 1 || rating > 5)) {
+      return NextResponse.json({ error: 'rating must be between 1 and 5' }, { status: 400 });
+    }
+
     const testimonial = await db.testimonial.create({
       data: {
-        name,
-        role,
-        company: company || '',
+        name: String(name).slice(0, 100),
+        role: String(role).slice(0, 100),
+        company: company ? String(company).slice(0, 100) : '',
         avatar: avatar || '',
-        content,
+        content: String(content).slice(0, 2000),
         rating: rating ?? 5,
       },
     });

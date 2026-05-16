@@ -27,7 +27,7 @@ export async function POST(request: Request) {
     if (!admin) return unauthorizedResponse();
 
     const body = await request.json();
-    const { title, description, icon, price, features, popular, order } = body;
+    const { title, description, icon, posterImage, price, features, popular, order } = body;
 
     if (!title || !description) {
       return NextResponse.json({ error: 'title and description are required' }, { status: 400 });
@@ -38,6 +38,7 @@ export async function POST(request: Request) {
         title,
         description,
         icon: icon || '',
+        posterImage: posterImage || '',
         price: price || '',
         features: Array.isArray(features) ? JSON.stringify(features) : features || '[]',
         popular: popular ?? false,

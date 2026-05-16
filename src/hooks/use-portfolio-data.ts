@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   projects as staticProjects,
   skillCategories as staticSkillCategories,
@@ -14,7 +14,7 @@ import {
   typingTexts as staticTypingTexts,
 } from '@/lib/portfolio-data';
 
-export interface PortfolioData {
+interface PortfolioDataInner {
   projects: typeof staticProjects;
   skillCategories: typeof staticSkillCategories;
   certificates: typeof staticCertificates;
@@ -32,7 +32,11 @@ export interface PortfolioData {
   loading: boolean;
 }
 
-const defaultData: PortfolioData = {
+export interface PortfolioData extends PortfolioDataInner {
+  refresh: () => void;
+}
+
+const defaultData: PortfolioDataInner = {
   projects: staticProjects,
   skillCategories: staticSkillCategories,
   certificates: staticCertificates,
@@ -50,58 +54,77 @@ const defaultData: PortfolioData = {
   loading: true,
 };
 
+function transformApiData(apiData: Record<string, unknown>): PortfolioDataInner {
+  const apiSkillCategories =
+    apiData.skillCategories && Object.keys(apiData.skillCategories as object).length
+      ? Object.entries(apiData.skillCategories as Record<string, unknown>).map(([name, skills]) => {
+          const skillArr = skills as Array<{ name: string; level: number; icon: string }>;
+          return {
+            name,
+            icon: skillArr[0]?.icon || '💻',
+            skills: skillArr.map((s) => ({ name: s.name, level: s.level })),
+          };
+        })
+      : staticSkillCategories;
+
+  const siteConfig = apiData.siteConfig as Record<string, unknown> | undefined;
+  const apiPersonalInfo = siteConfig?.personalInfo
+    ? { ...staticPersonalInfo, ...(siteConfig.personalInfo as typeof staticPersonalInfo) }
+    : staticPersonalInfo;
+
+  return {
+    projects: (apiData.projects as Array<unknown>)?.length ? apiData.projects as PortfolioDataInner['projects'] : staticProjects,
+    skillCategories: apiSkillCategories,
+    certificates: (apiData.certificates as Array<unknown>)?.length ? apiData.certificates as PortfolioDataInner['certificates'] : staticCertificates,
+    services: (apiData.services as Array<unknown>)?.length ? apiData.services as PortfolioDataInner['services'] : staticServices,
+    testimonials: (apiData.testimonials as Array<unknown>)?.length ? apiData.testimonials as PortfolioDataInner['testimonials'] : staticTestimonials,
+    timeline: (apiData.timeline as Array<unknown>)?.length ? apiData.timeline as PortfolioDataInner['timeline'] : staticTimeline,
+    socialLinks: (apiData.socialLinks as PortfolioDataInner['socialLinks']) || [],
+    techStack: staticTechStack,
+    personalInfo: apiPersonalInfo,
+    stats: (siteConfig?.stats as Array<unknown>)?.length ? siteConfig.stats as PortfolioDataInner['stats'] : staticStats,
+    typingTexts: (siteConfig?.typingTexts as Array<string>)?.length ? siteConfig.typingTexts as string[] : staticTypingTexts,
+    aboutFunFacts: Array.isArray(siteConfig?.about_fun_facts) ? siteConfig!.about_fun_facts as PortfolioDataInner['aboutFunFacts'] : [],
+    profilePhoto: (siteConfig?.profile_photo as string) || '',
+    resumeUrl: (siteConfig?.resume_url as string) || '',
+    loading: false,
+  };
+}
+
 export function usePortfolioData(): PortfolioData {
-  const [data, setData] = useState<PortfolioData>(defaultData);
+  const [data, setData] = useState<PortfolioDataInner>(defaultData);
+  const refreshRef = useRef<() => void>(() => {});
 
   useEffect(() => {
+    let cancelled = false;
+
     async function fetchData() {
       try {
         const res = await fetch('/api/portfolio-data');
-        if (!res.ok) return;
+        if (!res.ok || cancelled) return;
         const apiData = await res.json();
-
-        // Transform API skill categories to match static format
-        const apiSkillCategories =
-          apiData.skillCategories && Object.keys(apiData.skillCategories).length
-            ? Object.entries(apiData.skillCategories).map(([name, skills]: [string, unknown]) => {
-                const skillArr = skills as Array<{ name: string; level: number; icon: string }>;
-                return {
-                  name,
-                  icon: skillArr[0]?.icon || '💻',
-                  skills: skillArr.map((s) => ({ name: s.name, level: s.level })),
-                };
-              })
-            : staticSkillCategories;
-
-        // Get personalInfo from siteConfig, merge with static social defaults
-        const apiPersonalInfo = apiData.siteConfig?.personalInfo
-          ? { ...staticPersonalInfo, ...apiData.siteConfig.personalInfo }
-          : staticPersonalInfo;
-
-        setData({
-          projects: apiData.projects?.length ? apiData.projects : staticProjects,
-          skillCategories: apiSkillCategories,
-          certificates: apiData.certificates?.length ? apiData.certificates : staticCertificates,
-          services: apiData.services?.length ? apiData.services : staticServices,
-          testimonials: apiData.testimonials?.length ? apiData.testimonials : staticTestimonials,
-          timeline: apiData.timeline?.length ? apiData.timeline : staticTimeline,
-          socialLinks: apiData.socialLinks || [],
-          techStack: staticTechStack,
-          personalInfo: apiPersonalInfo,
-          stats: apiData.siteConfig?.stats?.length ? apiData.siteConfig.stats : staticStats,
-          typingTexts: apiData.siteConfig?.typingTexts?.length ? apiData.siteConfig.typingTexts : staticTypingTexts,
-          aboutFunFacts: Array.isArray(apiData.siteConfig?.about_fun_facts) ? apiData.siteConfig.about_fun_facts : [],
-          profilePhoto: (apiData.siteConfig?.profile_photo as string) || '',
-          resumeUrl: (apiData.siteConfig?.resume_url as string) || '',
-          loading: false,
-        });
+        if (!cancelled) {
+          setData(transformApiData(apiData));
+        }
       } catch {
-        // Keep static data as fallback
-        setData((prev) => ({ ...prev, loading: false }));
+        if (!cancelled) {
+          setData((prev) => ({ ...prev, loading: false }));
+        }
       }
     }
+
     fetchData();
+
+    refreshRef.current = () => {
+      fetchData();
+    };
+
+    return () => { cancelled = true; };
   }, []);
 
-  return data;
+  const refresh = useCallback(() => {
+    refreshRef.current();
+  }, []);
+
+  return useMemo(() => ({ ...data, refresh }), [data, refresh]);
 }

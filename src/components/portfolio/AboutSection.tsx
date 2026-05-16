@@ -75,21 +75,31 @@ const timelineItemVariants = {
   },
 };
 
-// Orbiting Icon Component
+// Orbiting Icon Component - improved with hover pause and tooltip
 function OrbitingIcon({
   tech,
   orbitRadius,
   orbitDuration,
   startAngle,
-  isHovered,
+  isPaused,
+  ringIndex,
 }: {
   tech: { name: string; icon: string };
   orbitRadius: number;
   orbitDuration: number;
   startAngle: number;
-  isHovered: boolean;
+  isPaused: boolean;
+  ringIndex: number;
 }) {
   const [showTooltip, setShowTooltip] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
+
+  // Ring-specific colors for subtle glow
+  const ringGlowColors = [
+    'hover:shadow-purple-500/30',
+    'hover:shadow-cyan-500/30',
+    'hover:shadow-pink-500/30',
+  ];
 
   return (
     <div
@@ -97,20 +107,23 @@ function OrbitingIcon({
       style={{
         // @ts-expect-error CSS custom properties
         '--orbit-radius': `${orbitRadius}px`,
-        '--orbit-duration': isHovered ? `${orbitDuration * 2}s` : `${orbitDuration}s`,
-        animationDelay: `${-startAngle / 360 * orbitDuration}s`,
+        '--orbit-duration': isPaused || isHovered ? `${orbitDuration * 4}s` : `${orbitDuration}s`,
+        animationDelay: `${(-startAngle / 360) * orbitDuration}s`,
         marginTop: '-20px',
         marginLeft: '-20px',
       }}
-      onMouseEnter={() => setShowTooltip(true)}
-      onMouseLeave={() => setShowTooltip(false)}
+      onMouseEnter={() => { setShowTooltip(true); setIsHovered(true); }}
+      onMouseLeave={() => { setShowTooltip(false); setIsHovered(false); }}
     >
-      <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-lg bg-[var(--glass-card-bg)] backdrop-blur-xl border border-[var(--glass-card-border)] shadow-[var(--glass-card-shadow)] flex items-center justify-center text-lg sm:text-xl transition-all duration-300 hover:scale-110 hover:shadow-lg hover:shadow-violet-500/20 cursor-default relative">
+      <div
+        className={`w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-[var(--glass-card-bg)] backdrop-blur-xl border border-[var(--glass-card-border)] shadow-[var(--glass-card-shadow)] flex items-center justify-center text-lg sm:text-xl transition-all duration-500 hover:scale-125 hover:shadow-lg ${ringGlowColors[ringIndex % 3]} cursor-default relative`}
+      >
         <TechIcon name={tech.name} size={22} fallback={tech.icon} />
         {/* Tooltip */}
         {showTooltip && (
-          <div className="absolute -bottom-8 left-1/2 -translate-x-1/2 px-2 py-1 rounded-md bg-foreground text-background text-xs font-medium whitespace-nowrap z-50 pointer-events-none">
+          <div className="absolute -bottom-9 left-1/2 -translate-x-1/2 px-2.5 py-1 rounded-lg bg-foreground text-background text-xs font-semibold whitespace-nowrap z-50 pointer-events-none shadow-lg">
             {tech.name}
+            <div className="absolute -top-1 left-1/2 -translate-x-1/2 w-2 h-2 bg-foreground rotate-45" />
           </div>
         )}
       </div>
@@ -135,13 +148,22 @@ export default function AboutSection() {
       }))
     : defaultFunFacts;
 
-  // Orbiting tech icons data - first 8 items from techStack
-  const orbitingIcons = techStackData.slice(0, 8).map((tech, i) => ({
-    ...tech,
-    orbitRadius: 110 + (i % 3) * 18,
-    orbitDuration: 12 + i * 1.5,
-    startAngle: (i / 8) * 360,
-  }));
+  // 12 Orbiting tech icons in 3 rings (4 icons per ring)
+  const orbitingIcons = techStackData.slice(0, 12).map((tech, i) => {
+    const ringIndex = Math.floor(i / 4); // 0, 1, 2
+    const posInRing = i % 4; // 0, 1, 2, 3
+    const orbitRadii = [85, 120, 155]; // inner, middle, outer
+    const orbitDurations = [12, 18, 25]; // slower for outer rings
+    const startAngle = (posInRing / 4) * 360 + ringIndex * 30; // offset each ring
+
+    return {
+      ...tech,
+      orbitRadius: orbitRadii[ringIndex],
+      orbitDuration: orbitDurations[ringIndex],
+      startAngle,
+      ringIndex,
+    };
+  });
 
   const sectionRef = useRef<HTMLDivElement>(null);
   const isInView = useInView(sectionRef, { once: true, margin: '-100px' });
@@ -206,19 +228,29 @@ export default function AboutSection() {
               {/* Shimmer overlay */}
               <div className="absolute inset-0 animate-shimmer pointer-events-none rounded-2xl" />
 
+              {/* Subtle gradient background overlay */}
+              <div className="absolute inset-0 rounded-2xl bg-gradient-to-br from-purple-500/[0.03] via-transparent to-cyan-500/[0.03] pointer-events-none" />
+
               {/* Orbiting Icons Container with Profile Photo */}
               <div
-                className="relative mx-auto mb-6"
-                style={{ width: '280px', height: '280px' }}
+                className="relative mx-auto mb-6 w-[340px] h-[340px] lg:w-[380px] lg:h-[380px]"
                 onMouseEnter={() => setIsProfileHovered(true)}
                 onMouseLeave={() => setIsProfileHovered(false)}
               >
+                {/* Pulsing glow effect around profile photo */}
+                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[5]">
+                  <div className="w-40 h-40 lg:w-44 lg:h-44 rounded-full bg-gradient-to-br from-purple-500/20 via-cyan-500/20 to-pink-500/20 animate-pulse" />
+                </div>
+                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[5]">
+                  <div className="w-48 h-48 lg:w-52 lg:h-52 rounded-full bg-gradient-to-br from-purple-500/10 via-cyan-500/10 to-pink-500/10 animate-pulse" style={{ animationDelay: '0.5s' }} />
+                </div>
+
                 {/* Central Profile Photo */}
                 <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-10">
                   <div className="relative">
-                    <div className="w-28 h-28 rounded-full bg-gradient-to-br from-purple-500 via-cyan-500 to-pink-500 p-[3px]">
+                    <div className="w-36 h-36 lg:w-40 lg:h-40 rounded-full bg-gradient-to-br from-purple-500 via-cyan-500 to-pink-500 p-[4px] shadow-lg shadow-purple-500/20">
                       {profilePhoto ? (
-                        <div className="w-full h-full rounded-full overflow-hidden">
+                        <div className="w-full h-full rounded-full overflow-hidden bg-background">
                           <img
                             src={profilePhoto}
                             alt={personalInfo.name}
@@ -226,20 +258,22 @@ export default function AboutSection() {
                             onError={(e) => {
                               const target = e.target as HTMLImageElement;
                               target.style.display = 'none';
-                              target.parentElement!.innerHTML = `<span class=\"w-full h-full rounded-full bg-background flex items-center justify-center text-4xl font-bold gradient-text\">${personalInfo.name.charAt(0)}</span>`;
+                              if (target.parentElement) {
+                                target.parentElement.innerHTML = `<span class="w-full h-full rounded-full bg-background flex items-center justify-center text-5xl font-bold gradient-text">${personalInfo.name.charAt(0)}</span>`;
+                              }
                             }}
                           />
                         </div>
                       ) : (
-                        <div className="w-full h-full rounded-full bg-background flex items-center justify-center text-4xl font-bold gradient-text">
+                        <div className="w-full h-full rounded-full bg-background flex items-center justify-center text-5xl font-bold gradient-text">
                           {personalInfo.name.charAt(0)}
                         </div>
                       )}
                     </div>
                     {/* Status dot */}
-                    <div className="absolute bottom-1 right-1">
-                      <div className="w-5 h-5 bg-emerald-500 rounded-full border-2 border-background" />
-                      <div className="absolute inset-0 w-5 h-5 bg-emerald-500 rounded-full animate-pulse-ring" />
+                    <div className="absolute bottom-2 right-2">
+                      <div className="w-6 h-6 bg-emerald-500 rounded-full border-3 border-background" />
+                      <div className="absolute inset-0 w-6 h-6 bg-emerald-500 rounded-full animate-pulse-ring" />
                     </div>
                   </div>
                 </div>
@@ -247,20 +281,24 @@ export default function AboutSection() {
                 {/* Orbiting Icons */}
                 {orbitingIcons.map((item, i) => (
                   <OrbitingIcon
-                    key={item.name}
+                    key={`${item.name}-${i}`}
                     tech={item}
                     orbitRadius={item.orbitRadius}
                     orbitDuration={item.orbitDuration}
                     startAngle={item.startAngle}
-                    isHovered={isProfileHovered}
+                    isPaused={isProfileHovered}
+                    ringIndex={item.ringIndex}
                   />
                 ))}
 
-                {/* Subtle orbit path ring */}
+                {/* Visible orbit path rings */}
                 <div className="absolute inset-0 pointer-events-none">
-                  <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[220px] h-[220px] rounded-full border border-foreground/5" />
-                  <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[256px] h-[256px] rounded-full border border-foreground/5" />
-                  <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[292px] h-[292px] rounded-full border border-foreground/3" />
+                  {/* Inner ring */}
+                  <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[170px] h-[170px] lg:w-[170px] lg:h-[170px] rounded-full border border-foreground/[0.08] dark:border-foreground/[0.06]" />
+                  {/* Middle ring */}
+                  <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[240px] h-[240px] lg:w-[240px] lg:h-[240px] rounded-full border border-foreground/[0.08] dark:border-foreground/[0.06]" />
+                  {/* Outer ring */}
+                  <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[310px] h-[310px] lg:w-[350px] lg:h-[350px] rounded-full border border-foreground/[0.06] dark:border-foreground/[0.04]" />
                 </div>
               </div>
 

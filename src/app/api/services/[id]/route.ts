@@ -8,6 +8,7 @@ function parseService(s: {
   title: string;
   description: string;
   icon: string;
+  posterImage: string;
   price: string;
   features: string;
   popular: boolean;
@@ -17,6 +18,7 @@ function parseService(s: {
 }) {
   return {
     ...s,
+    posterImage: s.posterImage || '',
     features: safeJsonParse<string[]>(s.features, []),
   };
 }
@@ -57,7 +59,7 @@ export async function PUT(
     }
 
     const updateData: Record<string, unknown> = {};
-    const allowedFields = ['title', 'description', 'icon', 'price', 'popular', 'order'];
+    const allowedFields = ['title', 'description', 'icon', 'posterImage', 'price', 'popular', 'order'];
 
     for (const field of allowedFields) {
       if (body[field] !== undefined) {
