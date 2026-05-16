@@ -31,13 +31,13 @@ export async function GET() {
     }));
 
     // Group skills by category
-    const skillCategories = skills.reduce<Record<string, typeof skills>>((acc, skill) => {
+    const skillCategories = (skills as any[]).reduce((acc: Record<string, any[]>, skill: any) => {
       if (!acc[skill.category]) {
         acc[skill.category] = [];
       }
       acc[skill.category].push(skill);
       return acc;
-    }, {});
+    }, {} as Record<string, any[]>);
 
     // Parse site config into key-value map
     const configMap: Record<string, unknown> = {};
