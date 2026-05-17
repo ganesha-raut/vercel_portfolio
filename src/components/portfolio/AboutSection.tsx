@@ -25,16 +25,11 @@ import { usePortfolio } from '@/components/portfolio/PortfolioDataProvider';
 import { personalInfo as fallbackPersonalInfo, timeline as fallbackTimeline, techStack as fallbackTechStack } from '@/lib/portfolio-data';
 import { FormattedName, NameInitialsBadge } from '@/components/FormattedName';
 
-// Helper: Get first character of name (after HTML entity decoding)
+// Helper: Get first character of name as-is
 function getFirstCharOfName(name?: string): string {
   if (!name) return '?';
-  // Decode HTML entities to get actual first char
-  const decoded = name
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&amp;/g, '&')
-    .trim();
-  return decoded.charAt(0).toUpperCase() || '?';
+  const trimmed = name.trim();
+  return trimmed.charAt(0).toUpperCase() || '?';
 }
 
 // Default fun facts (used when no API data available)

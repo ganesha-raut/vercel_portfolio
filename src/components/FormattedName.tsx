@@ -18,19 +18,15 @@ interface FormattedNameProps {
   as?: 'span' | 'div' | 'h1' | 'h2' | 'h3';
 }
 
-// Escape HTML special characters to display them as text (not tags)
-function escapeName(name?: string): string {
+// Just return name as-is - React auto-escapes JSX text content
+function cleanName(name?: string): string {
   if (!name) return '';
-  return name
-    .replace(/&/g, '&amp;')   // Must be first!
-    .replace(/</g, '&lt;')    // Convert < to &lt; so it displays as <
-    .replace(/>/g, '&gt;')    // Convert > to &gt; so it displays as >
-    .trim();
+  return name.trim();
 }
 
 // Parse name into parts (e.g., "Ganesha Raut" -> ["Ganesha", "Raut"])
 function parseNameParts(name: string): { first: string; last: string } {
-  const parts = escapeName(name).split(/\s+/);
+  const parts = cleanName(name).split(/\s+/);
   return {
     first: parts[0] || '',
     last: parts.slice(1).join(' ') || '',
@@ -39,8 +35,8 @@ function parseNameParts(name: string): { first: string; last: string } {
 
 // Get initials from name
 function getInitials(name?: string): string {
-  const escaped = escapeName(name);
-  const parts = escaped.split(/\s+/);
+  const clean = cleanName(name);
+  const parts = clean.split(/\s+/);
   return parts.slice(0, 2).map(p => p.charAt(0).toUpperCase()).join('');
 }
 
@@ -52,9 +48,9 @@ export function FormattedName({
   variant = 'gradient',
   as: Component = 'span',
 }: FormattedNameProps) {
-  const escaped = escapeName(name);
+  const clean = cleanName(name);
   
-  if (!escaped) {
+  if (!clean) {
     return <Component className={className}>Portfolio</Component>;
   }
 
@@ -79,7 +75,7 @@ export function FormattedName({
   return (
     <Component className={`${sizeClasses[size]} ${variantClasses[variant]} ${className}`.trim()}>
       {icon}
-      {escaped}
+      {clean}
     </Component>
   );
 }
@@ -97,13 +93,13 @@ export function FormattedNameSplit({
   firstNameClassName?: string;
   lastNameClassName?: string;
 }) {
-  const escaped = escapeName(name);
+  const clean = cleanName(name);
   
-  if (!escaped) {
+  if (!clean) {
     return <span className={className}>Portfolio</span>;
   }
 
-  const { first, last } = parseNameParts(escaped);
+  const { first, last } = parseNameParts(clean);
 
   return (
     <span className={className}>

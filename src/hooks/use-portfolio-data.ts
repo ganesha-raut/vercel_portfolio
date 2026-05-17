@@ -73,17 +73,6 @@ function stripHtmlTags(str: string): string {
   return str.replace(/<[^>]*>/g, '').trim();
 }
 
-// Escape HTML special characters so they display as text, not tags
-function escapeHtmlCharacters(str: string): string {
-  return str
-    .replace(/&/g, '&amp;')   // Must be first!
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;')
-    .trim();
-}
-
 function transformApiData(apiData: Record<string, unknown>): PortfolioDataInner {
   const siteConfig = apiData.siteConfig as Record<string, unknown> | undefined;
   const rawCategoryIcons = siteConfig?.categoryIcons;
@@ -117,8 +106,8 @@ function transformApiData(apiData: Record<string, unknown>): PortfolioDataInner 
     ? {
         ...staticPersonalInfo,
         ...rawPersonalInfo,
-        // Escape HTML special characters in name so they display as text (e.g., <Ganesh> shows as &lt;Ganesh&gt;)
-        name: rawPersonalInfo.name ? escapeHtmlCharacters(rawPersonalInfo.name) : staticPersonalInfo.name,
+        // Just trim - React auto-escapes JSX text content so special chars display safely
+        name: rawPersonalInfo.name ? (typeof rawPersonalInfo.name === 'string' ? rawPersonalInfo.name.trim() : '') : staticPersonalInfo.name,
         social: {
           ...staticPersonalInfo.social,
           ...(rawPersonalInfo.social || {}),
