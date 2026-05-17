@@ -158,7 +158,9 @@ function useTypingEffect(texts: string[], typingSpeed = 80, deletingSpeed = 40, 
   const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
-    const currentText = texts[textIndex];
+    if (!texts || texts.length === 0) return;
+    const currentText = texts[textIndex] || '';
+    if (!currentText) return;
 
     const timeout = setTimeout(
       () => {

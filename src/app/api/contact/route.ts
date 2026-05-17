@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
-import { sendEmail, buildConfirmationEmailHtml } from '@/lib/email';
+import { sendEmail, buildConfirmationEmailHtml, buildAdminNotificationEmailHtml } from '@/lib/email';
 
 export async function POST(request: NextRequest) {
   try {
@@ -31,6 +31,16 @@ export async function POST(request: NextRequest) {
     ).catch((err) => {
       console.error('Failed to send confirmation email:', err);
     });
+
+    // Notify the admin via email
+    const siteConfig = await db.siteConfig.findFirst({ where: { key: 'smtp_user' } });
+    if (siteConfig?.value) {
+      sendEmail(
+        siteConfig.value,
+        `New Message from ${name}: ${subject}`,
+        buildAdminNotificationEmailHtml(name, email, subject, message)
+      ).catch((err) => console.error('Failed to send admin notification:', err));
+    }
 
     return NextResponse.json(
       { message: 'Message sent successfully!', id: contactMessage.id },

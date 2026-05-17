@@ -155,3 +155,19 @@ export function buildReplyEmailHtml(name: string, originalSubject: string, reply
 </body>
 </html>`;
 }
+
+export function buildAdminNotificationEmailHtml(name: string, email: string, subject: string, message: string): string {
+  return `<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"></head>
+<body style="font-family: sans-serif; background: #f9fafb; padding: 20px;">
+  <div style="max-width: 600px; margin: 0 auto; background: white; padding: 30px; border-radius: 8px;">
+    <h2 style="color: #1f2937; margin-top: 0;">New Contact Form Submission</h2>
+    <p><strong>From:</strong> ${name} &lt;${email}&gt;</p>
+    <p><strong>Subject:</strong> ${subject}</p>
+    <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 20px 0;" />
+    <p style="color: #4b5563; white-space: pre-wrap;">${message}</p>
+  </div>
+</body>
+</html>`;
+}

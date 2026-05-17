@@ -70,19 +70,26 @@ const defaultData: PortfolioDataInner = {
 };
 
 function transformApiData(apiData: Record<string, unknown>): PortfolioDataInner {
-  const apiSkillCategories =
-    apiData.skillCategories && Object.keys(apiData.skillCategories as object).length
-      ? Object.entries(apiData.skillCategories as Record<string, unknown>).map(([name, skills]) => {
-          const skillArr = skills as Array<{ name: string; level: number; icon: string }>;
+  const siteConfig = apiData.siteConfig as Record<string, unknown> | undefined;
+  const categoryIcons = (siteConfig?.categoryIcons as Record<string, string>) || {};
+  
+  const allCategoryNames = new Set([
+    ...Object.keys(apiData.skillCategories || {}),
+    ...Object.keys(categoryIcons)
+  ]);
+
+  const apiSkillCategories = allCategoryNames.size > 0
+      ? Array.from(allCategoryNames).map((name) => {
+          const skillArr = ((apiData.skillCategories as Record<string, unknown>)?.[name] || []) as Array<{ name: string; level: number; icon: string }>;
           return {
             name,
-            icon: skillArr[0]?.icon || '💻',
+            icon: categoryIcons[name] || skillArr[0]?.icon || '💻',
             skills: skillArr.map((s) => ({ name: s.name, level: s.level })),
           };
         })
       : staticSkillCategories;
 
-  const siteConfig = apiData.siteConfig as Record<string, unknown> | undefined;
+
   const apiPersonalInfo = siteConfig?.personalInfo
     ? { 
         ...staticPersonalInfo, 

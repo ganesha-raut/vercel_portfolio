@@ -276,11 +276,38 @@ export default function AdminDashboard() {
         subscribers: allData.subscribers || [],
         loading: false,
       }));
-    } catch {
-      toast({ title: 'Error', description: 'Failed to fetch data', variant: 'destructive' });
+    } catch (err) {
+      if ((err as Error).message !== 'Authentication required') {
+        toast({ title: 'Error', description: 'Failed to fetch data', variant: 'destructive' });
+      }
       setState(s => ({ ...s, loading: false }));
     }
   }, [apiFetch, toast]);
+
+  const saveSkillCategory = useCallback(async (data: Record<string, unknown>) => {
+    setSaving(true);
+    try {
+      const currentIcons = (state.siteConfig.categoryIcons as Record<string, string>) || {};
+      const updatedIcons = { ...currentIcons };
+      
+      if (editingItem && editingItem.name && editingItem.name !== data.name) {
+        delete updatedIcons[editingItem.name as string];
+      }
+      
+      updatedIcons[data.name as string] = data.icon as string;
+      
+      await apiFetch('/api/site-config', { method: 'PUT', body: JSON.stringify({ categoryIcons: updatedIcons }) });
+      toast({ title: 'Success', description: 'Category saved successfully' });
+      setDialogOpen(false);
+      setEditingItem(null);
+      apiFetch('/api/admin/revalidate', { method: 'POST' }).catch(console.error);
+      fetchAllData();
+    } catch (err) {
+      toast({ title: 'Error', description: 'Failed to save category', variant: 'destructive' });
+    } finally {
+      setSaving(false);
+    }
+  }, [apiFetch, toast, fetchAllData, state.siteConfig, editingItem]);
 
   const createItem = useCallback(async (endpoint: string, data: Record<string, unknown>) => {
     setSaving(true);
@@ -318,6 +345,11 @@ export default function AdminDashboard() {
     try {
       if (endpoint === 'contact-messages') {
         await apiFetch(`/api/${endpoint}?id=${id}`, { method: 'DELETE' });
+      } else if (endpoint === 'skillCategory') {
+        const currentIcons = (state.siteConfig.categoryIcons as Record<string, string>) || {};
+        const updatedIcons = { ...currentIcons };
+        delete updatedIcons[id];
+        await apiFetch('/api/site-config', { method: 'PUT', body: JSON.stringify({ categoryIcons: updatedIcons }) });
       } else {
         await apiFetch(`/api/${endpoint}/${id}`, { method: 'DELETE' });
       }
@@ -902,22 +934,64 @@ export default function AdminDashboard() {
   // ==================== RENDER: SKILLS ====================
 
   const renderSkills = () => {
-    const grouped = state.skills.reduce<Record<string, Skill[]>>((acc, skill) => {
-      if (!acc[skill.category]) acc[skill.category] = [];
-      acc[skill.category].push(skill);
-      return acc;
-    }, {});
+    const categoryIcons = (state.siteConfig.categoryIcons as Record<string, string>) || {};
+    const grouped: Record<string, Skill[]> = {};
+    
+    // Initialize all explicit categories
+    Object.keys(categoryIcons).forEach(cat => grouped[cat] = []);
+    
+    // Group skills
+    state.skills.forEach((skill) => {
+      if (!grouped[skill.category]) grouped[skill.category] = [];
+      grouped[skill.category].push(skill);
+    });
 
     return (
       <div className="space-y-4">
-        {renderSectionHeader('Skills', state.skills.length, () => openCreateDialog('skill'))}
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-2xl font-bold tracking-tight">Skills & Categories</h2>
+          <div className="flex gap-2">
+            <Button onClick={() => openCreateDialog('skillCategory')} variant="outline" className="gap-2">
+              <Plus className="w-4 h-4" /> Add Category
+            </Button>
+            <Button onClick={() => openCreateDialog('skill')} className="bg-gradient-to-r from-violet-600 to-cyan-600 hover:from-violet-700 hover:to-cyan-700 text-white gap-2 border-0">
+              <Plus className="w-4 h-4" /> Add Skill
+            </Button>
+          </div>
+        </div>
+        
         {Object.entries(grouped).map(([category, skills]) => (
           <Card key={category} className="glass-card border-border">
-            <CardHeader className="pb-3">
-              <CardTitle className="text-lg flex items-center gap-2">
+            <CardHeader className="pb-3 flex flex-row items-center justify-between space-y-0">
+              <CardTitle className="text-lg flex items-center gap-3">
+                <div className="w-6 h-6 flex items-center justify-center">
+                  <TechIcon name={category} fallback={categoryIcons[category] || (skills[0]?.icon)} size={20} />
+                </div>
                 <Badge variant="outline" className="border-cyan-500/30 text-cyan-500">{category}</Badge>
-                <span className="text-muted-foreground text-sm font-normal">({skills.length})</span>
+                <span className="text-muted-foreground text-sm font-normal">({skills.length} skills)</span>
               </CardTitle>
+              <div className="flex items-center gap-1">
+                <Button size="icon" variant="ghost" className="h-8 w-8 text-muted-foreground hover:text-foreground" onClick={() => openEditDialog('skillCategory', { name: category, icon: categoryIcons[category] || '' })}>
+                  <Pencil className="w-4 h-4" />
+                </Button>
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button size="icon" variant="ghost" className="h-8 w-8 text-muted-foreground hover:text-destructive">
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent className="bg-card border-border">
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Delete Category</AlertDialogTitle>
+                      <AlertDialogDescription>Are you sure you want to delete the category &ldquo;{category}&rdquo;? (Skills in this category will not be deleted, but they may be hidden if they have no other category).</AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>Cancel</AlertDialogCancel>
+                      <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={() => deleteItem('skillCategory', category)}>Delete</AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              </div>
             </CardHeader>
             <CardContent>
               <div className="space-y-2">
@@ -1554,6 +1628,8 @@ export default function AdminDashboard() {
     switch (dialogType) {
       case 'project':
         return <ProjectForm item={isEditing ? editingItem : null} saving={saving} onSave={(data) => isEditing ? updateItem('projects', (editingItem as unknown as Project).id, data) : createItem('projects', data)} onClose={() => { setDialogOpen(false); setEditingItem(null); }} />;
+      case 'skillCategory':
+        return <SkillCategoryForm item={isEditing ? editingItem : null} saving={saving} onSave={saveSkillCategory} onClose={() => { setDialogOpen(false); setEditingItem(null); }} />;
       case 'skill':
         return <SkillForm item={isEditing ? editingItem : null} saving={saving} onSave={(data) => isEditing ? updateItem('skills', (editingItem as unknown as Skill).id, data) : createItem('skills', data)} onClose={() => { setDialogOpen(false); setEditingItem(null); }} />;
       case 'certificate':
@@ -1846,6 +1922,49 @@ function ProjectForm({ item, saving, onSave, onClose }: {
           <Button type="submit" disabled={saving} className="bg-gradient-to-r from-violet-500 to-cyan-500 text-white">
             {saving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Check className="w-4 h-4 mr-2" />}
             {project ? 'Update' : 'Create'}
+          </Button>
+        </DialogFooter>
+      </form>
+    </DialogContent>
+  );
+}
+
+function SkillCategoryForm({ item, saving, onSave, onClose }: {
+  item: Record<string, unknown> | null;
+  saving: boolean;
+  onSave: (data: Record<string, unknown>) => void;
+  onClose: () => void;
+}) {
+  const [form, setForm] = useState({
+    name: (item?.name as string) || '',
+    icon: (item?.icon as string) || '',
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    onSave(form);
+  };
+
+  return (
+    <DialogContent className="bg-card border-border max-w-md">
+      <DialogHeader>
+        <DialogTitle className="text-foreground">{item ? 'Edit Category' : 'New Category'}</DialogTitle>
+        <DialogDescription className="text-muted-foreground">Manage skill category details.</DialogDescription>
+      </DialogHeader>
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="space-y-2">
+          <Label>Category Name *</Label>
+          <Input value={form.name} onChange={e => setForm(s => ({ ...s, name: e.target.value }))} required className="bg-input border-border" placeholder="e.g. Frontend" />
+        </div>
+        <div className="space-y-2">
+          <Label>Icon (Optional, auto-generates from name)</Label>
+          <Input value={form.icon} onChange={e => setForm(s => ({ ...s, icon: e.target.value }))} className="bg-input border-border" placeholder="e.g. 💻 or https://... image URL" />
+        </div>
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={onClose} className="border-border">Cancel</Button>
+          <Button type="submit" disabled={saving} className="bg-gradient-to-r from-violet-500 to-cyan-500 text-white">
+            {saving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Check className="w-4 h-4 mr-2" />}
+            {item ? 'Update' : 'Create'}
           </Button>
         </DialogFooter>
       </form>
