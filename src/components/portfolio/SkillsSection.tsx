@@ -158,7 +158,7 @@ export default function SkillsSection() {
                         <CardContent className="p-3 sm:p-5">
                           <div className="flex justify-between items-center mb-3">
                             <div className="flex items-center gap-2">
-                              <TechIcon name={skill.name} size={18} />
+                              <TechIcon name={skill.name} size={18} fallback={(skill as any).icon || undefined} />
                               <span className="font-medium text-foreground text-sm group-hover:text-purple-600 dark:group-hover:text-purple-400 transition-colors duration-300">
                                 {skill.name}
                               </span>

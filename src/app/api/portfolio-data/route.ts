@@ -2,7 +2,9 @@ import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { safeJsonParse } from '@/lib/json-utils';
 
-export const revalidate = 86400; // Cache for 24 hours unless manually revalidated
+// Disable caching for portfolio-data to ensure updates appear immediately
+// Set to 0 for no caching, or use revalidate() in admin routes to clear cache on updates
+export const revalidate = 60; // Cache for 60 seconds - admin updates will clear this
 
 export async function GET() {
   try {
@@ -47,7 +49,8 @@ export async function GET() {
       configMap[config.key] = safeJsonParse(config.value, config.value);
     }
 
-    return NextResponse.json({
+    // Set headers to prevent aggressive browser caching
+    const response = NextResponse.json({
       projects: parsedProjects,
       skills,
       skillCategories,
@@ -58,6 +61,11 @@ export async function GET() {
       timeline,
       siteConfig: configMap,
     });
+
+    // Add cache-control headers for better control
+    response.headers.set('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
+    
+    return response;
   } catch (error) {
     console.error('Failed to fetch portfolio data:', error);
     return NextResponse.json({ error: 'Failed to fetch portfolio data' }, { status: 500 });

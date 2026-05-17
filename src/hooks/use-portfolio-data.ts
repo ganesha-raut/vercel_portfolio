@@ -88,14 +88,16 @@ function transformApiData(apiData: Record<string, unknown>): PortfolioDataInner 
   ]);
 
   const apiSkillCategories = allCategoryNames.size > 0
-      ? Array.from(allCategoryNames).map((name) => {
-          const skillArr = ((apiData.skillCategories as Record<string, unknown>)?.[name] || []) as Array<{ name: string; level: number; icon: string }>;
-          return {
-            name,
-            icon: categoryIcons[name] || skillArr[0]?.icon || '💻',
-            skills: skillArr.map((s) => ({ name: s.name, level: s.level })),
-          };
-        })
+      ? Array.from(allCategoryNames)
+          .filter(name => name.trim() !== '' && isNaN(Number(name))) // Filter out empty/numeric keys
+          .map((name) => {
+            const skillArr = ((apiData.skillCategories as Record<string, unknown>)?.[name] || []) as Array<{ name: string; level: number; icon: string }>;
+            return {
+              name,
+              icon: categoryIcons[name] || skillArr[0]?.icon || '', // Category icon from admin OR first skill icon OR empty
+              skills: skillArr.map((s) => ({ name: s.name, level: s.level, icon: s.icon || '' })), // ✅ KEEP skill.icon!
+            };
+          })
       : staticSkillCategories;
 
 
@@ -135,17 +137,31 @@ function transformApiData(apiData: Record<string, unknown>): PortfolioDataInner 
 export function usePortfolioData(): PortfolioData {
   const [data, setData] = useState<PortfolioDataInner>(defaultData);
   const refreshRef = useRef<() => void>(() => {});
+  const lastFetchRef = useRef<number>(0);
+  const pollIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
     let cancelled = false;
 
     async function fetchData() {
       try {
-        const res = await fetch(API.PORTFOLIO_DATA);
+        // Add cache-busting headers and timestamp to force fresh data
+        const timestamp = Date.now();
+        const url = `${API.PORTFOLIO_DATA}?t=${timestamp}`;
+        
+        const res = await fetch(url, {
+          headers: {
+            'Cache-Control': 'no-cache, no-store, must-revalidate',
+            'Pragma': 'no-cache',
+            'Expires': '0',
+          },
+        });
+        
         if (!res.ok || cancelled) return;
         const apiData = await res.json();
         if (!cancelled) {
           setData(transformApiData(apiData));
+          lastFetchRef.current = timestamp;
         }
       } catch {
         if (!cancelled) {
@@ -154,13 +170,36 @@ export function usePortfolioData(): PortfolioData {
       }
     }
 
+    // Initial fetch
     fetchData();
 
     refreshRef.current = () => {
       fetchData();
     };
 
-    return () => { cancelled = true; };
+    // Setup polling - refetch every 30 seconds to catch admin updates
+    pollIntervalRef.current = setInterval(() => {
+      fetchData();
+    }, 30000);
+
+    // Setup focus listener - refetch when user returns to tab
+    const handleFocus = () => {
+      fetchData();
+    };
+
+    if (typeof window !== 'undefined') {
+      window.addEventListener('focus', handleFocus);
+    }
+
+    return () => {
+      cancelled = true;
+      if (pollIntervalRef.current) {
+        clearInterval(pollIntervalRef.current);
+      }
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('focus', handleFocus);
+      }
+    };
   }, []);
 
   const refresh = useCallback(() => {
