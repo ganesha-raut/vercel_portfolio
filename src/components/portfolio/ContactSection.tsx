@@ -178,14 +178,14 @@ export default function ContactSection() {
       color: 'dark:text-violet-400 text-violet-600',
       bg: 'bg-violet-500/10',
     },
-    {
+    ...(personalInfo.phone ? [{
       icon: Phone,
       label: 'Phone',
       value: personalInfo.phone,
-      href: `tel:${personalInfo.phone.replace(/\s/g, '')}`,
+      href: `tel:${(personalInfo.phone ?? '').replace(/\s/g, '')}`,
       color: 'dark:text-cyan-400 text-cyan-600',
       bg: 'bg-cyan-500/10',
-    },
+    }] : []),
     {
       icon: MapPin,
       label: 'Location',

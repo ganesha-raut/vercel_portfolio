@@ -120,7 +120,8 @@ export default function SkillsSection() {
           animate={isInView ? { opacity: 1, y: 0 } : {}}
           transition={{ duration: 0.6, delay: 0.2 }}
         >
-          <Tabs defaultValue={skillCategories[0].name} className="w-full">
+      {skillCategories.length > 0 ? (
+          <Tabs defaultValue={skillCategories[0]?.name ?? ''} className="w-full">
             {/* Tab triggers with glassmorphism */}
             <div className="flex justify-start sm:justify-center mb-10 overflow-x-auto px-1 pb-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               <TabsList className="glass gap-1 p-1.5 flex-nowrap min-w-0">
@@ -217,6 +218,11 @@ export default function SkillsSection() {
               </TabsContent>
             ))}
           </Tabs>
+      ) : (
+        <div className="text-center py-16 text-muted-foreground">
+          <p className="text-lg">No skills added yet. Add skills from the Admin Panel.</p>
+        </div>
+      )}
         </motion.div>
 
         {/* Radar Chart Overview */}

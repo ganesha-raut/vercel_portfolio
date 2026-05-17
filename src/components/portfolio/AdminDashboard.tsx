@@ -1937,6 +1937,7 @@ function SkillCategoryForm({ item, saving, onSave, onClose }: {
 }) {
   const [form, setForm] = useState({
     name: (item?.name as string) || '',
+    
     icon: (item?.icon as string) || '',
   });
 
