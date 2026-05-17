@@ -54,14 +54,13 @@ const defaultData: PortfolioDataInner = {
     location: '',
     status: '',
     availability: '',
-    resumeUrl: '',
     social: {
       github: '',
       linkedin: '',
       twitter: '',
       portfolio: ''
     }
-  },
+  } as unknown as typeof staticPersonalInfo,
   stats: [],
   typingTexts: [],
   aboutFunFacts: [],
@@ -105,8 +104,8 @@ function transformApiData(apiData: Record<string, unknown>): PortfolioDataInner 
     socialLinks: (apiData.socialLinks as PortfolioDataInner['socialLinks']) || [],
     techStack: staticTechStack,
     personalInfo: apiPersonalInfo,
-    stats: (siteConfig?.stats as Array<unknown>)?.length ? siteConfig.stats as PortfolioDataInner['stats'] : staticStats,
-    typingTexts: (siteConfig?.typingTexts as Array<string>)?.length ? siteConfig.typingTexts as string[] : staticTypingTexts,
+    stats: (siteConfig?.stats as Array<unknown>)?.length ? siteConfig!.stats as PortfolioDataInner['stats'] : staticStats,
+    typingTexts: (siteConfig?.typingTexts as Array<string>)?.length ? siteConfig!.typingTexts as string[] : staticTypingTexts,
     aboutFunFacts: Array.isArray(siteConfig?.about_fun_facts) ? siteConfig!.about_fun_facts as PortfolioDataInner['aboutFunFacts'] : [],
     profilePhoto: (siteConfig?.profile_photo as string) || '',
     resumeUrl: (siteConfig?.resume_url as string) || '',

@@ -473,7 +473,7 @@ export default function AdminDashboard() {
     setDialogOpen(true);
   };
 
-  const openEditDialog = (type: string, item: Record<string, unknown>) => {
+  const openEditDialog = (type: string, item: any) => {
     setDialogType(type);
     setEditingItem(item as Record<string, unknown>);
     setDialogOpen(true);
