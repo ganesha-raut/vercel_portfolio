@@ -23,6 +23,14 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { usePortfolio } from '@/components/portfolio/PortfolioDataProvider';
 import { personalInfo as fallbackPersonalInfo, timeline as fallbackTimeline, techStack as fallbackTechStack } from '@/lib/portfolio-data';
+import { FormattedName, NameInitialsBadge } from '@/components/FormattedName';
+
+// Helper: Get first character of clean name
+function getFirstCharOfCleanName(name?: string): string {
+  if (!name) return '?';
+  const clean = name.replace(/<[^>]*>/g, '').trim();
+  return clean.charAt(0).toUpperCase() || '?';
+}
 
 // Default fun facts (used when no API data available)
 const defaultFunFacts = [
@@ -236,14 +244,14 @@ export default function AboutSection() {
                               const target = e.target as HTMLImageElement;
                               target.style.display = 'none';
                               if (target.parentElement) {
-                                target.parentElement.innerHTML = `<span class="w-full h-full rounded-full bg-background flex items-center justify-center text-6xl font-bold gradient-text">${personalInfo.name.charAt(0)}</span>`;
+                                target.parentElement.innerHTML = `<span class="w-full h-full rounded-full bg-background flex items-center justify-center text-6xl font-bold gradient-text">${getFirstCharOfCleanName(personalInfo.name)}</span>`;
                               }
                             }}
                           />
                         </div>
                       ) : (
                         <div className="w-full h-full rounded-full bg-background flex items-center justify-center text-4xl sm:text-5xl lg:text-6xl font-bold gradient-text">
-                          {personalInfo.name.charAt(0)}
+                          {getFirstCharOfCleanName(personalInfo.name)}
                         </div>
                       )}
                     </div>
@@ -290,7 +298,7 @@ export default function AboutSection() {
 
               {/* Name & Title */}
               <div className="text-center mb-4">
-                <h3 className="text-xl sm:text-2xl font-bold mb-1">{personalInfo.name}</h3>
+                <FormattedName name={personalInfo.name} size="lg" variant="gradient" className="!text-2xl" as="h3" />
                 <p className="gradient-text font-semibold text-base sm:text-lg">{personalInfo.title}</p>
               </div>
 

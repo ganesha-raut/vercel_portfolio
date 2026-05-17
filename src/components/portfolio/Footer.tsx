@@ -27,6 +27,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { API } from '@/lib/api-config';
 import { useToast } from '@/hooks/use-toast';
+import { FormattedName } from '@/components/FormattedName';
 
 /* ────────────────────────────────────────────
    Social-icon map – platform → icon + colours
@@ -211,9 +212,12 @@ export default function Footer() {
                   <Code2 className="h-5 w-5 text-white" />
                   <div className="absolute inset-0 rounded-xl bg-gradient-to-br from-violet-500 via-cyan-500 to-pink-500 opacity-0 hover:opacity-100 transition-opacity" />
                 </div>
-                <span className="text-xl font-bold bg-gradient-to-r from-violet-600 via-cyan-600 to-pink-600 dark:from-violet-400 dark:via-cyan-400 dark:to-pink-400 bg-clip-text text-transparent">
-                  {personalInfo.name}
-                </span>
+                <FormattedName 
+                  name={personalInfo.name}
+                  size="xl"
+                  variant="gradient"
+                  className="!text-lg font-bold"
+                />
               </div>
 
               {/* Tagline */}
@@ -378,7 +382,7 @@ export default function Footer() {
         <div className="border-t border-border/30">
           <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-4">
             <p className="text-sm text-muted-foreground text-center sm:text-left flex items-center gap-1.5 flex-wrap justify-center sm:justify-start">
-              <span>&copy; {new Date().getFullYear()} {personalInfo.name}.</span>
+              <span>&copy; {new Date().getFullYear()} <FormattedName name={personalInfo.name} size="sm" variant="plain" className="!text-sm" />.</span>
               <span className="flex items-center gap-1">
                 Built with <Heart className="inline h-3 w-3 text-pink-500 fill-pink-500" /> and AI
               </span>

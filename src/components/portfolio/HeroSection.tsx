@@ -6,6 +6,7 @@ import { ArrowDown, Mail, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { usePortfolio } from '@/components/portfolio/PortfolioDataProvider';
 import { TechIcon } from '@/components/portfolio/TechIcons';
+import { FormattedNameSplit } from '@/components/FormattedName';
 
 
 
@@ -353,7 +354,12 @@ export default function HeroSection({ onNavigate }: HeroSectionProps) {
                 className="inline-block"
               >
                 <span className="gradient-text">Hi, I&apos;m</span>{' '}
-                <span className="dark:text-white text-foreground dark:glow-text">{personalInfo.name}</span>
+                <FormattedNameSplit 
+                  name={personalInfo.name}
+                  variant="glowing"
+                  firstNameClassName="text-4xl sm:text-5xl md:text-6xl lg:text-7xl"
+                  lastNameClassName="text-4xl sm:text-5xl md:text-6xl lg:text-7xl dark:text-white text-foreground"
+                />
               </motion.span>
             </motion.h1>
 
