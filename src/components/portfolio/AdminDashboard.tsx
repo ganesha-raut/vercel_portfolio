@@ -295,7 +295,9 @@ export default function AdminDashboard() {
       apiFetch('/api/admin/revalidate', { method: 'POST' }).catch(console.error);
       fetchAllData();
     } catch (err) {
-      toast({ title: 'Error', description: 'Failed to save category', variant: 'destructive' });
+      if ((err as Error).message !== 'Authentication required') {
+        toast({ title: 'Error', description: 'Failed to save category', variant: 'destructive' });
+      }
     } finally {
       setSaving(false);
     }
@@ -311,7 +313,9 @@ export default function AdminDashboard() {
       apiFetch('/api/admin/revalidate', { method: 'POST' }).catch(console.error);
       fetchAllData(); // Run in background for instant UI response
     } catch (err) {
-      toast({ title: 'Error', description: (err as Error).message || 'Failed to create', variant: 'destructive' });
+      if ((err as Error).message !== 'Authentication required') {
+        toast({ title: 'Error', description: (err as Error).message || 'Failed to create', variant: 'destructive' });
+      }
     } finally {
       setSaving(false);
     }
@@ -327,7 +331,9 @@ export default function AdminDashboard() {
       apiFetch('/api/admin/revalidate', { method: 'POST' }).catch(console.error);
       fetchAllData(); // Run in background for instant UI response
     } catch (err) {
-      toast({ title: 'Error', description: (err as Error).message || 'Failed to update', variant: 'destructive' });
+      if ((err as Error).message !== 'Authentication required') {
+        toast({ title: 'Error', description: (err as Error).message || 'Failed to update', variant: 'destructive' });
+      }
     } finally {
       setSaving(false);
     }
@@ -351,7 +357,9 @@ export default function AdminDashboard() {
       apiFetch('/api/admin/revalidate', { method: 'POST' }).catch(console.error);
       fetchAllData(); // Run in background for instant UI response
     } catch (err) {
-      toast({ title: 'Error', description: (err as Error).message || 'Failed to delete', variant: 'destructive' });
+      if ((err as Error).message !== 'Authentication required') {
+        toast({ title: 'Error', description: (err as Error).message || 'Failed to delete', variant: 'destructive' });
+      }
     }
   }, [apiFetch, toast, fetchAllData]);
 
