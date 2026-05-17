@@ -386,7 +386,6 @@ export default function AdminDashboard() {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (loginLocked) return;
     setState(s => ({ ...s, loginLoading: true }));
     try {
       const res = await fetch('/api/admin/login', {
