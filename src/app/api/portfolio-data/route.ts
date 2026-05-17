@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { safeJsonParse } from '@/lib/json-utils';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 86400; // Cache for 24 hours unless manually revalidated
 
 export async function GET() {
   try {

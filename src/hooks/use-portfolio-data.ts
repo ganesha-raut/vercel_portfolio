@@ -122,7 +122,7 @@ export function usePortfolioData(): PortfolioData {
 
     async function fetchData() {
       try {
-        const res = await fetch(API.PORTFOLIO_DATA, { cache: 'no-store' });
+        const res = await fetch(API.PORTFOLIO_DATA);
         if (!res.ok || cancelled) return;
         const apiData = await res.json();
         if (!cancelled) {

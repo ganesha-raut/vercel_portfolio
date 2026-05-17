@@ -1,0 +1,21 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
+import { verifyToken } from '@/lib/auth';
+
+export async function POST(request: NextRequest) {
+  try {
+    const payload = await verifyToken(request);
+    if (!payload) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    // Revalidate the main data route and the home page
+    revalidatePath('/api/portfolio-data');
+    revalidatePath('/');
+    
+    return NextResponse.json({ success: true, message: 'Cache revalidated successfully' });
+  } catch (error) {
+    console.error('Revalidation error:', error);
+    return NextResponse.json({ error: 'Failed to revalidate cache' }, { status: 500 });
+  }
+}

@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import CropableImageInput from '@/components/ui/CropableImageInput';
+import TechIcon from '@/components/portfolio/TechIcons';
 
 // ==================== TYPES ====================
 
@@ -288,6 +289,7 @@ export default function AdminDashboard() {
       toast({ title: 'Created', description: 'Item created successfully' });
       setDialogOpen(false);
       setEditingItem(null);
+      apiFetch('/api/admin/revalidate', { method: 'POST' }).catch(console.error);
       await fetchAllData();
     } catch (err) {
       toast({ title: 'Error', description: (err as Error).message || 'Failed to create', variant: 'destructive' });
@@ -303,6 +305,7 @@ export default function AdminDashboard() {
       toast({ title: 'Updated', description: 'Item updated successfully' });
       setDialogOpen(false);
       setEditingItem(null);
+      apiFetch('/api/admin/revalidate', { method: 'POST' }).catch(console.error);
       await fetchAllData();
     } catch (err) {
       toast({ title: 'Error', description: (err as Error).message || 'Failed to update', variant: 'destructive' });
@@ -321,6 +324,7 @@ export default function AdminDashboard() {
       toast({ title: 'Deleted', description: 'Item deleted successfully' });
       setDeleteId(null);
       setDeleteType('');
+      apiFetch('/api/admin/revalidate', { method: 'POST' }).catch(console.error);
       await fetchAllData();
     } catch (err) {
       toast({ title: 'Error', description: (err as Error).message || 'Failed to delete', variant: 'destructive' });
@@ -919,7 +923,9 @@ export default function AdminDashboard() {
               <div className="space-y-2">
                 {skills.map(skill => (
                   <div key={skill.id} className="flex items-center gap-3 p-2 rounded-lg hover:bg-muted/30 transition-colors">
-                    <span className="text-xl">{skill.icon}</span>
+                    <div className="w-8 h-8 flex items-center justify-center bg-muted/50 rounded-md">
+                      <TechIcon name={skill.name} fallback={skill.icon} size={20} />
+                    </div>
                     <div className="flex-1 min-w-0">
                       <span className="font-medium text-foreground text-sm">{skill.name}</span>
                       <div className="flex items-center gap-2 mt-1">
@@ -1883,8 +1889,8 @@ function SkillForm({ item, saving, onSave, onClose }: {
           <Input value={form.category} onChange={e => setForm(s => ({ ...s, category: e.target.value }))} required className="bg-input border-border" placeholder="e.g. Frontend" />
         </div>
         <div className="space-y-2">
-          <Label>Icon (emoji)</Label>
-          <Input value={form.icon} onChange={e => setForm(s => ({ ...s, icon: e.target.value }))} className="bg-input border-border" placeholder="⚛️" />
+          <Label>Icon (Optional, auto-generates from name)</Label>
+          <Input value={form.icon} onChange={e => setForm(s => ({ ...s, icon: e.target.value }))} className="bg-input border-border" placeholder="e.g. ⚛️ (leave blank for logo)" />
         </div>
         <div className="space-y-2">
           <Label>Level: {form.level}%</Label>
