@@ -237,21 +237,10 @@ export default function AdminDashboard() {
   const fetchAllData = useCallback(async () => {
     setState(s => ({ ...s, loading: true }));
     try {
-      const [projects, skillsData, certificates, services, testimonials, timeline, socialLinks, contactMessages, smtpConfig, siteConfig] = await Promise.all([
-        apiFetch('/api/projects'),
-        apiFetch('/api/skills'),
-        apiFetch('/api/certificates'),
-        apiFetch('/api/services'),
-        apiFetch('/api/testimonials'),
-        apiFetch('/api/timeline'),
-        apiFetch('/api/social-links?all=true'),
-        apiFetch('/api/contact-messages'),
-        apiFetch('/api/smtp'),
-        apiFetch('/api/site-config'),
-      ]);
+      const allData = await apiFetch('/api/admin/all-data') as any;
 
       // Extract chatbot config from siteConfig
-      const sc = siteConfig as Record<string, unknown>;
+      const sc = allData.siteConfig as Record<string, unknown>;
       const chatbotConfig: ChatbotConfig = {
         chatbot_provider: (sc.chatbot_provider as string) || 'Groq',
         chatbot_api_key: (sc.chatbot_api_key as string) || '',
@@ -269,29 +258,21 @@ export default function AdminDashboard() {
             { icon: '🌍', label: '10+', description: 'Countries with clients', color: 'from-cyan-500 to-blue-500' },
           ];
 
-      // Fetch subscribers
-      let subscribers: Array<{ id: string; email: string; createdAt: string }> = [];
-      try {
-        subscribers = await apiFetch('/api/subscribe');
-      } catch {
-        // subscribers may not be available
-      }
-
       setState(s => ({
         ...s,
-        projects,
-        skills: skillsData.skills || [],
-        certificates,
-        services,
-        testimonials,
-        timeline,
-        socialLinks,
-        contactMessages,
-        smtpConfig,
+        projects: allData.projects,
+        skills: allData.skillsData?.skills || [],
+        certificates: allData.certificates,
+        services: allData.services,
+        testimonials: allData.testimonials,
+        timeline: allData.timeline,
+        socialLinks: allData.socialLinks,
+        contactMessages: allData.contactMessages,
+        smtpConfig: allData.smtpConfig,
         chatbotConfig,
-        siteConfig,
+        siteConfig: allData.siteConfig,
         aboutFunFacts,
-        subscribers,
+        subscribers: allData.subscribers || [],
         loading: false,
       }));
     } catch {
@@ -1899,12 +1880,7 @@ function SkillForm({ item, saving, onSave, onClose }: {
         </div>
         <div className="space-y-2">
           <Label>Category *</Label>
-          <Select value={form.category} onValueChange={v => setForm(s => ({ ...s, category: v }))}>
-            <SelectTrigger className="bg-input border-border"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              {SKILL_CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-            </SelectContent>
-          </Select>
+          <Input value={form.category} onChange={e => setForm(s => ({ ...s, category: e.target.value }))} required className="bg-input border-border" placeholder="e.g. Frontend" />
         </div>
         <div className="space-y-2">
           <Label>Icon (emoji)</Label>

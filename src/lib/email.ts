@@ -1,5 +1,5 @@
-import net from 'net';
 import { db } from '@/lib/db';
+import nodemailer from 'nodemailer';
 
 interface SmtpConfig {
   host: string;
@@ -36,141 +36,6 @@ async function getSmtpConfig(): Promise<SmtpConfig | null> {
   }
 }
 
-function sendCommand(socket: net.Socket, command: string): void {
-  socket.write(command + '\r\n');
-}
-
-function readResponse(socket: net.Socket, expectedCode: number): Promise<string> {
-  return new Promise((resolve, reject) => {
-    let data = '';
-    const timeout = setTimeout(() => {
-      reject(new Error('SMTP response timeout'));
-    }, 15000);
-
-    const onData = (chunk: Buffer) => {
-      data += chunk.toString();
-      // SMTP responses end with \r\n and multi-line has hyphen after code
-      const lines = data.split('\r\n').filter(Boolean);
-      const lastLine = lines[lines.length - 1];
-      if (lastLine && /^\d{3}\s/.test(lastLine)) {
-        clearTimeout(timeout);
-        socket.removeListener('data', onData);
-        const code = parseInt(lastLine.substring(0, 3), 10);
-        if (code === expectedCode || (expectedCode >= 200 && code < 400)) {
-          resolve(data);
-        } else {
-          reject(new Error(`SMTP error: ${data}`));
-        }
-      }
-    };
-
-    socket.on('data', onData);
-  });
-}
-
-async function sendSmtpEmail(
-  config: SmtpConfig,
-  to: string,
-  subject: string,
-  htmlBody: string
-): Promise<boolean> {
-  return new Promise((resolve) => {
-    const socket = net.createConnection({
-      host: config.host,
-      port: config.port,
-      timeout: 15000,
-    });
-
-    socket.setEncoding('utf-8');
-
-    socket.on('error', (err) => {
-      console.error('SMTP connection error:', err.message);
-      resolve(false);
-    });
-
-    socket.on('timeout', () => {
-      console.error('SMTP connection timeout');
-      socket.destroy();
-      resolve(false);
-    });
-
-    const from = config.user;
-
-    const steps: Array<{ cmd: string; code: number }> = [
-      { cmd: '', code: 220 }, // Wait for server greeting
-      { cmd: `EHLO ${config.host}`, code: 250 },
-      { cmd: 'STARTTLS', code: 220 },
-    ];
-
-    // For non-TLS connections, skip STARTTLS
-    const isSecurePort = config.port === 465;
-    if (!isSecurePort) {
-      steps.splice(2, 1); // Remove STARTTLS
-    }
-
-    steps.push(
-      { cmd: `MAIL FROM:<${from}>`, code: 250 },
-      { cmd: `RCPT TO:<${to}>`, code: 250 },
-      { cmd: 'DATA', code: 354 },
-    );
-
-    let stepIndex = 0;
-
-    const processStep = async () => {
-      try {
-        while (stepIndex < steps.length) {
-          const step = steps[stepIndex];
-          if (step.cmd) {
-            sendCommand(socket, step.cmd);
-          }
-          await readResponse(socket, step.code);
-          stepIndex++;
-        }
-
-        // Send email data
-        const boundary = '----=_Part_' + Date.now();
-        const emailData = [
-          `From: "Ganesh Portfolio" <${from}>`,
-          `To: <${to}>`,
-          `Subject: =?UTF-8?B?${Buffer.from(subject).toString('base64')}?=`,
-          `MIME-Version: 1.0`,
-          `Content-Type: multipart/alternative; boundary="${boundary}"`,
-          '',
-          `--${boundary}`,
-          'Content-Type: text/html; charset=UTF-8',
-          'Content-Transfer-Encoding: base64',
-          '',
-          Buffer.from(htmlBody).toString('base64'),
-          '',
-          `--${boundary}--`,
-          '.',
-        ].join('\r\n');
-
-        socket.write(emailData + '\r\n');
-
-        // Wait for DATA acceptance
-        const dataResponse = await readResponse(socket, 250);
-        console.log('Email sent successfully:', dataResponse.trim());
-
-        sendCommand(socket, 'QUIT');
-        resolve(true);
-      } catch (err) {
-        console.error('SMTP step error:', (err as Error).message);
-        try {
-          sendCommand(socket, 'QUIT');
-        } catch {
-          socket.destroy();
-        }
-        resolve(false);
-      }
-    };
-
-    socket.on('connect', () => {
-      processStep();
-    });
-  });
-}
-
 export async function sendEmail(to: string, subject: string, htmlBody: string): Promise<boolean> {
   const config = await getSmtpConfig();
   if (!config) {
@@ -179,7 +44,25 @@ export async function sendEmail(to: string, subject: string, htmlBody: string): 
   }
 
   try {
-    return await sendSmtpEmail(config, to, subject, htmlBody);
+    const transporter = nodemailer.createTransport({
+      host: config.host,
+      port: config.port,
+      secure: config.port === 465,
+      auth: {
+        user: config.user,
+        pass: config.pass,
+      },
+    });
+
+    const info = await transporter.sendMail({
+      from: `"Ganesh Portfolio" <${config.user}>`,
+      to,
+      subject,
+      html: htmlBody,
+    });
+
+    console.log('Message sent: %s', info.messageId);
+    return true;
   } catch (error) {
     console.error('Failed to send email:', error);
     return false;

@@ -38,17 +38,32 @@ export interface PortfolioData extends PortfolioDataInner {
 }
 
 const defaultData: PortfolioDataInner = {
-  projects: staticProjects,
-  skillCategories: staticSkillCategories,
-  certificates: staticCertificates,
-  services: staticServices,
-  testimonials: staticTestimonials,
-  timeline: staticTimeline,
+  projects: [],
+  skillCategories: [],
+  certificates: [],
+  services: [],
+  testimonials: [],
+  timeline: [],
   socialLinks: [],
-  techStack: staticTechStack,
-  personalInfo: staticPersonalInfo,
-  stats: staticStats,
-  typingTexts: staticTypingTexts,
+  techStack: [],
+  personalInfo: {
+    name: 'Loading...',
+    title: '',
+    bio: '',
+    email: '',
+    location: '',
+    status: '',
+    availability: '',
+    resumeUrl: '',
+    social: {
+      github: '',
+      linkedin: '',
+      twitter: '',
+      portfolio: ''
+    }
+  },
+  stats: [],
+  typingTexts: [],
   aboutFunFacts: [],
   profilePhoto: '',
   resumeUrl: '',
@@ -70,7 +85,14 @@ function transformApiData(apiData: Record<string, unknown>): PortfolioDataInner 
 
   const siteConfig = apiData.siteConfig as Record<string, unknown> | undefined;
   const apiPersonalInfo = siteConfig?.personalInfo
-    ? { ...staticPersonalInfo, ...(siteConfig.personalInfo as typeof staticPersonalInfo) }
+    ? { 
+        ...staticPersonalInfo, 
+        ...(siteConfig.personalInfo as typeof staticPersonalInfo),
+        social: {
+          ...staticPersonalInfo.social,
+          ...((siteConfig.personalInfo as any).social || {})
+        }
+      }
     : staticPersonalInfo;
 
   return {
@@ -101,7 +123,7 @@ export function usePortfolioData(): PortfolioData {
 
     async function fetchData() {
       try {
-        const res = await fetch(API.PORTFOLIO_DATA);
+        const res = await fetch(API.PORTFOLIO_DATA, { cache: 'no-store' });
         if (!res.ok || cancelled) return;
         const apiData = await res.json();
         if (!cancelled) {

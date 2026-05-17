@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { safeJsonParse } from '@/lib/json-utils';
 
+export const dynamic = 'force-dynamic';
+
 export async function GET() {
   try {
     // Fetch all data in parallel for efficiency

@@ -28,12 +28,13 @@ const chartConfig: ChartConfig = {
 
 // Build radar data from skill categories
 const fallbackRadarData = fallbackSkillCategories.map((cat) => {
+  const len = cat.skills.length || 1;
   const avg = Math.round(
-    cat.skills.reduce((sum, s) => sum + s.level, 0) / cat.skills.length
+    cat.skills.reduce((sum, s) => sum + s.level, 0) / len
   );
   return {
     category: cat.name,
-    level: avg,
+    level: avg || 0,
     fullMark: 100,
   };
 });
@@ -72,10 +73,11 @@ export default function SkillsSection() {
   const portfolioData = usePortfolio();
   const skillCategories = portfolioData?.skillCategories || fallbackSkillCategories;
   const radarData = skillCategories.map((cat) => {
+    const len = cat.skills.length || 1;
     const avg = Math.round(
-      cat.skills.reduce((sum, s) => sum + s.level, 0) / cat.skills.length
+      cat.skills.reduce((sum, s) => sum + s.level, 0) / len
     );
-    return { category: cat.name, level: avg, fullMark: 100 };
+    return { category: cat.name, level: avg || 0, fullMark: 100 };
   });
 
   const sectionRef = useRef<HTMLDivElement>(null);
@@ -299,9 +301,10 @@ export default function SkillsSection() {
               <div className="flex flex-wrap justify-center gap-4 mt-4">
                 {skillCategories.map((cat, index) => {
                   const colors = ['#8b5cf6', '#06b6d4', '#ec4899', '#8b5cf6', '#06b6d4'];
+                  const len = cat.skills.length || 1;
                   const avg = Math.round(
-                    cat.skills.reduce((sum, s) => sum + s.level, 0) / cat.skills.length
-                  );
+                    cat.skills.reduce((sum, s) => sum + s.level, 0) / len
+                  ) || 0;
                   return (
                     <div key={cat.name} className="flex items-center gap-2 text-sm">
                       <div
