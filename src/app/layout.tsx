@@ -15,14 +15,14 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "Ganesh | Full Stack AI Developer",
-    template: "%s | Ganesh Portfolio",
+    default: "Ganesh Raut| Full Stack AI Developer",
+    template: "%s | Ganesh Raut Portfolio",
   },
   description: "Passionate Full Stack AI Developer building intelligent web applications, machine learning solutions, and modern user interfaces. Available for freelance & full-time roles.",
   keywords: ["Full Stack Developer", "AI Developer", "React", "Next.js", "TypeScript", "Python", "Machine Learning", "Portfolio", "Web Development", "Freelance Developer", "MERN Stack", "ChatGPT", "LLM"],
-  authors: [{ name: "Ganesh", url: "https://ganeshdev.com" }],
-  creator: "Ganesh",
-  publisher: "Ganesh",
+  authors: [{ name: "Ganesh Raut", url: "https://ganeshraut.vercel.app/" }],
+  creator: "Ganesh Raut",
+  publisher: "Ganesh Raut",
   robots: {
     index: true,
     follow: true,
@@ -38,17 +38,17 @@ export const metadata: Metadata = {
     icon: "/favicon.png",
   },
   openGraph: {
-    title: "Ganesh | Full Stack AI Developer",
+    title: "Ganesh Raut | Full Stack AI Developer",
     description: "Building the Future with AI & Code. Expert in React, Next.js, Python, Machine Learning, and Full Stack Development.",
     type: "website",
     locale: "en_US",
-    siteName: "Ganesh Portfolio",
+    siteName: "Ganesh Raut Portfolio",
   },
   twitter: {
     card: "summary_large_image",
     title: "Ganesh | Full Stack AI Developer",
     description: "Building the Future with AI & Code. Expert in React, Next.js, Python, Machine Learning, and Full Stack Development.",
-    creator: "@ganeshdev",
+    creator: "@ganeshraut",
   },
   verification: {
     google: "ZZkHIoMAvYybUxRYScK-XlCh4v2G7rZrH3eDMbOsHZo",
@@ -72,9 +72,9 @@ export default function RootLayout({
             __html: JSON.stringify({
               "@context": "https://schema.org",
               "@type": "Person",
-              "name": "Ganesh",
+              "name": "Ganesh Raut",
               "jobTitle": "Full Stack AI Developer",
-              "url": "https://ganeshdev.com",
+              "url": "https://ganeshraut.vercel.app/",
               "sameAs": [
                 "https://github.com/ganesh",
                 "https://linkedin.com/in/ganesh",
