@@ -290,7 +290,7 @@ export default function AdminDashboard() {
       setDialogOpen(false);
       setEditingItem(null);
       apiFetch('/api/admin/revalidate', { method: 'POST' }).catch(console.error);
-      await fetchAllData();
+      fetchAllData(); // Run in background for instant UI response
     } catch (err) {
       toast({ title: 'Error', description: (err as Error).message || 'Failed to create', variant: 'destructive' });
     } finally {
@@ -306,7 +306,7 @@ export default function AdminDashboard() {
       setDialogOpen(false);
       setEditingItem(null);
       apiFetch('/api/admin/revalidate', { method: 'POST' }).catch(console.error);
-      await fetchAllData();
+      fetchAllData(); // Run in background for instant UI response
     } catch (err) {
       toast({ title: 'Error', description: (err as Error).message || 'Failed to update', variant: 'destructive' });
     } finally {
@@ -325,7 +325,7 @@ export default function AdminDashboard() {
       setDeleteId(null);
       setDeleteType('');
       apiFetch('/api/admin/revalidate', { method: 'POST' }).catch(console.error);
-      await fetchAllData();
+      fetchAllData(); // Run in background for instant UI response
     } catch (err) {
       toast({ title: 'Error', description: (err as Error).message || 'Failed to delete', variant: 'destructive' });
     }

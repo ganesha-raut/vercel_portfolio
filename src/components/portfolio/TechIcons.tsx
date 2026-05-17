@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { cn } from '@/lib/utils';
 
 // SVG brand logos for common technologies
 // Each component renders the brand logo at the given size
@@ -306,8 +307,21 @@ export function TechIcon({ name, size = 20, fallback, className }: TechIconProps
     );
   }
 
-  // Fallback: show emoji if provided, otherwise first letter
+  // Fallback: image URL, emoji, or text
   if (fallback) {
+    if (fallback.startsWith('http://') || fallback.startsWith('https://')) {
+      return (
+        <img 
+          src={fallback} 
+          alt={name} 
+          width={size} 
+          height={size} 
+          className={cn("object-contain rounded-sm", className)}
+          style={{ width: size, height: size }}
+        />
+      );
+    }
+    
     return (
       <span className={className} title={name} style={{ fontSize: size * 0.9 }}>
         {fallback}

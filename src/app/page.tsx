@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useSyncExternalStore } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import { ThemeProvider } from 'next-themes';
 import Navigation from '@/components/portfolio/Navigation';
@@ -30,22 +30,22 @@ const ProjectDetail = dynamic(
   { ssr: false, loading: () => <div className="min-h-screen flex items-center justify-center"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-violet-500" /></div> }
 );
 
-// Use useSyncExternalStore to read the hash safely without hydration mismatch
 function useHashSection() {
-  const subscribe = useCallback((callback: () => void) => {
-    window.addEventListener('hashchange', callback);
-    return () => window.removeEventListener('hashchange', callback);
+  const [hash, setHash] = useState('home');
+
+  useEffect(() => {
+    // Initial read after hydration
+    setHash(window.location.hash.replace('#', '') || 'home');
+
+    const handleHashChange = () => {
+      setHash(window.location.hash.replace('#', '') || 'home');
+    };
+
+    window.addEventListener('hashchange', handleHashChange);
+    return () => window.removeEventListener('hashchange', handleHashChange);
   }, []);
 
-  const getSnapshot = useCallback(() => {
-    return window.location.hash.replace('#', '') || 'home';
-  }, []);
-
-  const getServerSnapshot = useCallback(() => {
-    return 'home'; // Always 'home' on server for consistent SSR
-  }, []);
-
-  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  return hash;
 }
 
 export default function Home() {
