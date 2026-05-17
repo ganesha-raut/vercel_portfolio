@@ -769,13 +769,21 @@ export default function AdminDashboard() {
   // ==================== RENDER: SKILLS ====================
 
   const renderSkills = () => {
-    const categoryIcons = (state.siteConfig.categoryIcons as Record<string, string>) || {};
+    const rawIcons = state.siteConfig.categoryIcons;
+    // Guard: categoryIcons must be a plain object (not array/string)
+    const categoryIcons: Record<string, string> =
+      rawIcons && typeof rawIcons === 'object' && !Array.isArray(rawIcons)
+        ? rawIcons as Record<string, string>
+        : {};
+
     const grouped: Record<string, Skill[]> = {};
-    
-    // Initialize all explicit categories
-    Object.keys(categoryIcons).forEach(cat => grouped[cat] = []);
-    
-    // Group skills
+
+    // Initialize only valid (non-numeric, non-empty) explicit categories
+    Object.keys(categoryIcons)
+      .filter(cat => cat.trim() !== '' && isNaN(Number(cat)))
+      .forEach(cat => { grouped[cat] = []; });
+
+    // Group skills by category
     state.skills.forEach((skill) => {
       if (!grouped[skill.category]) grouped[skill.category] = [];
       grouped[skill.category].push(skill);
@@ -1568,7 +1576,7 @@ export default function AdminDashboard() {
   return (
     <div className="fixed inset-0 z-[100] bg-background overflow-auto">
       {/* Top bar */}
-      <div className="sticky top-0 z-50 bg-card/95 backdrop-blur-sm border-b border-border">
+      {/* <div className="sticky top-0 z-50 bg-card/95 backdrop-blur-sm border-b border-border">
         <div className="flex items-center justify-between px-4 h-14">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-500 to-cyan-500 flex items-center justify-center">
@@ -1603,7 +1611,7 @@ export default function AdminDashboard() {
             </Button>
           </div>
         </div>
-      </div>
+      </div> */}
 
       <div className="flex" style={{ height: 'calc(100vh - 3.5rem)' }}>
         {/* Desktop Sidebar */}

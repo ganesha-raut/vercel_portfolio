@@ -69,13 +69,22 @@ const defaultData: PortfolioDataInner = {
   loading: true,
 };
 
+function stripHtmlTags(str: string): string {
+  return str.replace(/<[^>]*>/g, '').trim();
+}
+
 function transformApiData(apiData: Record<string, unknown>): PortfolioDataInner {
   const siteConfig = apiData.siteConfig as Record<string, unknown> | undefined;
-  const categoryIcons = (siteConfig?.categoryIcons as Record<string, string>) || {};
-  
+  const rawCategoryIcons = siteConfig?.categoryIcons;
+  // Ensure categoryIcons is a plain object, not an array or string
+  const categoryIcons: Record<string, string> =
+    rawCategoryIcons && typeof rawCategoryIcons === 'object' && !Array.isArray(rawCategoryIcons)
+      ? rawCategoryIcons as Record<string, string>
+      : {};
+
   const allCategoryNames = new Set([
     ...Object.keys(apiData.skillCategories || {}),
-    ...Object.keys(categoryIcons)
+    ...Object.keys(categoryIcons).filter(k => k.trim() !== '' && isNaN(Number(k)))
   ]);
 
   const apiSkillCategories = allCategoryNames.size > 0
@@ -90,14 +99,17 @@ function transformApiData(apiData: Record<string, unknown>): PortfolioDataInner 
       : staticSkillCategories;
 
 
-  const apiPersonalInfo = siteConfig?.personalInfo
-    ? { 
-        ...staticPersonalInfo, 
-        ...(siteConfig.personalInfo as typeof staticPersonalInfo),
+  const rawPersonalInfo = siteConfig?.personalInfo as any;
+  const apiPersonalInfo = rawPersonalInfo
+    ? {
+        ...staticPersonalInfo,
+        ...rawPersonalInfo,
+        // Strip any accidental HTML tags from name
+        name: rawPersonalInfo.name ? stripHtmlTags(rawPersonalInfo.name) : staticPersonalInfo.name,
         social: {
           ...staticPersonalInfo.social,
-          ...((siteConfig.personalInfo as any).social || {})
-        }
+          ...(rawPersonalInfo.social || {}),
+        },
       }
     : staticPersonalInfo;
 

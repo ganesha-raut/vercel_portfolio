@@ -39,8 +39,8 @@ export async function GET() {
     // Parse site configs
     const configMap: Record<string, unknown> = {};
     for (const config of siteConfigs) {
-      if (['stats', 'about_fun_facts', 'typingTexts', 'personalInfo'].includes(config.key)) {
-        configMap[config.key] = safeJsonParse(config.value, config.key === 'personalInfo' ? {} : []);
+      if (['stats', 'about_fun_facts', 'typingTexts', 'personalInfo', 'categoryIcons'].includes(config.key)) {
+        configMap[config.key] = safeJsonParse(config.value, config.key === 'personalInfo' ? {} : (config.key === 'categoryIcons' ? {} : []));
       } else {
         configMap[config.key] = config.value;
       }
