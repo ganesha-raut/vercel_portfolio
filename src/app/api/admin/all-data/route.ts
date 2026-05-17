@@ -30,10 +30,10 @@ export async function GET() {
       db.subscriber.findMany({ orderBy: { createdAt: 'desc' } }),
     ]);
 
-    // Parse skills
+    // Return skills as-is — TechIcon auto-generates logos from name
     const parsedSkills = skills.map(skill => ({
       ...skill,
-      icon: skill.icon || '💻',
+      icon: skill.icon || '', // Keep empty; TechIcon handles fallback by name
     }));
 
     // Parse site configs
@@ -53,11 +53,25 @@ export async function GET() {
       smtp_pass: configMap.smtp_pass || '',
     };
 
+    // Parse JSON fields in projects
+    const parsedProjects = projects.map(p => ({
+      ...p,
+      techStack: safeJsonParse<string[]>(p.techStack, []),
+      features: safeJsonParse<string[]>(p.features, []),
+      images: safeJsonParse<string[]>(p.images, []),
+    }));
+
+    // Parse JSON fields in services
+    const parsedServices = services.map(s => ({
+      ...s,
+      features: safeJsonParse<string[]>(s.features, []),
+    }));
+
     return NextResponse.json({
-      projects,
+      projects: parsedProjects,
       skillsData: { skills: parsedSkills },
       certificates,
-      services,
+      services: parsedServices,
       testimonials,
       timeline,
       socialLinks,

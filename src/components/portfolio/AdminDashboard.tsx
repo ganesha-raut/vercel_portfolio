@@ -1825,27 +1825,29 @@ function SkillForm({ item, saving, onSave, onClose }: {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onSave(form);
+    onSave({ ...form, icon: '' }); // Always clear icon — let TechIcon auto-render from name
   };
 
   return (
     <DialogContent className="bg-card border-border max-w-md">
       <DialogHeader>
         <DialogTitle className="text-foreground">{skill ? 'Edit Skill' : 'New Skill'}</DialogTitle>
-        <DialogDescription className="text-muted-foreground">Add or update a skill entry.</DialogDescription>
+        <DialogDescription className="text-muted-foreground">Enter the skill name — the logo will be shown automatically.</DialogDescription>
       </DialogHeader>
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-2">
           <Label>Name *</Label>
-          <Input value={form.name} onChange={e => setForm(s => ({ ...s, name: e.target.value }))} required className="bg-input border-border" />
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 flex items-center justify-center rounded-lg bg-muted/50 border border-border shrink-0">
+              <TechIcon name={form.name || '?'} size={22} fallback={form.name ? form.name[0] : '?'} />
+            </div>
+            <Input value={form.name} onChange={e => setForm(s => ({ ...s, name: e.target.value }))} required className="bg-input border-border flex-1" placeholder="e.g. React, Python, Docker..." />
+          </div>
+          <p className="text-xs text-muted-foreground">Logo is auto-generated from the name above. No manual icon needed.</p>
         </div>
         <div className="space-y-2">
           <Label>Category *</Label>
           <Input value={form.category} onChange={e => setForm(s => ({ ...s, category: e.target.value }))} required className="bg-input border-border" placeholder="e.g. Frontend" />
-        </div>
-        <div className="space-y-2">
-          <Label>Icon (Optional, auto-generates from name)</Label>
-          <Input value={form.icon} onChange={e => setForm(s => ({ ...s, icon: e.target.value }))} className="bg-input border-border" placeholder="e.g. ⚛️ (leave blank for logo)" />
         </div>
         <div className="space-y-2">
           <Label>Level: {form.level}%</Label>
@@ -1866,6 +1868,7 @@ function SkillForm({ item, saving, onSave, onClose }: {
     </DialogContent>
   );
 }
+
 
 function CertificateForm({ item, saving, onSave, onClose }: {
   item: Record<string, unknown> | null;
