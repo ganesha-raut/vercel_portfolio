@@ -73,6 +73,17 @@ function stripHtmlTags(str: string): string {
   return str.replace(/<[^>]*>/g, '').trim();
 }
 
+// Escape HTML special characters so they display as text, not tags
+function escapeHtmlCharacters(str: string): string {
+  return str
+    .replace(/&/g, '&amp;')   // Must be first!
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+    .trim();
+}
+
 function transformApiData(apiData: Record<string, unknown>): PortfolioDataInner {
   const siteConfig = apiData.siteConfig as Record<string, unknown> | undefined;
   const rawCategoryIcons = siteConfig?.categoryIcons;
@@ -106,8 +117,8 @@ function transformApiData(apiData: Record<string, unknown>): PortfolioDataInner 
     ? {
         ...staticPersonalInfo,
         ...rawPersonalInfo,
-        // Strip any accidental HTML tags from name
-        name: rawPersonalInfo.name ? stripHtmlTags(rawPersonalInfo.name) : staticPersonalInfo.name,
+        // Escape HTML special characters in name so they display as text (e.g., <Ganesh> shows as &lt;Ganesh&gt;)
+        name: rawPersonalInfo.name ? escapeHtmlCharacters(rawPersonalInfo.name) : staticPersonalInfo.name,
         social: {
           ...staticPersonalInfo.social,
           ...(rawPersonalInfo.social || {}),

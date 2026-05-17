@@ -25,11 +25,16 @@ import { usePortfolio } from '@/components/portfolio/PortfolioDataProvider';
 import { personalInfo as fallbackPersonalInfo, timeline as fallbackTimeline, techStack as fallbackTechStack } from '@/lib/portfolio-data';
 import { FormattedName, NameInitialsBadge } from '@/components/FormattedName';
 
-// Helper: Get first character of clean name
-function getFirstCharOfCleanName(name?: string): string {
+// Helper: Get first character of name (after HTML entity decoding)
+function getFirstCharOfName(name?: string): string {
   if (!name) return '?';
-  const clean = name.replace(/<[^>]*>/g, '').trim();
-  return clean.charAt(0).toUpperCase() || '?';
+  // Decode HTML entities to get actual first char
+  const decoded = name
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&')
+    .trim();
+  return decoded.charAt(0).toUpperCase() || '?';
 }
 
 // Default fun facts (used when no API data available)
@@ -244,14 +249,14 @@ export default function AboutSection() {
                               const target = e.target as HTMLImageElement;
                               target.style.display = 'none';
                               if (target.parentElement) {
-                                target.parentElement.innerHTML = `<span class="w-full h-full rounded-full bg-background flex items-center justify-center text-6xl font-bold gradient-text">${getFirstCharOfCleanName(personalInfo.name)}</span>`;
+                                target.parentElement.innerHTML = `<span class="w-full h-full rounded-full bg-background flex items-center justify-center text-6xl font-bold gradient-text">${getFirstCharOfName(personalInfo.name)}</span>`;
                               }
                             }}
                           />
                         </div>
                       ) : (
                         <div className="w-full h-full rounded-full bg-background flex items-center justify-center text-4xl sm:text-5xl lg:text-6xl font-bold gradient-text">
-                          {getFirstCharOfCleanName(personalInfo.name)}
+                          {getFirstCharOfName(personalInfo.name)}
                         </div>
                       )}
                     </div>
