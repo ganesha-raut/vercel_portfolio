@@ -1833,26 +1833,64 @@ function SkillForm({ item, saving, onSave, onClose }: {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onSave({ ...form, icon: '' }); // Always clear icon — let TechIcon auto-render from name
+    onSave(form); // Save icon as-is (URL, emoji, or empty for auto)
   };
+
+  // Preview: icon field overrides name-based auto-detection
+  const previewName = form.name || '?';
+  const previewIcon = form.icon || undefined;
 
   return (
     <DialogContent className="bg-card border-border max-w-md">
       <DialogHeader>
         <DialogTitle className="text-foreground">{skill ? 'Edit Skill' : 'New Skill'}</DialogTitle>
-        <DialogDescription className="text-muted-foreground">Enter the skill name — the logo will be shown automatically.</DialogDescription>
+        <DialogDescription className="text-muted-foreground">
+          Logo auto-detects from name. Use the icon field to override with a URL or emoji.
+        </DialogDescription>
       </DialogHeader>
       <form onSubmit={handleSubmit} className="space-y-4">
+
+        {/* Name + auto-logo preview */}
         <div className="space-y-2">
           <Label>Name *</Label>
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 flex items-center justify-center rounded-lg bg-muted/50 border border-border shrink-0">
-              <TechIcon name={form.name || '?'} size={22} fallback={form.name ? form.name[0] : '?'} />
+              <TechIcon name={previewName} size={22} fallback={previewIcon} />
             </div>
-            <Input value={form.name} onChange={e => setForm(s => ({ ...s, name: e.target.value }))} required className="bg-input border-border flex-1" placeholder="e.g. React, Python, Docker..." />
+            <Input
+              value={form.name}
+              onChange={e => setForm(s => ({ ...s, name: e.target.value }))}
+              required
+              className="bg-input border-border flex-1"
+              placeholder="e.g. React, Python, Docker..."
+            />
           </div>
-          <p className="text-xs text-muted-foreground">Logo is auto-generated from the name above. No manual icon needed.</p>
+          <p className="text-xs text-muted-foreground">
+            Logo is auto-generated from name. Leave icon field blank to use it.
+          </p>
         </div>
+
+        {/* Optional icon override */}
+        <div className="space-y-2">
+          <Label>Custom Icon <span className="text-muted-foreground font-normal">(optional)</span></Label>
+          <div className="flex items-center gap-3">
+            {form.icon && (
+              <div className="w-10 h-10 flex items-center justify-center rounded-lg bg-muted/50 border border-border shrink-0">
+                <TechIcon name={previewName} size={22} fallback={form.icon} />
+              </div>
+            )}
+            <Input
+              value={form.icon}
+              onChange={e => setForm(s => ({ ...s, icon: e.target.value }))}
+              className="bg-input border-border flex-1"
+              placeholder="emoji (🐍) or image URL (https://...)"
+            />
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Paste an emoji like <code>🐍</code> or an image link like <code>https://cdn.../logo.svg</code>. This overrides the auto-logo.
+          </p>
+        </div>
+
         <div className="space-y-2">
           <Label>Category *</Label>
           <Input value={form.category} onChange={e => setForm(s => ({ ...s, category: e.target.value }))} required className="bg-input border-border" placeholder="e.g. Frontend" />
@@ -1876,6 +1914,7 @@ function SkillForm({ item, saving, onSave, onClose }: {
     </DialogContent>
   );
 }
+
 
 
 function CertificateForm({ item, saving, onSave, onClose }: {
