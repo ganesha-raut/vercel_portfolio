@@ -494,59 +494,6 @@ export default function AdminDashboard() {
     setDeleteId(id);
   };
 
-  // ==================== GATE VERIFICATION ====================
-
-  const handleGateVerify = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (gateLocked) return;
-    if (!gateCode || gateCode.length !== 6) {
-      toast({ title: 'Invalid Code', description: 'Please enter a 6-digit verification code', variant: 'destructive' });
-      return;
-    }
-    setGateVerifying(true);
-    try {
-      // Verify the TOTP code against the admin's 2FA secret
-      const res = await fetch('/api/admin/2fa/gate-verify', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code: gateCode }),
-      });
-      const result = await res.json();
-      if (res.ok && result.success) {
-        setGateVerified(true);
-        setGateCode('');
-        setGateAttempts(0);
-        toast({ title: 'Verified', description: 'Authentication code verified. Please log in.' });
-      } else {
-        const newAttempts = gateAttempts + 1;
-        setGateAttempts(newAttempts);
-        if (newAttempts >= 3) {
-          setGateLocked(true);
-          setGateLockMinutes(60);
-          toast({ title: 'Access Locked', description: 'Too many failed attempts. Try again in 1 hour.', variant: 'destructive' });
-          // Start countdown
-          const interval = setInterval(() => {
-            setGateLockMinutes(prev => {
-              if (prev <= 1) {
-                clearInterval(interval);
-                setGateLocked(false);
-                setGateAttempts(0);
-                return 0;
-              }
-              return prev - 1;
-            });
-          }, 60000);
-        } else {
-          toast({ title: 'Invalid Code', description: `Incorrect code. ${3 - newAttempts} attempt${3 - newAttempts > 1 ? 's' : ''} remaining.`, variant: 'destructive' });
-        }
-        setGateCode('');
-      }
-    } catch {
-      toast({ title: 'Verification Failed', description: 'Something went wrong. Please try again.', variant: 'destructive' });
-    } finally {
-      setGateVerifying(false);
-    }
-  };
 
   // ==================== RENDER: LOGIN ====================
 
