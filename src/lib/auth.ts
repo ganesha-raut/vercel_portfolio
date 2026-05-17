@@ -4,7 +4,7 @@ const JWT_SECRET = new TextEncoder().encode(
   process.env.JWT_SECRET || 'portfolio-admin-dev-secret-key-change-in-production'
 );
 
-const TOKEN_EXPIRY = '24h';
+const TOKEN_EXPIRY = '7d';
 
 export interface TokenPayload {
   userId: string;
