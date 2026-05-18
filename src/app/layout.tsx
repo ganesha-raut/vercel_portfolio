@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "Ganesh Raut| Full Stack AI Developer",
+    default: "Ganesh Raut | Full Stack AI Developer",
     template: "%s | Ganesh Raut Portfolio",
   },
   description: "Passionate Full Stack AI Developer building intelligent web applications, machine learning solutions, and modern user interfaces. Available for freelance & full-time roles.",
