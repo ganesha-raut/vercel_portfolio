@@ -362,8 +362,12 @@ export default function ProjectsSection({ onNavigate, limit, hideHeader, hideFil
     } catch {
       // Silently fail - view increment is non-critical
     }
-    router.push(`/projects/${project.id}`);
-  }, [router]);
+    if (onNavigate) {
+      onNavigate(`project-${project.id}`);
+    } else {
+      router.push(`/projects/${project.id}`);
+    }
+  }, [onNavigate, router]);
 
   return (
     <section id="projects" className="section-padding relative">

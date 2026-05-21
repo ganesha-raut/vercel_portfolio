@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import Image from 'next/image';
 import { useStreamingChat, ChatMessage, ThinkingStep, CardData } from '@/hooks/useStreamingChat';
+import { usePortfolio } from '@/components/portfolio/PortfolioDataProvider';
 
 // ═══════════════════════════════════════════════════════════════════
 //  SECTION 1 — CUSTOM MARKDOWN RENDERER
@@ -602,7 +603,8 @@ const QUICK = [
 export default function AIChatbot() {
   const [open, setOpen] = useState(false);
   const [showQuick, setShowQuick] = useState(true);
-  const [ownerName, setOwnerName] = useState('Ganesh');
+  const portfolioData = usePortfolio();
+  const ownerName = portfolioData?.personalInfo?.name || 'Ganesh';
   const [inputText, setInputText] = useState('');
   const { messages, setMessages, isStreaming, sendMessage } = useStreamingChat();
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -647,14 +649,6 @@ export default function AIChatbot() {
   useEffect(() => {
     if (messages.length === 0) setMessages([WELCOME]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // fetch owner name
-  useEffect(() => {
-    fetch('/api/site-config')
-      .then((r) => r.json())
-      .then((d) => { if (d?.personalInfo?.name) setOwnerName(d.personalInfo.name); })
-      .catch(() => {});
   }, []);
 
   // auto scroll

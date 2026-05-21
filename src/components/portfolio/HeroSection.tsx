@@ -325,6 +325,7 @@ export default function HeroSection({ onNavigate }: HeroSectionProps) {
       script.id = scriptId;
       script.type = 'module';
       script.src = 'https://unpkg.com/@lottiefiles/dotlottie-wc@0.7.1/dist/dotlottie-wc.js';
+      script.crossOrigin = 'anonymous';
       script.async = true;
       document.head.appendChild(script);
     }

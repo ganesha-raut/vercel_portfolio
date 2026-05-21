@@ -37,6 +37,11 @@
   - [x] Create `/robots.ts` crawling instructions (`src/app/robots.ts`) allowing Google bots and indexing sitemaps
   - [ ] Add dynamic detail links (`/projects/[id]`, `/services/[id]`, `/certificates/[id]`) inside chatbot cards for optimal navigation
 
+- [x] Performance & Warning Fixes (New Task)
+  - [x] **0ms Page Interaction Transitions**: Optimized `ProjectsSection.tsx` to use the instant client-side SPA section transition (`onNavigate`) when clicking a project card, completely eliminating the 2-second dynamic route navigation delay.
+  - [x] **Chatbot On-Mount Network Bypass**: Removed the redundant `/api/site-config` mount fetch inside `AIChatbot.tsx` and refactored it to consume the global cached `usePortfolio()` context. This removes an unnecessary Supabase query on every page load.
+  - [x] **Lottie Preload Warning Fix**: Appended the `script.crossOrigin = 'anonymous'` property to the dynamic web component script element inside `HeroSection.tsx` to align credentials mode with browser link preloading.
+
 - [/] Chatbot Experience Polish (New Task)
   - [ ] Prevent featured card injections on `general` fallback / greetings unless explicitly requested
   - [ ] Add Ganesha's boss phone number to database RAG context loading in `getContactContext`
