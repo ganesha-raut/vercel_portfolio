@@ -2,10 +2,12 @@
 
 import { useState } from 'react';
 import { motion } from 'framer-motion';
+import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { services as fallbackServices } from '@/lib/portfolio-data';
 import { usePortfolio } from '@/components/portfolio/PortfolioDataProvider';
+import { ServicesSkeleton } from '@/components/portfolio/SkeletonLoaders';
 import {
   CheckCircle,
   Sparkles,
@@ -90,7 +92,9 @@ function ServiceCard({ service, index, onNavigate }: { service: Service; index: 
 
         {/* Title */}
         <h3 className="text-lg sm:text-xl font-bold text-foreground mb-2 group-hover:text-violet-600 dark:group-hover:text-violet-400 transition-colors">
-          {service.title}
+          <Link href={`/services/${service.id}`}>
+            {service.title}
+          </Link>
         </h3>
 
         {/* Description */}
@@ -116,33 +120,31 @@ function ServiceCard({ service, index, onNavigate }: { service: Service; index: 
         </ul>
 
         {/* CTA Button */}
-        <Button
-          onClick={() => {
-            if (onNavigate) {
-              onNavigate('contact');
-            } else {
-              const el = document.getElementById('contact');
-              if (el) el.scrollIntoView({ behavior: 'smooth' });
-            }
-          }}
-          className={`w-full rounded-xl transition-all duration-300 ${
-            service.popular
-              ? 'bg-gradient-to-r from-violet-600 to-cyan-500 text-white hover:shadow-lg hover:shadow-violet-500/25 hover:scale-[1.02] active:scale-[0.98]'
-              : 'bg-foreground/5 border border-border hover:bg-violet-500/10 hover:border-violet-500/30 dark:hover:text-violet-300 hover:text-violet-600'
-          }`}
-        >
-          {service.popular ? (
-            <>
-              <Sparkles className="size-4" />
-              Get Started
-            </>
-          ) : (
-            <>
+        {service.popular ? (
+          <Button
+            onClick={() => {
+              if (onNavigate) {
+                onNavigate('contact');
+              } else {
+                const el = document.getElementById('contact');
+                if (el) el.scrollIntoView({ behavior: 'smooth' });
+              }
+            }}
+            className="w-full rounded-xl transition-all duration-300 bg-gradient-to-r from-violet-600 to-cyan-500 text-white hover:shadow-lg hover:shadow-violet-500/25 hover:scale-[1.02] active:scale-[0.98]"
+          >
+            <Sparkles className="size-4" />
+            Get Started
+          </Button>
+        ) : (
+          <Link href={`/services/${service.id}`} className="w-full">
+            <Button
+              className="w-full rounded-xl transition-all duration-300 bg-foreground/5 border border-border hover:bg-violet-500/10 hover:border-violet-500/30 dark:hover:text-violet-300 hover:text-violet-600"
+            >
               Learn More
               <ArrowRight className="size-4" />
-            </>
-          )}
-        </Button>
+            </Button>
+          </Link>
+        )}
       </div>
     </motion.div>
   );
@@ -161,6 +163,11 @@ export default function ServicesSection({ onNavigate, limit, hideHeader, hideCta
   const portfolioData = usePortfolio();
   const services = portfolioData?.services || fallbackServices;
   const displayedServices = limit ? services.slice(0, limit) : services;
+
+  // Skeleton while loading and no data yet
+  if (portfolioData?.loading && services.length === 0) {
+    return <ServicesSkeleton />;
+  }
 
   return (
     <section id="services" className="section-padding relative">

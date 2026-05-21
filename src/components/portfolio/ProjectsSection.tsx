@@ -1,13 +1,16 @@
 'use client';
 
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { projects as fallbackProjects } from '@/lib/portfolio-data';
 import { usePortfolio } from '@/components/portfolio/PortfolioDataProvider';
 import ProjectDetail, { type Project } from './ProjectDetail';
 import { API } from '@/lib/api-config';
+import { ProjectsSkeleton } from '@/components/portfolio/SkeletonLoaders';
 import {
   Eye,
   Heart,
@@ -67,9 +70,19 @@ function ProjectCard({
   const [likes, setLikes] = useState(initialProject.likes);
   const [liked, setLiked] = useState(() => isProjectLiked(initialProject.id));
   const [isLiking, setIsLiking] = useState(false);
+  const rectRef = useRef<DOMRect | null>(null);
+
+  const handleMouseEnter = (e: React.MouseEvent<HTMLDivElement>) => {
+    rectRef.current = e.currentTarget.getBoundingClientRect();
+    setIsHovered(true);
+  };
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
+    let rect = rectRef.current;
+    if (!rect) {
+      rect = e.currentTarget.getBoundingClientRect();
+      rectRef.current = rect;
+    }
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
     const centerX = rect.width / 2;
@@ -80,6 +93,7 @@ function ProjectCard({
   };
 
   const handleMouseLeave = (e: React.MouseEvent<HTMLDivElement>) => {
+    rectRef.current = null;
     e.currentTarget.style.transform =
       'perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)';
     setIsHovered(false);
@@ -121,7 +135,7 @@ function ProjectCard({
     <div
       className="tilt-card glass-card rounded-2xl overflow-hidden cursor-pointer group"
       onMouseMove={handleMouseMove}
-      onMouseEnter={() => setIsHovered(true)}
+      onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
       onClick={onSelect}
       role="button"
@@ -215,7 +229,9 @@ function ProjectCard({
       {/* Content */}
       <div className="p-5">
         <h3 className="text-lg font-bold text-foreground mb-2 group-hover:dark:text-violet-400 group-hover:text-violet-600 transition-colors">
-          {initialProject.title}
+          <Link href={`/projects/${initialProject.id}`} onClick={(e) => e.stopPropagation()}>
+            {initialProject.title}
+          </Link>
         </h3>
 
         <p className="text-sm text-muted-foreground line-clamp-2 mb-4 leading-relaxed">
@@ -261,18 +277,28 @@ function ProjectCard({
             </button>
           </div>
 
-          {initialProject.liveUrl && (
-            <a
-              href={initialProject.liveUrl}
-              target="_blank"
-              rel="noopener noreferrer"
+          <div className="flex items-center gap-2">
+            {initialProject.liveUrl && (
+              <a
+                href={initialProject.liveUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-xs dark:text-violet-400 text-violet-600 hover:dark:text-violet-300 hover:text-violet-700 transition-colors font-medium flex items-center gap-1"
+                onClick={(e) => e.stopPropagation()}
+              >
+                View
+                <ExternalLink className="size-3" />
+              </a>
+            )}
+            <Link
+              href={`/projects/${initialProject.id}`}
               className="text-xs dark:text-violet-400 text-violet-600 hover:dark:text-violet-300 hover:text-violet-700 transition-colors font-medium flex items-center gap-1"
               onClick={(e) => e.stopPropagation()}
             >
-              View
+              Details
               <ExternalLink className="size-3" />
-            </a>
-          )}
+            </Link>
+          </div>
         </div>
       </div>
     </div>
@@ -289,10 +315,17 @@ interface ProjectsSectionProps {
 }
 
 export default function ProjectsSection({ onNavigate, limit, hideHeader, hideFilters }: ProjectsSectionProps) {
+  const router = useRouter();
   const portfolioData = usePortfolio();
   const projects = portfolioData?.projects || fallbackProjects;
+  const isLoading = portfolioData?.loading;
   const [activeFilter, setActiveFilter] = useState('All');
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
+
+  // Show skeleton while loading AND no data yet
+  if (isLoading && projects.length === 0) {
+    return <ProjectsSkeleton />;
+  }
 
   // Extract categories dynamically from projects data
   const categories = useMemo(() => {
@@ -323,26 +356,14 @@ export default function ProjectsSection({ onNavigate, limit, hideHeader, hideFil
   }, []);
 
   const handleSelectProject = useCallback(async (project: Project) => {
-    // Increment views before opening detail view
-    setSelectedProject(project);
+    // Increment views via API call before routing
     try {
-      await fetch(API.PROJECT_VIEW(project.id), { method: 'POST' });
+      fetch(API.PROJECT_VIEW(project.id), { method: 'POST' });
     } catch {
       // Silently fail - view increment is non-critical
     }
-  }, []);
-
-  // If a project is selected, show the detail view
-  if (selectedProject) {
-    return (
-      <section id="projects">
-        <ProjectDetail
-          project={selectedProject}
-          onBack={() => setSelectedProject(null)}
-        />
-      </section>
-    );
-  }
+    router.push(`/projects/${project.id}`);
+  }, [router]);
 
   return (
     <section id="projects" className="section-padding relative">

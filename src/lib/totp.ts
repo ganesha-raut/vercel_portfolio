@@ -1,4 +1,4 @@
-import { TOTP, generateSecret, generateURI, verify as otplibVerify } from 'otplib';
+import { generateSecret, generateURI, verifySync } from 'otplib';
 import QRCode from 'qrcode';
 
 const APP_NAME = 'Portfolio Admin';
@@ -39,6 +39,11 @@ export async function generateQRCodeDataURL(uri: string): Promise<string> {
  * Verify a TOTP token against a secret
  */
 export function verifyTOTP(token: string, secret: string): boolean {
-  const totp = new TOTP({ secret });
-  return totp.verify({ token, secret });
+  try {
+    const result = verifySync({ token, secret });
+    return !!result?.valid;
+  } catch (error) {
+    console.error('TOTP verification failed:', error);
+    return false;
+  }
 }

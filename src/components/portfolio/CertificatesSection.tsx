@@ -1,225 +1,65 @@
 'use client';
 
-import { useState, useCallback } from 'react';
 import { certificates as fallbackCertificates } from '@/lib/portfolio-data';
 import { usePortfolio } from '@/components/portfolio/PortfolioDataProvider';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from '@/components/ui/dialog';
-import { ExternalLink, Calendar, Building2, Award, Eye, X, ZoomIn, ZoomOut, Maximize2 } from 'lucide-react';
+import { CertificatesSkeleton } from '@/components/portfolio/SkeletonLoaders';
+import Link from 'next/link';
+import { Eye, Award } from 'lucide-react';
 
 interface CertificateCardProps {
   certificate: typeof fallbackCertificates[number];
 }
 
 function CertificateCard({ certificate }: CertificateCardProps) {
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [isZoomed, setIsZoomed] = useState(false);
-  const skills = certificate.skills.split(',').map(s => s.trim());
-
-  const handleDialogClose = useCallback(() => {
-    setDialogOpen(false);
-    // Reset zoom after dialog close animation
-    setTimeout(() => setIsZoomed(false), 200);
-  }, []);
-
   return (
-    <>
-      {/* Static card - no flip animation */}
-      <div
-        className="relative rounded-xl overflow-hidden h-56 sm:h-64 md:h-72 group cursor-pointer transition-all duration-300 hover:scale-[1.02] hover:shadow-xl hover:shadow-violet-500/10"
-        onClick={() => setDialogOpen(true)}
-        role="button"
-        tabIndex={0}
-        aria-label={`View certificate: ${certificate.title}`}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            setDialogOpen(true);
-          }
-        }}
-      >
-        {/* Certificate Image */}
-        <img
-          src={certificate.image}
-          alt={certificate.title}
-          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-          loading="lazy"
-        />
+    <Link
+      href={`/certificates/${certificate.id}`}
+      className="relative block rounded-xl overflow-hidden h-56 sm:h-64 md:h-72 group cursor-pointer transition-all duration-300 hover:scale-[1.02] hover:shadow-xl hover:shadow-violet-500/10"
+      aria-label={`View certificate: ${certificate.title}`}
+    >
+      {/* Certificate Image */}
+      <img
+        src={certificate.image}
+        alt={certificate.title}
+        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+        loading="lazy"
+      />
 
-        {/* Gradient Overlay */}
-        <div className="absolute inset-0 bg-gradient-to-t from-background/95 via-background/50 to-background/10 transition-all duration-300 group-hover:from-background/95 group-hover:via-background/60 group-hover:to-background/20" />
+      {/* Gradient Overlay */}
+      <div className="absolute inset-0 bg-gradient-to-t from-background/95 via-background/50 to-background/10 transition-all duration-300 group-hover:from-background/95 group-hover:via-background/60 group-hover:to-background/20" />
 
-        {/* Content Overlay */}
-        <div className="absolute inset-0 flex flex-col justify-between p-3 sm:p-5">
-          {/* Top: View Certificate Button in top-right */}
-          <div className="flex justify-end">
-            <Button
-              size="sm"
-              className="h-8 sm:h-9 gap-1.5 sm:gap-2 bg-violet-600 hover:bg-violet-700 dark:bg-violet-500 dark:hover:bg-violet-600 text-white shadow-lg shadow-violet-500/25 hover:shadow-violet-500/40 transition-all duration-300 hover:scale-105 z-10 text-xs sm:text-sm"
-              onClick={(e) => {
-                e.stopPropagation();
-                setDialogOpen(true);
-              }}
-            >
-              <Eye className="w-4 h-4" />
-              View Certificate
-            </Button>
-          </div>
-
-          {/* Bottom: Title + Organization */}
-          <div>
-            <h3 className="text-base sm:text-lg font-bold text-foreground mb-1 line-clamp-2">
-              {certificate.title}
-            </h3>
-            <p className="text-xs sm:text-sm text-foreground/80">{certificate.organization}</p>
+      {/* Content Overlay */}
+      <div className="absolute inset-0 flex flex-col justify-between p-3 sm:p-5">
+        {/* Top: View Certificate Button in top-right */}
+        <div className="flex justify-end">
+          <div
+            className="inline-flex items-center justify-center rounded-md font-medium transition-all duration-300 h-8 sm:h-9 gap-1.5 sm:gap-2 bg-violet-600 hover:bg-violet-700 dark:bg-violet-500 dark:hover:bg-violet-600 text-white shadow-lg shadow-violet-500/25 hover:shadow-violet-500/40 hover:scale-105 z-10 text-xs sm:text-sm px-3"
+          >
+            <Eye className="w-4 h-4" />
+            View Certificate
           </div>
         </div>
+
+        {/* Bottom: Title + Organization */}
+        <div>
+          <h3 className="text-base sm:text-lg font-bold text-foreground mb-1 line-clamp-2">
+            {certificate.title}
+          </h3>
+          <p className="text-xs sm:text-sm text-foreground/80">{certificate.organization}</p>
+        </div>
       </div>
-
-      {/* Certificate View Dialog - Enhanced for prominent image display */}
-      <Dialog open={dialogOpen} onOpenChange={(open) => { if (!open) handleDialogClose(); }}>
-        <DialogContent className="sm:max-w-4xl max-h-[95vh] overflow-y-auto p-0 gap-0">
-          {/* Header - compact */}
-          <DialogHeader className="px-6 pt-5 pb-3 border-b border-border/50">
-            <DialogTitle className="flex items-center gap-2.5 text-lg">
-              <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-violet-500/10 dark:bg-violet-500/20">
-                <Award className="w-4.5 h-4.5 text-violet-600 dark:text-violet-400" />
-              </div>
-              <span className="text-foreground">{certificate.title}</span>
-            </DialogTitle>
-            <DialogDescription className="text-muted-foreground text-sm pl-[42px]">
-              View and verify your certificate
-            </DialogDescription>
-          </DialogHeader>
-
-          {/* Certificate Image - Main focus, takes up most of the space */}
-          <div className="relative px-6 pt-4 pb-2">
-            {/* Zoom controls */}
-            <div className="absolute top-4 right-6 z-10 flex items-center gap-1.5">
-              <Button
-                variant="secondary"
-                size="icon"
-                className="h-8 w-8 rounded-lg bg-background/80 backdrop-blur-sm border border-border/50 hover:bg-background shadow-sm"
-                onClick={() => setIsZoomed(!isZoomed)}
-                title={isZoomed ? 'Zoom out' : 'Zoom in'}
-              >
-                {isZoomed ? <ZoomOut className="w-4 h-4" /> : <ZoomIn className="w-4 h-4" />}
-              </Button>
-            </div>
-
-            {/* Image container with subtle background for contrast */}
-            <div
-              className={`relative w-full rounded-lg overflow-hidden border border-border/30 transition-all duration-300 ${
-                isZoomed ? 'bg-muted/20' : 'bg-muted/40'
-              }`}
-              style={{
-                backgroundImage: isZoomed
-                  ? 'linear-gradient(45deg, hsl(var(--muted)) 25%, transparent 25%), linear-gradient(-45deg, hsl(var(--muted)) 25%, transparent 25%), linear-gradient(45deg, transparent 75%, hsl(var(--muted)) 75%), linear-gradient(-45deg, transparent 75%, hsl(var(--muted)) 75%)'
-                  : undefined,
-                backgroundSize: isZoomed ? '20px 20px' : undefined,
-                backgroundPosition: isZoomed ? '0 0, 0 10px, 10px -10px, -10px 0px' : undefined,
-              }}
-            >
-              <img
-                src={certificate.image}
-                alt={certificate.title}
-                className={`w-full object-contain transition-all duration-500 cursor-zoom-in ${
-                  isZoomed ? 'max-h-[85vh] scale-100' : 'max-h-[60vh]'
-                }`}
-                onClick={() => setIsZoomed(!isZoomed)}
-                role="img"
-                aria-label={`Certificate: ${certificate.title}. Click to ${isZoomed ? 'zoom out' : 'zoom in'}`}
-              />
-            </div>
-
-            {/* Zoom hint */}
-            {!isZoomed && (
-              <p className="text-center text-xs text-muted-foreground mt-2 flex items-center justify-center gap-1">
-                <Maximize2 className="w-3 h-3" />
-                Click the image or zoom button to enlarge
-              </p>
-            )}
-          </div>
-
-          {/* Certificate Details - Clean layout below image */}
-          <div className="px-6 pb-5 pt-3 space-y-4">
-            {/* Divider */}
-            <div className="h-px bg-border/50" />
-
-            {/* Organization & Date Row */}
-            <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-              <div className="flex items-center gap-2.5">
-                <div className="flex items-center justify-center w-7 h-7 rounded-md bg-cyan-500/10 dark:bg-cyan-500/20">
-                  <Building2 className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" />
-                </div>
-                <span className="text-sm font-medium text-foreground/80">{certificate.organization}</span>
-              </div>
-              <div className="flex items-center gap-2.5">
-                <div className="flex items-center justify-center w-7 h-7 rounded-md bg-emerald-500/10 dark:bg-emerald-500/20">
-                  <Calendar className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                </div>
-                <span className="text-sm font-medium text-foreground/80">Issued: {certificate.issueDate}</span>
-              </div>
-            </div>
-
-            {/* Skills Badges */}
-            <div>
-              <p className="text-xs text-muted-foreground uppercase tracking-wider mb-2.5 font-medium">Skills Gained</p>
-              <div className="flex flex-wrap gap-1.5">
-                {skills.map((skill) => (
-                  <Badge
-                    key={skill}
-                    variant="outline"
-                    className="text-xs border-violet-500/30 bg-violet-500/10 text-violet-700 dark:text-violet-300 hover:bg-violet-500/20 transition-colors"
-                  >
-                    {skill}
-                  </Badge>
-                ))}
-              </div>
-            </div>
-
-            {/* Actions */}
-            <div className="flex flex-col sm:flex-row gap-3 pt-1">
-              <a
-                href={certificate.verifyUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex-1"
-              >
-                <Button
-                  variant="outline"
-                  className="w-full border-cyan-500/30 bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 hover:bg-cyan-500/20 dark:hover:text-cyan-200 hover:text-cyan-800 transition-colors"
-                >
-                  <ExternalLink className="w-4 h-4 mr-2" />
-                  Verify Certificate
-                </Button>
-              </a>
-              <Button
-                variant="secondary"
-                className="flex-1"
-                onClick={handleDialogClose}
-              >
-                <X className="w-4 h-4 mr-2" />
-                Close
-              </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
-    </>
+    </Link>
   );
 }
 
 export default function CertificatesSection() {
   const portfolioData = usePortfolio();
   const certificates = portfolioData?.certificates || fallbackCertificates;
+
+  // Show skeleton while loading
+  if (portfolioData?.loading && certificates.length === 0) {
+    return <CertificatesSkeleton />;
+  }
 
   return (
     <section id="certificates" className="section-padding relative">

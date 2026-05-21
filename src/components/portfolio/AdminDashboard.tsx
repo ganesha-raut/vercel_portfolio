@@ -210,7 +210,19 @@ export default function AdminDashboard() {
     if (token) {
       headers['Authorization'] = `Bearer ${token}`;
     }
-    const res = await fetch(url, {
+
+    const isGet = !options || !options.method || options.method.toUpperCase() === 'GET';
+    if (isGet) {
+      headers['Cache-Control'] = 'no-cache, no-store, must-revalidate';
+      headers['Pragma'] = 'no-cache';
+      headers['Expires'] = '0';
+    }
+
+    const finalUrl = isGet
+      ? (url.includes('?') ? `${url}&t=${Date.now()}` : `${url}?t=${Date.now()}`)
+      : url;
+
+    const res = await fetch(finalUrl, {
       headers,
       ...options,
     });
@@ -347,7 +359,11 @@ export default function AdminDashboard() {
         const currentIcons = (state.siteConfig.categoryIcons as Record<string, string>) || {};
         const updatedIcons = { ...currentIcons };
         delete updatedIcons[id];
-        await apiFetch('/api/site-config', { method: 'PUT', body: JSON.stringify({ categoryIcons: updatedIcons }) });
+        const skillsToDelete = state.skills.filter((s: any) => s.category === id);
+        await Promise.all([
+          apiFetch('/api/site-config', { method: 'PUT', body: JSON.stringify({ categoryIcons: updatedIcons }) }),
+          ...skillsToDelete.map((s: any) => apiFetch(`/api/skills/${s.id}`, { method: 'DELETE' }))
+        ]);
       } else {
         await apiFetch(`/api/${endpoint}/${id}`, { method: 'DELETE' });
       }
@@ -361,7 +377,7 @@ export default function AdminDashboard() {
         toast({ title: 'Error', description: (err as Error).message || 'Failed to delete', variant: 'destructive' });
       }
     }
-  }, [apiFetch, toast, fetchAllData]);
+  }, [apiFetch, toast, fetchAllData, state.siteConfig, state.skills]);
 
   // ==================== LOGIN ====================
 
@@ -817,23 +833,14 @@ export default function AdminDashboard() {
                 <Button size="icon" variant="ghost" className="h-8 w-8 text-muted-foreground hover:text-foreground" onClick={() => openEditDialog('skillCategory', { name: category, icon: categoryIcons[category] || '' })}>
                   <Pencil className="w-4 h-4" />
                 </Button>
-                <AlertDialog>
-                  <AlertDialogTrigger asChild>
-                    <Button size="icon" variant="ghost" className="h-8 w-8 text-muted-foreground hover:text-destructive">
-                      <Trash2 className="w-4 h-4" />
-                    </Button>
-                  </AlertDialogTrigger>
-                  <AlertDialogContent className="bg-card border-border">
-                    <AlertDialogHeader>
-                      <AlertDialogTitle>Delete Category</AlertDialogTitle>
-                      <AlertDialogDescription>Are you sure you want to delete the category &ldquo;{category}&rdquo;? (Skills in this category will not be deleted, but they may be hidden if they have no other category).</AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                      <AlertDialogCancel>Cancel</AlertDialogCancel>
-                      <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={() => deleteItem('skillCategory', category)}>Delete</AlertDialogAction>
-                    </AlertDialogFooter>
-                  </AlertDialogContent>
-                </AlertDialog>
+                <Button 
+                  size="icon" 
+                  variant="ghost" 
+                  className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                  onClick={() => confirmDelete('skillCategory', category)}
+                >
+                  <Trash2 className="w-4 h-4" />
+                </Button>
               </div>
             </CardHeader>
             <CardContent>
@@ -856,23 +863,14 @@ export default function AdminDashboard() {
                       <Button size="icon" variant="ghost" className="h-7 w-7 text-muted-foreground hover:text-foreground" onClick={() => openEditDialog('skill', skill)}>
                         <Pencil className="w-3 h-3" />
                       </Button>
-                      <AlertDialog>
-                        <AlertDialogTrigger asChild>
-                          <Button size="icon" variant="ghost" className="h-7 w-7 text-muted-foreground hover:text-destructive">
-                            <Trash2 className="w-3 h-3" />
-                          </Button>
-                        </AlertDialogTrigger>
-                        <AlertDialogContent className="bg-card border-border">
-                          <AlertDialogHeader>
-                            <AlertDialogTitle>Delete Skill</AlertDialogTitle>
-                            <AlertDialogDescription>Are you sure you want to delete &ldquo;{skill.name}&rdquo;?</AlertDialogDescription>
-                          </AlertDialogHeader>
-                          <AlertDialogFooter>
-                            <AlertDialogCancel>Cancel</AlertDialogCancel>
-                            <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={() => deleteItem('skills', skill.id)}>Delete</AlertDialogAction>
-                          </AlertDialogFooter>
-                        </AlertDialogContent>
-                      </AlertDialog>
+                      <Button 
+                        size="icon" 
+                        variant="ghost" 
+                        className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                        onClick={() => confirmDelete('skills', skill.id)}
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </Button>
                     </div>
                   </div>
                 ))}
@@ -1655,8 +1653,18 @@ export default function AdminDashboard() {
             <AlertDialogDescription>Are you sure you want to delete this item? This action cannot be undone.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={() => { if (deleteId && deleteType) deleteItem(deleteType, deleteId); }}>Delete</AlertDialogAction>
+            <AlertDialogCancel onClick={() => { setDeleteId(null); setDeleteType(''); }}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={async (e) => {
+                e.preventDefault(); // Prevent synchronous closure so state references remain valid
+                if (deleteId && deleteType) {
+                  await deleteItem(deleteType, deleteId);
+                }
+              }}
+            >
+              Delete
+            </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

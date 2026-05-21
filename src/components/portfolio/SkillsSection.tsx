@@ -17,6 +17,7 @@ import { ChartContainer, type ChartConfig } from '@/components/ui/chart';
 import { TechIcon } from '@/components/portfolio/TechIcons';
 import { skillCategories as fallbackSkillCategories } from '@/lib/portfolio-data';
 import { usePortfolio } from '@/components/portfolio/PortfolioDataProvider';
+import { SkillsSkeleton } from '@/components/portfolio/SkeletonLoaders';
 
 const chartConfig: ChartConfig = {
   Frontend: { label: 'Frontend', color: '#8b5cf6' },
@@ -87,6 +88,11 @@ export default function SkillsSection() {
   const radarInView = useInView(radarRef, { once: true, margin: '-80px' });
 
   const [hoveredSkill, setHoveredSkill] = useState<string | null>(null);
+
+  // Skeleton while loading and no data
+  if (portfolioData?.loading && skillCategories.length === 0) {
+    return <SkillsSkeleton />;
+  }
 
   return (
     <section id="skills" className="section-padding relative overflow-hidden">

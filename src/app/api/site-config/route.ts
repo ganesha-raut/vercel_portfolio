@@ -31,7 +31,7 @@ export async function PUT(request: Request) {
       return NextResponse.json({ error: 'Request body must be a key-value object' }, { status: 400 });
     }
 
-    const results = [];
+    const results: any[] = [];
 
     for (const [key, value] of Object.entries(body)) {
       const stringValue = typeof value === 'string' ? value : JSON.stringify(value);

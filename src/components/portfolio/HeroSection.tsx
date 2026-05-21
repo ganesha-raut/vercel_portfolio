@@ -22,7 +22,7 @@ interface Particle {
 
 function ParticleCanvas() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const mouseRef = useRef({ x: 0, y: 0 });
+  const mouseRef = useRef({ x: -1000, y: -1000 });
   const particlesRef = useRef<Particle[]>([]);
   const animationRef = useRef<number>(0);
 
@@ -33,13 +33,14 @@ function ParticleCanvas() {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
+    let canvasRect = canvas.getBoundingClientRect();
+
     const resizeCanvas = () => {
       canvas.width = canvas.offsetWidth;
       canvas.height = canvas.offsetHeight;
       canvasRect = canvas.getBoundingClientRect();
     };
 
-    let canvasRect = canvas.getBoundingClientRect();
     resizeCanvas();
     window.addEventListener('resize', resizeCanvas);
 
@@ -56,7 +57,12 @@ function ParticleCanvas() {
     const handleMouseMove = (e: MouseEvent) => {
       mouseRef.current = { x: e.clientX - canvasRect.left, y: e.clientY - canvasRect.top };
     };
-    window.addEventListener('mousemove', handleMouseMove);
+    const handleMouseLeave = () => {
+      mouseRef.current = { x: -1000, y: -1000 };
+    };
+
+    canvas.addEventListener('mousemove', handleMouseMove);
+    canvas.addEventListener('mouseleave', handleMouseLeave);
 
     const connectionDistance = 120;
 
@@ -70,7 +76,11 @@ function ParticleCanvas() {
 
     const cachedColors = getParticleColors();
 
+    let inView = true;
+
     const animate = () => {
+      if (!inView) return;
+
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       const particles = particlesRef.current;
       const mouse = mouseRef.current;
@@ -83,7 +93,7 @@ function ParticleCanvas() {
         const dx = mouse.x - p.x;
         const dy = mouse.y - p.y;
         const dist = Math.sqrt(dx * dx + dy * dy);
-        if (dist < 150) {
+        if (dist < 150 && mouse.x > -500) {
           const force = (150 - dist) / 150;
           p.vx -= (dx / dist) * force * 0.02;
           p.vy -= (dy / dist) * force * 0.02;
@@ -131,11 +141,26 @@ function ParticleCanvas() {
       animationRef.current = requestAnimationFrame(animate);
     };
 
-    animate();
+    // IntersectionObserver to pause/resume animation loop
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        inView = entry.isIntersecting;
+        if (inView) {
+          cancelAnimationFrame(animationRef.current);
+          animationRef.current = requestAnimationFrame(animate);
+        } else {
+          cancelAnimationFrame(animationRef.current);
+        }
+      },
+      { threshold: 0.01 }
+    );
+    observer.observe(canvas);
 
     return () => {
       window.removeEventListener('resize', resizeCanvas);
-      window.removeEventListener('mousemove', handleMouseMove);
+      canvas.removeEventListener('mousemove', handleMouseMove);
+      canvas.removeEventListener('mouseleave', handleMouseLeave);
+      observer.disconnect();
       cancelAnimationFrame(animationRef.current);
     };
   }, []);
@@ -290,6 +315,7 @@ export default function HeroSection({ onNavigate }: HeroSectionProps) {
   const { personalInfo, typingTexts, techStack, stats } = usePortfolio();
   const typedText = useTypingEffect(typingTexts);
   const containerRef = useRef<HTMLElement>(null);
+  const rectRef = useRef<DOMRect | null>(null);
 
   // Mouse parallax
   const mouseX = useMotionValue(0);
@@ -297,9 +323,17 @@ export default function HeroSection({ onNavigate }: HeroSectionProps) {
   const parallaxX = useSpring(mouseX, { stiffness: 30, damping: 15 });
   const parallaxY = useSpring(mouseY, { stiffness: 30, damping: 15 });
 
+  const handleMouseEnter = useCallback(() => {
+    rectRef.current = containerRef.current?.getBoundingClientRect() || null;
+  }, []);
+
   const handleMouseMove = useCallback(
     (e: React.MouseEvent) => {
-      const rect = containerRef.current?.getBoundingClientRect();
+      let rect = rectRef.current;
+      if (!rect) {
+        rect = containerRef.current?.getBoundingClientRect() || null;
+        rectRef.current = rect;
+      }
       if (!rect) return;
       const centerX = rect.width / 2;
       const centerY = rect.height / 2;
@@ -310,14 +344,21 @@ export default function HeroSection({ onNavigate }: HeroSectionProps) {
     [mouseX, mouseY]
   );
 
+  const handleMouseLeave = useCallback(() => {
+    rectRef.current = null;
+    mouseX.set(0);
+    mouseY.set(0);
+  }, [mouseX, mouseY]);
+
   return (
     <section
       id="home"
       ref={containerRef}
+      onMouseEnter={handleMouseEnter}
       onMouseMove={handleMouseMove}
+      onMouseLeave={handleMouseLeave}
       className="relative min-h-screen flex items-center justify-center overflow-hidden bg-background dark:bg-black"
     >
-      {/* Particle Canvas Background */}
       <ParticleCanvas />
 
       {/* Main Content - Two Column Layout */}

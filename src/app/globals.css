@@ -161,6 +161,8 @@
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border: 1px solid var(--glass-border);
+  transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
 }
 
 .glass-card {
@@ -170,12 +172,14 @@
   border: 1px solid var(--glass-card-border);
   box-shadow: var(--glass-card-shadow);
   transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
 }
 
 .glass-card:hover {
   background: var(--glass-card-hover-bg);
   border-color: var(--glass-card-hover-border);
-  transform: translateY(-4px);
+  transform: translate3d(0, -4px, 0);
   box-shadow: var(--glass-card-hover-shadow);
 }
 
@@ -187,6 +191,8 @@
   border: 1px solid var(--glass-card-border);
   box-shadow: var(--glass-card-shadow);
   transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
 }
 
 /* Animated gradient background - Theme Aware */
@@ -488,3 +494,60 @@ html {
   background: rgba(139, 92, 246, 0.1);
   border-right: 3px solid #8b5cf6;
 }
+
+/* ─── Shimmer skeleton animation ─────────────────────────── */
+@keyframes shimmer {
+  0%   { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+/* Make sure all sections using skeleton have the right overflow */
+.skeleton-wrap {
+  overflow: hidden;
+}
+
+/* ─── Improved README table rendering ───────────────────── */
+.readme-preview table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 1.2em 0;
+  font-size: 0.82em;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+.readme-preview table thead {
+  background: rgba(139, 92, 246, 0.1);
+}
+.readme-preview th {
+  font-weight: 700;
+  color: #a78bfa;
+  padding: 0.7em 1em;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.78em;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.readme-preview td {
+  padding: 0.6em 1em;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 50%, transparent);
+  color: var(--muted-foreground);
+  font-size: 0.83em;
+}
+.readme-preview tr:last-child td {
+  border-bottom: none;
+}
+.readme-preview tr:hover td {
+  background: rgba(255,255,255,0.025);
+}
+.readme-preview img {
+  max-width: 100%;
+  border-radius: 8px;
+}
+.readme-preview hr {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 2em 0;
+}
+

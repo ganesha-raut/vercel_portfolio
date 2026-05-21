@@ -38,35 +38,21 @@ export interface PortfolioData extends PortfolioDataInner {
 }
 
 const defaultData: PortfolioDataInner = {
-  projects: [],
-  skillCategories: [],
-  certificates: [],
-  services: [],
-  testimonials: [],
-  timeline: [],
+  projects: staticProjects,
+  skillCategories: staticSkillCategories,
+  certificates: staticCertificates,
+  services: staticServices,
+  testimonials: staticTestimonials,
+  timeline: staticTimeline,
   socialLinks: [],
-  techStack: [],
-  personalInfo: {
-    name: 'Loading...',
-    title: '',
-    bio: '',
-    email: '',
-    location: '',
-    status: '',
-    availability: '',
-    social: {
-      github: '',
-      linkedin: '',
-      twitter: '',
-      portfolio: ''
-    }
-  } as unknown as typeof staticPersonalInfo,
-  stats: [],
-  typingTexts: [],
+  techStack: staticTechStack,
+  personalInfo: staticPersonalInfo,
+  stats: staticStats,
+  typingTexts: staticTypingTexts,
   aboutFunFacts: [],
   profilePhoto: '',
   resumeUrl: '',
-  loading: true,
+  loading: false,  // Start false - static data renders immediately, API updates silently
 };
 
 function stripHtmlTags(str: string): string {
@@ -177,14 +163,17 @@ export function usePortfolioData(): PortfolioData {
       fetchData();
     };
 
-    // Setup polling - refetch every 30 seconds to catch admin updates
+    // Setup polling - refetch every 60 seconds to catch admin updates
     pollIntervalRef.current = setInterval(() => {
       fetchData();
-    }, 30000);
+    }, 60000);
 
-    // Setup focus listener - refetch when user returns to tab
+    // Setup focus listener - refetch when user returns to tab (with a 45-second cooldown to prevent page-wide render thrashing)
     const handleFocus = () => {
-      fetchData();
+      const now = Date.now();
+      if (now - lastFetchRef.current > 45000) {
+        fetchData();
+      }
     };
 
     if (typeof window !== 'undefined') {

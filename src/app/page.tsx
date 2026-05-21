@@ -1,8 +1,6 @@
 'use client';
 
 import { useState, useCallback, useEffect } from 'react';
-import dynamic from 'next/dynamic';
-import { ThemeProvider } from 'next-themes';
 import Navigation from '@/components/portfolio/Navigation';
 import HeroSection from '@/components/portfolio/HeroSection';
 import AboutSection from '@/components/portfolio/AboutSection';
@@ -17,6 +15,8 @@ import ContactSection from '@/components/portfolio/ContactSection';
 import Footer from '@/components/portfolio/Footer';
 import AIChatbot from '@/components/portfolio/AIChatbot';
 import { PortfolioProvider } from '@/components/portfolio/PortfolioDataProvider';
+import dynamic from 'next/dynamic';
+
 
 // Dynamic import for the massive AdminDashboard to reduce initial bundle
 const AdminDashboard = dynamic(
@@ -55,10 +55,21 @@ export default function Home() {
   // Track selected project for project-detail view
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
 
+  // Sync selectedProjectId with deep-linked hash project/id
+  useEffect(() => {
+    if (hashSection.startsWith('project/')) {
+      const projectId = hashSection.slice('project/'.length);
+      if (projectId) {
+        setSelectedProjectId(projectId);
+      }
+    }
+  }, [hashSection]);
+
   const handleNavigate = useCallback((section: string) => {
     if (section.startsWith('project-')) {
-      setSelectedProjectId(section.replace('project-', ''));
-      window.location.hash = 'project-detail';
+      const projectId = section.replace('project-', '');
+      setSelectedProjectId(projectId);
+      window.location.hash = `project/${projectId}`;
     } else {
       setSelectedProjectId(null);
       window.location.hash = section;
@@ -71,7 +82,7 @@ export default function Home() {
   // Map 'google-authentication-code' to lordthongs section
   const activeSection = hashSection === 'google-authentication-code' || hashSection === 'lordthongs'
     ? 'lordthongs'
-    : hashSection === 'project-detail'
+    : hashSection === 'project-detail' || hashSection.startsWith('project/')
     ? 'project-detail'
     : hashSection;
 
@@ -125,17 +136,15 @@ export default function Home() {
   };
 
   return (
-    <ThemeProvider attribute="class" defaultTheme="dark" enableSystem disableTransitionOnChange>
-      <PortfolioProvider>
-        <div className="min-h-screen flex flex-col">
-          <Navigation activeSection={activeSection} onSectionChange={handleNavigate} />
-          <main className="flex-1">
-            {renderSection()}
-          </main>
-          <Footer />
-          <AIChatbot />
-        </div>
-      </PortfolioProvider>
-    </ThemeProvider>
+    <PortfolioProvider>
+      <div className="min-h-screen flex flex-col">
+        <Navigation activeSection={activeSection} onSectionChange={handleNavigate} />
+        <main className="flex-1">
+          {renderSection()}
+        </main>
+        <Footer />
+        <AIChatbot />
+      </div>
+    </PortfolioProvider>
   );
 }

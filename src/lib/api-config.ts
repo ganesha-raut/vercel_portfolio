@@ -14,7 +14,7 @@
 
 // ─── BASE URL CONFIGURATION ─────────────────────────────────────────────────
 // Priority: 1. NEXT_PUBLIC_API_URL env var  2. BASE_URL constant below
-const BASE_URL = (typeof window !== 'undefined' && window.__NEXT_DATA__?.runtimeConfig?.apiUrl) || '';
+const BASE_URL = (typeof window !== 'undefined' && (window as any).__NEXT_DATA__?.runtimeConfig?.apiUrl) || '';
 
 // ─── API ENDPOINTS ──────────────────────────────────────────────────────────
 // All API paths are defined here. Import and use these in any component.
