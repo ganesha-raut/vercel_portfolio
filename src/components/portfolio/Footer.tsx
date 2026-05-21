@@ -381,11 +381,8 @@ export default function Footer() {
         {/* ── Bottom bar ── */}
         <div className="border-t border-border/30">
           <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-4">
-            <p className="text-sm text-muted-foreground text-center sm:text-left flex items-center gap-1.5 flex-wrap justify-center sm:justify-start">
-              <span>&copy; {new Date().getFullYear()} <FormattedName name={personalInfo.name} size="sm" variant="plain" className="!text-sm" />.</span>
-              <span className="flex items-center gap-1">
-                Built with <Heart className="inline h-3 w-3 text-pink-500 fill-pink-500" /> and AI
-              </span>
+            <p className="text-sm text-muted-foreground text-center sm:text-left">
+              &copy; {new Date().getFullYear()} {personalInfo.name ? personalInfo.name.replace(/<\/?[^>]+(>|$)/g, "").trim() : "Ganesha Raut"}. All rights reserved.
             </p>
 
             <button
