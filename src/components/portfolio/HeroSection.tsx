@@ -317,6 +317,19 @@ export default function HeroSection({ onNavigate }: HeroSectionProps) {
   const containerRef = useRef<HTMLElement>(null);
   const rectRef = useRef<DOMRect | null>(null);
 
+  // Load Lottie script dynamically on mount to prevent wasteful global preloading and console warnings
+  useEffect(() => {
+    const scriptId = 'lottie-wc-script';
+    if (typeof window !== 'undefined' && !document.getElementById(scriptId)) {
+      const script = document.createElement('script');
+      script.id = scriptId;
+      script.type = 'module';
+      script.src = 'https://unpkg.com/@lottiefiles/dotlottie-wc@0.7.1/dist/dotlottie-wc.js';
+      script.async = true;
+      document.head.appendChild(script);
+    }
+  }, []);
+
   // Mouse parallax
   const mouseX = useMotionValue(0);
   const mouseY = useMotionValue(0);

@@ -11,6 +11,17 @@ interface PageProps {
   params: Promise<{ id: string }>;
 }
 
+// Pre-render dynamic certificate paths during build time
+export async function generateStaticParams() {
+  try {
+    const items = await db.certificate.findMany({ select: { id: true } });
+    return items.map((item) => ({ id: item.id }));
+  } catch (error) {
+    console.error('Failed to generate static params for certificates:', error);
+    return [];
+  }
+}
+
 // Generate dynamic SEO metadata
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { id } = await params;

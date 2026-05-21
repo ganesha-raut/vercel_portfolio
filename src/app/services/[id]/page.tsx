@@ -20,6 +20,17 @@ function safeJsonParse<T>(jsonString: string, defaultValue: T): T {
   }
 }
 
+// Pre-render dynamic service paths during build time
+export async function generateStaticParams() {
+  try {
+    const items = await db.service.findMany({ select: { id: true } });
+    return items.map((item) => ({ id: item.id }));
+  } catch (error) {
+    console.error('Failed to generate static params for services:', error);
+    return [];
+  }
+}
+
 // Generate dynamic SEO metadata
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { id } = await params;

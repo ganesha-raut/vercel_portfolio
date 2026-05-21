@@ -65,8 +65,6 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        {/* Lottie Web Component */}
-        <Script type="module" src="https://unpkg.com/@lottiefiles/dotlottie-wc@0.7.1/dist/dotlottie-wc.js" strategy="afterInteractive" />
         {/* JSON-LD Structured Data for SEO */}
         <Script
           id="json-ld"
