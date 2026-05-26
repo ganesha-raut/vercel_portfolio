@@ -843,9 +843,14 @@ export default function AIChatbot() {
               ))}
 
               {/* Typing indicator while waiting for first chunk */}
-              {isStreaming && messages[messages.length - 1]?.role !== 'assistant' && (
+              {isStreaming && (
+                messages[messages.length - 1]?.role !== 'assistant' ||
+                (messages[messages.length - 1]?.role === 'assistant' &&
+                  !messages[messages.length - 1]?.content &&
+                  (!messages[messages.length - 1]?.thinking || messages[messages.length - 1]?.thinking?.length === 0))
+              ) && (
                 <div className="flex items-center gap-2 pl-9 text-[10px] text-slate-400">
-                  <Loader2 className="w-3 h-3 animate-spin" />
+                  <Loader2 className="w-3 h-3 animate-spin text-indigo-500" />
                   <span>AI is thinking</span>
                   {[0, 1, 2].map((i) => (
                     <motion.div
