@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useSyncExternalStore } from 'react';
+import { useState, useCallback, useSyncExternalStore } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Menu, Sun, Moon, Terminal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -19,6 +19,7 @@ export default function Navigation({ activeSection, onSectionChange }: Navigatio
   const { theme, setTheme } = useTheme();
   const portfolioData = usePortfolio();
   const personalInfo = portfolioData?.personalInfo || fallbackPersonalInfo;
+  const [isOpen, setIsOpen] = useState(false);
 
   // Handle mount for hydration using useSyncExternalStore
   const mounted = useSyncExternalStore(
@@ -31,6 +32,7 @@ export default function Navigation({ activeSection, onSectionChange }: Navigatio
     (sectionId: string) => {
       window.location.hash = sectionId;
       onSectionChange(sectionId);
+      setIsOpen(false);
       // Jump to top instantly when switching sections
       window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
     },
@@ -145,7 +147,7 @@ export default function Navigation({ activeSection, onSectionChange }: Navigatio
               </Button>
             )}
 
-            <Sheet>
+            <Sheet open={isOpen} onOpenChange={setIsOpen}>
               <SheetTrigger asChild>
                 <Button
                   variant="ghost"

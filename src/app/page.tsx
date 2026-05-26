@@ -86,61 +86,55 @@ export default function Home() {
     ? 'project-detail'
     : hashSection;
 
-  const renderSection = () => {
-    switch (activeSection) {
-      case 'home':
-        return (
-          <>
-            <HeroSection onNavigate={handleNavigate} />
-            <ProjectsSection onNavigate={handleNavigate} limit={3} hideHeader={false} hideFilters={true} />
-            <ServicesSection onNavigate={handleNavigate} limit={3} hideHeader={false} hideCta={true} />
-            <TechStackSlider />
-            <TestimonialsSection />
-          </>
-        );
-      case 'about':
-        return <AboutSection />;
-      case 'projects':
-        return <ProjectsSection onNavigate={handleNavigate} />;
-      case 'project-detail':
-        return selectedProjectId ? (
-          <ProjectDetail projectId={selectedProjectId} onBack={() => handleNavigate('projects')} />
-        ) : <ProjectsSection onNavigate={handleNavigate} />;
-      case 'skills':
-        return (
-          <>
-            <SkillsSection />
-            <TechStackSlider />
-            <CareerBanner onNavigate={handleNavigate} />
-          </>
-        );
-      case 'services':
-        return <ServicesSection onNavigate={handleNavigate} />;
-      case 'certificates':
-        return <CertificatesSection />;
-      case 'contact':
-        return <ContactSection />;
-      case 'lordthongs':
-        return <AdminDashboard />;
-      default:
-        return (
-          <>
-            <HeroSection onNavigate={handleNavigate} />
-            <ProjectsSection onNavigate={handleNavigate} limit={3} hideHeader={false} hideFilters={true} />
-            <ServicesSection onNavigate={handleNavigate} limit={3} hideHeader={false} hideCta={true} />
-            <TechStackSlider />
-            <TestimonialsSection />
-          </>
-        );
-    }
-  };
+  const isValidSection = ['home', 'about', 'projects', 'skills', 'services', 'certificates', 'contact', 'project-detail', 'lordthongs'].includes(activeSection);
+  const displaySection = isValidSection ? activeSection : 'home';
 
   return (
     <PortfolioProvider>
       <div className="min-h-screen flex flex-col">
-        <Navigation activeSection={activeSection} onSectionChange={handleNavigate} />
+        <Navigation activeSection={displaySection} onSectionChange={handleNavigate} />
         <main className="flex-1">
-          {renderSection()}
+          {/* Core SPA sections pre-rendered and persistent in DOM for 0ms transitions */}
+          <div className={displaySection === 'home' ? 'block' : 'hidden'}>
+            <HeroSection onNavigate={handleNavigate} />
+            <ProjectsSection onNavigate={handleNavigate} limit={3} hideHeader={false} hideFilters={true} />
+            <ServicesSection onNavigate={handleNavigate} limit={3} hideHeader={false} hideCta={true} />
+            <TechStackSlider />
+            <TestimonialsSection />
+          </div>
+
+          <div className={displaySection === 'about' ? 'block' : 'hidden'}>
+            <AboutSection />
+          </div>
+
+          <div className={displaySection === 'projects' ? 'block' : 'hidden'}>
+            <ProjectsSection onNavigate={handleNavigate} />
+          </div>
+
+          <div className={displaySection === 'skills' ? 'block' : 'hidden'}>
+            <SkillsSection />
+            <TechStackSlider />
+            <CareerBanner onNavigate={handleNavigate} />
+          </div>
+
+          <div className={displaySection === 'services' ? 'block' : 'hidden'}>
+            <ServicesSection onNavigate={handleNavigate} />
+          </div>
+
+          <div className={displaySection === 'certificates' ? 'block' : 'hidden'}>
+            <CertificatesSection />
+          </div>
+
+          <div className={displaySection === 'contact' ? 'block' : 'hidden'}>
+            <ContactSection />
+          </div>
+
+          {/* Conditional Detail / Admin Views to preserve code-splitting & dynamic logic */}
+          {displaySection === 'project-detail' && selectedProjectId && (
+            <ProjectDetail projectId={selectedProjectId} onBack={() => handleNavigate('projects')} />
+          )}
+
+          {displaySection === 'lordthongs' && <AdminDashboard />}
         </main>
         <Footer />
         <AIChatbot />
