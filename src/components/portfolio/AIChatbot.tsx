@@ -66,6 +66,43 @@ function MarkdownBlock({ text, isUser = false }: MarkdownProps) {
           </a>
         ),
       },
+      {
+        re: /(https?:\/\/[^\s\)]+)/,
+        render: (m) => {
+          const url = m[1];
+          let label = "Click Here 🔗";
+          try {
+            const parsed = new URL(url);
+            if (parsed.hostname.includes('github.com')) label = "GitHub Profile 🔗";
+            else if (parsed.hostname.includes('linkedin.com')) label = "LinkedIn Profile 🔗";
+            else if (parsed.hostname.includes('twitter.com') || parsed.hostname.includes('x.com')) label = "Twitter / X Profile 🔗";
+            else if (parsed.hostname.includes('vercel.app') || parsed.hostname.includes('ganeshraut')) label = "Portfolio Link 🔗";
+            else label = `Visit Website (${parsed.hostname}) 🔗`;
+          } catch {
+            label = "Click Here 🔗";
+          }
+          return (
+            <a key={`raw-a-${i++}`} href={url} target="_blank" rel="noopener noreferrer"
+              className={`underline underline-offset-2 font-bold ${isUser ? 'text-indigo-200 hover:text-white' : 'text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300'}`}>
+              {label}
+            </a>
+          );
+        }
+      },
+      {
+        re: /#\b(home|about|projects|skills|services|certificates|contact|lordthongs)\b/,
+        render: (m) => {
+          const sectionId = m[1];
+          const sectionName = sectionId === 'lordthongs' ? 'Admin' : sectionId.charAt(0).toUpperCase() + sectionId.slice(1);
+          const label = `Go to ${sectionName} Section 🚀`;
+          return (
+            <a key={`sec-a-${i++}`} href={`#${sectionId}`}
+              className={`underline underline-offset-2 font-bold ${isUser ? 'text-indigo-200 hover:text-white' : 'text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300'}`}>
+              {label}
+            </a>
+          );
+        }
+      },
     ];
 
     while (remaining.length > 0) {
