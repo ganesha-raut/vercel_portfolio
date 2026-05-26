@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion, useInView } from 'framer-motion';
 import {
   MapPin,
@@ -142,6 +142,11 @@ function ProfileOrbitIcon({ name, color, size = 24 }: { name: string; color: str
 }
 
 export default function AboutSection() {
+  const [isClient, setIsClient] = useState(false);
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
+
   const portfolioData = usePortfolio();
   const personalInfo = portfolioData?.personalInfo || fallbackPersonalInfo;
   const timelineData = portfolioData?.timeline || fallbackTimeline;
@@ -266,7 +271,7 @@ export default function AboutSection() {
                 {/* 6 Orbiting Programming/Tool Icons - Clean animation, no hover effects */}
                 {profileIcons.map((icon, i) => {
                   const angle = (i / profileIcons.length) * 360;
-                  const orbitRadius = typeof window !== 'undefined' && window.innerWidth < 640 ? 105 : typeof window !== 'undefined' && window.innerWidth < 768 ? 140 : 175;
+                  const orbitRadius = isClient && window.innerWidth < 640 ? 105 : isClient && window.innerWidth < 768 ? 140 : 175;
                   const orbitDuration = 20 + i * 2;
                   return (
                     <div
@@ -284,7 +289,7 @@ export default function AboutSection() {
                       <div
                         className="w-8 h-8 sm:w-10 sm:h-10 lg:w-12 lg:h-12 rounded-xl bg-[var(--glass-card-bg)] backdrop-blur-xl border border-[var(--glass-card-border)] shadow-[var(--glass-card-shadow)] flex items-center justify-center"
                       >
-                        <ProfileOrbitIcon name={icon.name} color={icon.color} size={typeof window !== 'undefined' && window.innerWidth < 640 ? 16 : 24} />
+                        <ProfileOrbitIcon name={icon.name} color={icon.color} size={isClient && window.innerWidth < 640 ? 16 : 24} />
                       </div>
                     </div>
                   );
