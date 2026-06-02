@@ -38,12 +38,12 @@ export interface PortfolioData extends PortfolioDataInner {
 }
 
 const defaultData: PortfolioDataInner = {
-  projects: staticProjects,
-  skillCategories: staticSkillCategories,
-  certificates: staticCertificates,
-  services: staticServices,
-  testimonials: staticTestimonials,
-  timeline: staticTimeline,
+  projects: [],
+  skillCategories: [],
+  certificates: [],
+  services: [],
+  testimonials: [],
+  timeline: [],
   socialLinks: [],
   techStack: staticTechStack,
   personalInfo: staticPersonalInfo,
@@ -52,7 +52,7 @@ const defaultData: PortfolioDataInner = {
   aboutFunFacts: [],
   profilePhoto: '',
   resumeUrl: '',
-  loading: false,  // Start false - static data renders immediately, API updates silently
+  loading: true,  // Start true so shimmer loading skeletons display on first load
 };
 
 function stripHtmlTags(str: string): string {

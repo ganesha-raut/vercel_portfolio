@@ -92,7 +92,7 @@ export default function Home() {
   return (
     <PortfolioProvider>
       <div className="min-h-screen flex flex-col">
-        <Navigation activeSection={displaySection} onSectionChange={handleNavigate} />
+        <Navigation activeSection={displaySection} onSectionChange={handleNavigate} selectedProjectId={selectedProjectId} />
         <main className="flex-1">
           {/* Core SPA sections pre-rendered and persistent in DOM for 0ms transitions */}
           <div className={displaySection === 'home' ? 'block' : 'hidden'}>

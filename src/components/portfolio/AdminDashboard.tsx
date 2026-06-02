@@ -22,11 +22,16 @@ import {
   LayoutDashboard, FolderKanban, Wrench, Award, Briefcase, MessageSquareQuote, Clock, Link2, Mail, Settings, Shield, Bot,
   Plus, Pencil, Trash2, Loader2, LogOut, Menu, Star, StarOff, Eye, EyeOff, MailOpen, MailX, Search, Send,
   ChevronDown, ExternalLink, TestTube2, Save, X, Check, UserCircle, Users, KeyRound, Megaphone,
-  Smartphone, ShieldCheck, QrCode
+  Smartphone, ShieldCheck, QrCode, FileCode, Maximize2, Columns2
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import CropableImageInput from '@/components/ui/CropableImageInput';
 import TechIcon from '@/components/portfolio/TechIcons';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
+import rehypeRaw from 'rehype-raw';
+import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
+import { vscDarkPlus } from 'react-syntax-highlighter/dist/esm/styles/prism';
 
 // ==================== TYPES ====================
 
@@ -1695,6 +1700,19 @@ function ProjectForm({ item, saving, onSave, onClose }: {
     featured: project?.featured || false,
     order: project?.order || 0,
   });
+  const [readmeModalOpen, setReadmeModalOpen] = useState(false);
+  const [readmePreviewMode, setReadmePreviewMode] = useState<'split' | 'editor' | 'preview'>('split');
+  const [tempReadme, setTempReadme] = useState('');
+
+  const openReadmeModal = () => {
+    setTempReadme(form.readme);
+    setReadmeModalOpen(true);
+  };
+
+  const saveReadme = () => {
+    setForm(s => ({ ...s, readme: tempReadme }));
+    setReadmeModalOpen(false);
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -1707,76 +1725,393 @@ function ProjectForm({ item, saving, onSave, onClose }: {
   };
 
   return (
-    <DialogContent className="bg-card border-border max-w-2xl max-h-[90vh] overflow-y-auto">
-      <DialogHeader>
-        <DialogTitle className="text-foreground">{project ? 'Edit Project' : 'New Project'}</DialogTitle>
-        <DialogDescription className="text-muted-foreground">Fill in the project details below.</DialogDescription>
-      </DialogHeader>
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="space-y-2">
-            <Label>Title *</Label>
-            <Input value={form.title} onChange={e => setForm(s => ({ ...s, title: e.target.value }))} required className="bg-input border-border" />
+    <>
+      <DialogContent className="bg-card border-border max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle className="text-foreground">{project ? 'Edit Project' : 'New Project'}</DialogTitle>
+          <DialogDescription className="text-muted-foreground">Fill in the project details below.</DialogDescription>
+        </DialogHeader>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label>Title *</Label>
+              <Input value={form.title} onChange={e => setForm(s => ({ ...s, title: e.target.value }))} required className="bg-input border-border" />
+            </div>
+            <div className="space-y-2">
+              <Label>Category *</Label>
+              <Select value={form.category} onValueChange={v => setForm(s => ({ ...s, category: v }))}>
+                <SelectTrigger className="bg-input border-border"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {PROJECT_CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2 sm:col-span-2">
+              <Label>Description *</Label>
+              <Textarea value={form.description} onChange={e => setForm(s => ({ ...s, description: e.target.value }))} required rows={3} className="bg-input border-border" />
+            </div>
+            <div className="space-y-2">
+              <Label>Image URL *</Label>
+              <CropableImageInput value={form.image} onChange={v => setForm(s => ({ ...s, image: v }))} required cropTitle="Crop Project Image" aspectRatio={16/9} />
+            </div>
+            <div className="space-y-2">
+              <Label>Images (comma-separated URLs)</Label>
+              <Input value={form.images} onChange={e => setForm(s => ({ ...s, images: e.target.value }))} className="bg-input border-border" />
+            </div>
+            <div className="space-y-2">
+              <Label>Tech Stack (comma-separated)</Label>
+              <Input value={form.techStack} onChange={e => setForm(s => ({ ...s, techStack: e.target.value }))} className="bg-input border-border" />
+            </div>
+            <div className="space-y-2">
+              <Label>GitHub URL</Label>
+              <Input value={form.githubUrl} onChange={e => setForm(s => ({ ...s, githubUrl: e.target.value }))} className="bg-input border-border" />
+            </div>
+            <div className="space-y-2">
+              <Label>Live URL</Label>
+              <Input value={form.liveUrl} onChange={e => setForm(s => ({ ...s, liveUrl: e.target.value }))} className="bg-input border-border" />
+            </div>
+            <div className="space-y-2 sm:col-span-2">
+              <Label>Features (one per line)</Label>
+              <Textarea value={form.features} onChange={e => setForm(s => ({ ...s, features: e.target.value }))} rows={3} className="bg-input border-border" />
+            </div>
+
+            {/* README Editor - opens in a separate full modal */}
+            <div className="space-y-2 sm:col-span-2">
+              <div className="flex items-center justify-between">
+                <Label className="flex items-center gap-2">
+                  <FileCode className="w-4 h-4 text-violet-500" />
+                  README.md
+                </Label>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={openReadmeModal}
+                  className="border-violet-500/30 text-violet-600 dark:text-violet-400 hover:bg-violet-500/10 hover:border-violet-500/50 text-xs gap-1.5"
+                >
+                  <Maximize2 className="w-3.5 h-3.5" />
+                  {form.readme ? 'Edit README' : 'Add README'}
+                </Button>
+              </div>
+              {form.readme ? (
+                <div
+                  className="relative p-3 rounded-lg border border-border bg-muted/30 cursor-pointer group"
+                  onClick={openReadmeModal}
+                >
+                  <div className="text-xs font-mono text-muted-foreground line-clamp-3 whitespace-pre-wrap">{form.readme.slice(0, 200)}{form.readme.length > 200 ? '...' : ''}</div>
+                  <div className="absolute inset-0 bg-background/50 opacity-0 group-hover:opacity-100 transition-opacity rounded-lg flex items-center justify-center">
+                    <span className="text-xs font-medium text-violet-600 dark:text-violet-400 flex items-center gap-1">
+                      <Maximize2 className="w-3.5 h-3.5" /> Click to edit
+                    </span>
+                  </div>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={openReadmeModal}
+                  className="w-full h-16 rounded-lg border border-dashed border-border hover:border-violet-500/50 bg-muted/20 hover:bg-violet-500/5 transition-all flex items-center justify-center gap-2 text-muted-foreground hover:text-violet-600 dark:hover:text-violet-400 text-sm"
+                >
+                  <FileCode className="w-4 h-4" />
+                  Click to add README content
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-3">
+              <Label>Featured</Label>
+              <Switch checked={form.featured} onCheckedChange={v => setForm(s => ({ ...s, featured: v }))} />
+            </div>
+            <div className="space-y-2">
+              <Label>Order</Label>
+              <Input type="number" value={form.order} onChange={e => setForm(s => ({ ...s, order: Number(e.target.value) }))} className="bg-input border-border" />
+            </div>
           </div>
-          <div className="space-y-2">
-            <Label>Category *</Label>
-            <Select value={form.category} onValueChange={v => setForm(s => ({ ...s, category: v }))}>
-              <SelectTrigger className="bg-input border-border"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {PROJECT_CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-              </SelectContent>
-            </Select>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onClose} className="border-border">Cancel</Button>
+            <Button type="submit" disabled={saving} className="bg-gradient-to-r from-violet-500 to-cyan-500 text-white">
+              {saving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Check className="w-4 h-4 mr-2" />}
+              {project ? 'Update' : 'Create'}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+
+      {/* README Full-Screen Editor Modal */}
+      <Dialog open={readmeModalOpen} onOpenChange={setReadmeModalOpen}>
+        <DialogContent className="max-w-[98vw] w-[98vw] sm:max-w-[98vw] max-h-[98vh] h-[98vh] p-0 gap-0 bg-card border-border flex flex-col overflow-hidden" showCloseButton={false}>
+          <DialogTitle className="sr-only">README.md Editor</DialogTitle>
+          {/* Header */}
+          <div className="flex items-center justify-between px-5 py-3.5 border-b border-border shrink-0 bg-card/95 backdrop-blur-sm">
+            <div className="flex items-center gap-3">
+              <div className="flex gap-1.5">
+                <div className="w-3 h-3 rounded-full bg-red-400/70" />
+                <div className="w-3 h-3 rounded-full bg-yellow-400/70" />
+                <div className="w-3 h-3 rounded-full bg-green-400/70" />
+              </div>
+              <div className="w-px h-4 bg-border" />
+              <FileCode className="w-4 h-4 text-violet-500" />
+              <span className="font-semibold text-foreground text-sm">README.md</span>
+              {form.title && (
+                <span className="hidden sm:inline text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded-full">
+                  {form.title}
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-2">
+              {/* View mode switcher */}
+              <div className="flex items-center rounded-lg border border-border bg-muted/50 p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setReadmePreviewMode('editor')}
+                  className={cn(
+                    'px-3 py-1.5 rounded-md text-xs font-medium transition-all',
+                    readmePreviewMode === 'editor'
+                      ? 'bg-background text-foreground shadow-sm'
+                      : 'text-muted-foreground hover:text-foreground'
+                  )}
+                >
+                  ✏️ Editor
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setReadmePreviewMode('split')}
+                  className={cn(
+                    'px-3 py-1.5 rounded-md text-xs font-medium transition-all flex items-center gap-1.5',
+                    readmePreviewMode === 'split'
+                      ? 'bg-background text-foreground shadow-sm'
+                      : 'text-muted-foreground hover:text-foreground'
+                  )}
+                >
+                  <Columns2 className="w-3.5 h-3.5" />
+                  Split
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setReadmePreviewMode('preview')}
+                  className={cn(
+                    'px-3 py-1.5 rounded-md text-xs font-medium transition-all',
+                    readmePreviewMode === 'preview'
+                      ? 'bg-background text-foreground shadow-sm'
+                      : 'text-muted-foreground hover:text-foreground'
+                  )}
+                >
+                  👁 Preview
+                </button>
+              </div>
+              <Button
+                type="button"
+                size="sm"
+                onClick={saveReadme}
+                className="bg-gradient-to-r from-violet-500 to-cyan-500 text-white text-xs h-8 px-4 gap-1.5 hover:shadow-lg hover:shadow-violet-500/20 transition-all"
+              >
+                <Check className="w-3.5 h-3.5" />
+                Save README
+              </Button>
+              <button
+                type="button"
+                onClick={() => setReadmeModalOpen(false)}
+                className="p-2 rounded-lg hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
+                aria-label="Discard changes"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
           </div>
-          <div className="space-y-2 sm:col-span-2">
-            <Label>Description *</Label>
-            <Textarea value={form.description} onChange={e => setForm(s => ({ ...s, description: e.target.value }))} required rows={3} className="bg-input border-border" />
+
+          {/* Markdown Toolbar (only when editor is visible) */}
+          {(readmePreviewMode === 'editor' || readmePreviewMode === 'split') && (
+            <div className="flex items-center gap-0.5 px-4 py-2 border-b border-border/60 bg-[#0d1117] shrink-0 flex-wrap">
+              {[
+                { label: 'H1', insert: '\n# ', title: 'Heading 1', cls: 'font-bold text-base' },
+                { label: 'H2', insert: '\n## ', title: 'Heading 2', cls: 'font-bold' },
+                { label: 'H3', insert: '\n### ', title: 'Heading 3', cls: 'font-semibold' },
+                { label: '│', insert: '', title: '', isSep: true },
+                { label: 'B', insert: '****', title: 'Bold', cls: 'font-bold' },
+                { label: 'I', insert: '__', title: 'Italic', cls: 'italic' },
+                { label: 'S̶', insert: '~~~~', title: 'Strikethrough' },
+                { label: '`', insert: '``', title: 'Inline Code', cls: 'font-mono' },
+                { label: '│', insert: '', title: '', isSep: true },
+                { label: '• List', insert: '\n- ', title: 'Bullet List' },
+                { label: '1. List', insert: '\n1. ', title: 'Numbered List' },
+                { label: '☑ Task', insert: '\n- [ ] ', title: 'Task List' },
+                { label: '> Quote', insert: '\n> ', title: 'Blockquote' },
+                { label: '│', insert: '', title: '', isSep: true },
+                { label: '```', insert: '\n```js\n\n```', title: 'Code Block', cls: 'font-mono' },
+                { label: '🖼 Image', insert: '\n![alt text](url)', title: 'Image' },
+                { label: '🔗 Link', insert: '[text](url)', title: 'Link' },
+                { label: '─ HR', insert: '\n\n---\n\n', title: 'Horizontal Rule' },
+                { label: '│', insert: '', title: '', isSep: true },
+                { label: '📊 Table', insert: '\n| Column 1 | Column 2 |\n|----------|----------|\n| Cell 1   | Cell 2   |\n', title: 'Table' },
+              ].map((item, i) => {
+                if (item.isSep) return <div key={i} className="w-px h-5 bg-white/10 mx-1" />;
+                return (
+                  <button
+                    key={i}
+                    type="button"
+                    title={item.title}
+                    onClick={() => setTempReadme(prev => prev + item.insert)}
+                    className={cn(
+                      'px-2 py-1 rounded text-xs text-white/40 hover:text-white/90 hover:bg-white/10 transition-colors',
+                      item.cls
+                    )}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
+              <div className="ml-auto flex items-center gap-3 text-xs text-white/30">
+                <span>{tempReadme.split('\n').length} lines</span>
+                <span>{tempReadme.split(/\s+/).filter(Boolean).length} words</span>
+                <span>{tempReadme.length} chars</span>
+              </div>
+            </div>
+          )}
+
+          {/* Editor + Preview Area */}
+          <div className="flex flex-1 overflow-hidden">
+            {/* Editor pane */}
+            {(readmePreviewMode === 'editor' || readmePreviewMode === 'split') && (
+              <div className={cn(
+                'flex flex-col overflow-hidden bg-[#0d1117]',
+                readmePreviewMode === 'split' ? 'w-1/2 border-r border-white/10' : 'w-full'
+              )}>
+                <textarea
+                  value={tempReadme}
+                  onChange={e => setTempReadme(e.target.value)}
+                  className="flex-1 w-full bg-transparent text-[#c9d1d9] font-mono text-sm p-6 resize-none focus:outline-none leading-7 placeholder:text-white/15"
+                  placeholder={'# Project Title\n\nWrite your README here. Supports Markdown + HTML!\n\n## Features\n\n- Feature 1\n- Feature 2\n\n```js\nconsole.log("Hello World");\n```\n\n![Screenshot](https://example.com/image.png)\n\n<div align="center"><b>Center aligned HTML works too!</b></div>'}
+                  spellCheck={false}
+                  autoFocus
+                />
+              </div>
+            )}
+
+            {/* Preview pane */}
+            {(readmePreviewMode === 'preview' || readmePreviewMode === 'split') && (
+              <div className={cn(
+                'flex flex-col overflow-hidden bg-background',
+                readmePreviewMode === 'split' ? 'w-1/2' : 'w-full'
+              )}>
+                <div className="flex items-center gap-2 px-5 py-2.5 bg-muted/30 border-b border-border shrink-0">
+                  <Eye className="w-3.5 h-3.5 text-violet-500" />
+                  <span className="text-xs font-semibold text-foreground">Live Preview</span>
+                  <span className="ml-auto text-[10px] text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
+                    HTML + Markdown ✓
+                  </span>
+                </div>
+                <div className="flex-1 overflow-y-auto">
+                  {tempReadme ? (
+                    <div className="p-8 max-w-3xl mx-auto readme-preview">
+                      <ReactMarkdown
+                        remarkPlugins={[remarkGfm]}
+                        rehypePlugins={[rehypeRaw]}
+                        components={{
+                          code({ className, children, ...props }: any) {
+                            const match = /language-(\w+)/.exec(className || '');
+                            const codeString = String(children).replace(/\n$/, '');
+                            const isInline = !match && !codeString.includes('\n');
+                            if (isInline) {
+                              return <code className="bg-violet-500/10 text-violet-700 dark:text-violet-300 px-1.5 py-0.5 rounded text-[85%] font-mono border border-violet-500/20">{children}</code>;
+                            }
+                            return (
+                              <div className="relative my-5 rounded-xl overflow-hidden border border-white/5 shadow-lg">
+                                <div className="flex items-center gap-2 px-4 py-2 bg-[#161b22] border-b border-white/10">
+                                  <div className="flex gap-1.5">
+                                    <span className="w-2.5 h-2.5 rounded-full bg-red-400/70" />
+                                    <span className="w-2.5 h-2.5 rounded-full bg-yellow-400/70" />
+                                    <span className="w-2.5 h-2.5 rounded-full bg-green-400/70" />
+                                  </div>
+                                  {match && <span className="text-xs text-white/40 font-mono ml-1">{match[1]}</span>}
+                                </div>
+                                <SyntaxHighlighter
+                                  style={vscDarkPlus}
+                                  language={match ? match[1] : 'text'}
+                                  PreTag="div"
+                                  customStyle={{ margin: 0, borderRadius: 0, padding: '1.25rem', fontSize: '0.85rem', background: '#0d1117', lineHeight: '1.6' }}
+                                  {...props}
+                                >
+                                  {codeString}
+                                </SyntaxHighlighter>
+                              </div>
+                            );
+                          },
+                          h1: ({ children }: any) => <h1 className="text-2xl font-bold text-foreground border-b-2 border-violet-500/20 pb-3 mb-5 mt-8 first:mt-0">{children}</h1>,
+                          h2: ({ children }: any) => <h2 className="text-xl font-semibold text-foreground border-b border-border/60 pb-2 mb-4 mt-8">{children}</h2>,
+                          h3: ({ children }: any) => <h3 className="text-base font-semibold text-foreground mb-3 mt-6">{children}</h3>,
+                          p: ({ children }: any) => <p className="text-foreground/85 leading-7 mb-4">{children}</p>,
+                          ul: ({ children }: any) => <ul className="list-disc pl-6 mb-4 space-y-1.5 text-foreground/80">{children}</ul>,
+                          ol: ({ children }: any) => <ol className="list-decimal pl-6 mb-4 space-y-1.5 text-foreground/80">{children}</ol>,
+                          li: ({ children }: any) => <li className="leading-7">{children}</li>,
+                          blockquote: ({ children }: any) => (
+                            <blockquote className="border-l-4 border-violet-500 pl-5 py-2 my-5 text-muted-foreground bg-violet-500/5 rounded-r-xl">
+                              {children}
+                            </blockquote>
+                          ),
+                          a: ({ href, children }: any) => <a href={href} target="_blank" rel="noopener noreferrer" className="text-violet-600 dark:text-violet-400 underline hover:text-violet-700 font-medium">{children}</a>,
+                          table: ({ children }: any) => (
+                            <div className="overflow-x-auto mb-5 rounded-xl border border-border shadow-sm">
+                              <table className="w-full border-collapse">{children}</table>
+                            </div>
+                          ),
+                          thead: ({ children }: any) => <thead className="bg-violet-500/5 border-b border-border">{children}</thead>,
+                          th: ({ children }: any) => <th className="px-4 py-3 text-left text-xs font-bold text-violet-600 dark:text-violet-400 uppercase tracking-wider border-r border-border/30 last:border-r-0">{children}</th>,
+                          td: ({ children }: any) => <td className="px-4 py-2.5 text-sm text-foreground/80 border-r border-border/20 border-b border-border/20 last:border-r-0">{children}</td>,
+                          hr: () => (
+                            <div className="my-8 flex items-center gap-3">
+                              <div className="flex-1 h-px bg-gradient-to-r from-transparent via-border to-transparent" />
+                              <div className="w-1.5 h-1.5 rounded-full bg-violet-500/40" />
+                              <div className="flex-1 h-px bg-gradient-to-r from-transparent via-border to-transparent" />
+                            </div>
+                          ),
+                          strong: ({ children }: any) => <strong className="font-semibold text-foreground">{children}</strong>,
+                          img: ({ src, alt, ...props }: any) => {
+                            const isBadge = src?.includes('badge') || src?.includes('shields.io') || src?.includes('img.shields.io');
+                            if (isBadge) {
+                              return (
+                                <img
+                                  src={src || ''}
+                                  alt={alt || ''}
+                                  className="inline-block align-middle my-1 mx-0.5 max-h-6 h-auto"
+                                  loading="lazy"
+                                  {...props}
+                                />
+                              );
+                            }
+                            return (
+                              <span className="block my-5 text-center">
+                                <img
+                                  src={src || ''}
+                                  alt={alt || ''}
+                                  className="inline-block max-w-full rounded-xl border border-border shadow-md"
+                                  loading="lazy"
+                                  onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+                                  {...props}
+                                />
+                                {alt && <span className="block text-xs text-muted-foreground text-center mt-2 italic">{alt}</span>}
+                              </span>
+                            );
+                          },
+                        }}
+                      >
+                        {tempReadme}
+                      </ReactMarkdown>
+                    </div>
+                  ) : (
+                    <div className="flex flex-col items-center justify-center h-full text-muted-foreground gap-4">
+                      <FileCode className="w-20 h-20 opacity-10" />
+                      <div className="text-center">
+                        <p className="text-sm font-semibold">Start typing to see a live preview</p>
+                        <p className="text-xs opacity-50 mt-1">Supports Markdown + HTML rendering</p>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
-          <div className="space-y-2">
-            <Label>Image URL *</Label>
-            <CropableImageInput value={form.image} onChange={v => setForm(s => ({ ...s, image: v }))} required cropTitle="Crop Project Image" aspectRatio={16/9} />
-          </div>
-          <div className="space-y-2">
-            <Label>Images (comma-separated URLs)</Label>
-            <Input value={form.images} onChange={e => setForm(s => ({ ...s, images: e.target.value }))} className="bg-input border-border" />
-          </div>
-          <div className="space-y-2">
-            <Label>Tech Stack (comma-separated)</Label>
-            <Input value={form.techStack} onChange={e => setForm(s => ({ ...s, techStack: e.target.value }))} className="bg-input border-border" />
-          </div>
-          <div className="space-y-2">
-            <Label>GitHub URL</Label>
-            <Input value={form.githubUrl} onChange={e => setForm(s => ({ ...s, githubUrl: e.target.value }))} className="bg-input border-border" />
-          </div>
-          <div className="space-y-2">
-            <Label>Live URL</Label>
-            <Input value={form.liveUrl} onChange={e => setForm(s => ({ ...s, liveUrl: e.target.value }))} className="bg-input border-border" />
-          </div>
-          <div className="space-y-2 sm:col-span-2">
-            <Label>Features (one per line)</Label>
-            <Textarea value={form.features} onChange={e => setForm(s => ({ ...s, features: e.target.value }))} rows={3} className="bg-input border-border" />
-          </div>
-          <div className="space-y-2 sm:col-span-2">
-            <Label>README</Label>
-            <Textarea value={form.readme} onChange={e => setForm(s => ({ ...s, readme: e.target.value }))} rows={4} className="bg-input border-border font-mono text-xs" />
-          </div>
-          <div className="flex items-center gap-3">
-            <Label>Featured</Label>
-            <Switch checked={form.featured} onCheckedChange={v => setForm(s => ({ ...s, featured: v }))} />
-          </div>
-          <div className="space-y-2">
-            <Label>Order</Label>
-            <Input type="number" value={form.order} onChange={e => setForm(s => ({ ...s, order: Number(e.target.value) }))} className="bg-input border-border" />
-          </div>
-        </div>
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose} className="border-border">Cancel</Button>
-          <Button type="submit" disabled={saving} className="bg-gradient-to-r from-violet-500 to-cyan-500 text-white">
-            {saving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Check className="w-4 h-4 mr-2" />}
-            {project ? 'Update' : 'Create'}
-          </Button>
-        </DialogFooter>
-      </form>
-    </DialogContent>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 

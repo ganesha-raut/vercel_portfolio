@@ -6,6 +6,11 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { projects as fallbackProjects } from '@/lib/portfolio-data';
 import { usePortfolio } from '@/components/portfolio/PortfolioDataProvider';
 import ProjectDetail, { type Project } from './ProjectDetail';
@@ -18,6 +23,8 @@ import {
   Github,
   Star,
   Layers,
+  X,
+  ZoomIn,
 } from 'lucide-react';
 
 // ─── Re-export Project type ──────────────────────────────────────────────────
@@ -70,6 +77,7 @@ function ProjectCard({
   const [likes, setLikes] = useState(initialProject.likes);
   const [liked, setLiked] = useState(() => isProjectLiked(initialProject.id));
   const [isLiking, setIsLiking] = useState(false);
+  const [imageLightboxOpen, setImageLightboxOpen] = useState(false);
   const rectRef = useRef<DOMRect | null>(null);
 
   const handleMouseEnter = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -132,23 +140,27 @@ function ProjectCard({
   };
 
   return (
-    <div
-      className="tilt-card glass-card rounded-2xl overflow-hidden cursor-pointer group"
-      onMouseMove={handleMouseMove}
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
-      onClick={onSelect}
-      role="button"
-      tabIndex={0}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          onSelect();
-        }
-      }}
-    >
-      {/* Image area */}
-      <div className="relative h-48 overflow-hidden">
+    <>
+      <div
+        className="tilt-card glass-card rounded-2xl overflow-hidden cursor-pointer group"
+        onMouseMove={handleMouseMove}
+        onMouseEnter={handleMouseEnter}
+        onMouseLeave={handleMouseLeave}
+        onClick={onSelect}
+        role="button"
+        tabIndex={0}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onSelect();
+          }
+        }}
+      >
+      {/* Image area - click opens image lightbox */}
+      <div
+        className="relative h-48 overflow-hidden cursor-zoom-in"
+        onClick={(e) => { e.stopPropagation(); setImageLightboxOpen(true); }}
+      >
         <img
           src={initialProject.image}
           alt={initialProject.title}
@@ -162,6 +174,13 @@ function ProjectCard({
             isHovered ? 'opacity-100' : 'opacity-0'
           }`}
         />
+
+        {/* Zoom hint overlay */}
+        <div className={`absolute inset-0 flex items-center justify-center transition-opacity duration-300 ${isHovered ? 'opacity-100' : 'opacity-0'}`}>
+          <div className="bg-black/40 backdrop-blur-sm rounded-full p-3">
+            <ZoomIn className="size-5 text-white" />
+          </div>
+        </div>
 
         {/* Badges on image */}
         <div className="absolute top-3 left-3 flex gap-2">
@@ -228,10 +247,11 @@ function ProjectCard({
 
       {/* Content */}
       <div className="p-5">
-        <h3 className="text-lg font-bold text-foreground mb-2 group-hover:dark:text-violet-400 group-hover:text-violet-600 transition-colors">
-          <Link href={`/projects/${initialProject.id}`} onClick={(e) => e.stopPropagation()}>
-            {initialProject.title}
-          </Link>
+        <h3 
+          className="text-lg font-bold text-foreground mb-2 group-hover:dark:text-violet-400 group-hover:text-violet-600 transition-colors cursor-pointer"
+          onClick={(e) => { e.stopPropagation(); onSelect(); }}
+        >
+          {initialProject.title}
         </h3>
 
         <p className="text-sm text-muted-foreground line-clamp-2 mb-4 leading-relaxed">
@@ -290,18 +310,42 @@ function ProjectCard({
                 <ExternalLink className="size-3" />
               </a>
             )}
-            <Link
-              href={`/projects/${initialProject.id}`}
-              className="text-xs dark:text-violet-400 text-violet-600 hover:dark:text-violet-300 hover:text-violet-700 transition-colors font-medium flex items-center gap-1"
-              onClick={(e) => e.stopPropagation()}
+            <button
+              onClick={(e) => { e.stopPropagation(); onSelect(); }}
+              className="text-xs dark:text-violet-400 text-violet-600 hover:dark:text-violet-300 hover:text-violet-700 transition-colors font-medium flex items-center gap-1 cursor-pointer bg-transparent border-0 p-0"
             >
               Details
               <ExternalLink className="size-3" />
-            </Link>
+            </button>
           </div>
         </div>
       </div>
     </div>
+
+      {/* Image Lightbox Dialog */}
+      <Dialog open={imageLightboxOpen} onOpenChange={setImageLightboxOpen}>
+        <DialogContent className="max-w-3xl p-0 bg-black/95 border-white/10 sm:max-w-[calc(100%-2rem)]" showCloseButton={false}>
+          <DialogTitle className="sr-only">{initialProject.title} - Image Preview</DialogTitle>
+          <div className="relative">
+            <button
+              onClick={() => setImageLightboxOpen(false)}
+              className="absolute top-3 right-3 z-10 p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors"
+              aria-label="Close image preview"
+            >
+              <X className="size-4" />
+            </button>
+            <div className="flex flex-col items-center justify-center p-4 pt-10 min-h-[40vh]">
+              <img
+                src={initialProject.image}
+                alt={initialProject.title}
+                className="max-w-full max-h-[70vh] object-contain rounded-xl"
+              />
+              <p className="text-white/60 text-sm mt-3 font-medium">{initialProject.title}</p>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 
@@ -321,11 +365,6 @@ export default function ProjectsSection({ onNavigate, limit, hideHeader, hideFil
   const isLoading = portfolioData?.loading;
   const [activeFilter, setActiveFilter] = useState('All');
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
-
-  // Show skeleton while loading AND no data yet
-  if (isLoading && projects.length === 0) {
-    return <ProjectsSkeleton />;
-  }
 
   // Extract categories dynamically from projects data
   const categories = useMemo(() => {
@@ -368,6 +407,11 @@ export default function ProjectsSection({ onNavigate, limit, hideHeader, hideFil
       router.push(`/projects/${project.id}`);
     }
   }, [onNavigate, router]);
+
+  // Show skeleton while loading AND no data yet
+  if (isLoading && projects.length === 0) {
+    return <ProjectsSkeleton />;
+  }
 
   return (
     <section id="projects" className="section-padding relative">
