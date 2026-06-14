@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { safeJsonParse } from '@/lib/json-utils';
 import { getAuthenticatedAdmin, unauthorizedResponse } from '@/lib/admin-auth';
+import { revalidateSection } from '@/lib/cache-utils';
 
 export async function GET() {
   try {
@@ -53,6 +54,8 @@ export async function POST(request: Request) {
         order: order ?? 0,
       },
     });
+
+    revalidateSection('PROJECTS');
 
     return NextResponse.json({
       ...project,

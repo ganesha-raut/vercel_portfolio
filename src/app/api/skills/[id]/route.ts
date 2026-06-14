@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { getAuthenticatedAdmin, unauthorizedResponse } from '@/lib/admin-auth';
+import { revalidateSection } from '@/lib/cache-utils';
 
 export async function GET(
   request: Request,
@@ -51,6 +52,8 @@ export async function PUT(
       data: updateData,
     });
 
+    revalidateSection('SKILLS');
+
     return NextResponse.json(skill);
   } catch (error) {
     console.error('Failed to update skill:', error);
@@ -74,6 +77,9 @@ export async function DELETE(
     }
 
     await db.skill.delete({ where: { id } });
+
+    revalidateSection('SKILLS');
+
     return NextResponse.json({ message: 'Skill deleted successfully' });
   } catch (error) {
     console.error('Failed to delete skill:', error);

@@ -18,9 +18,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import {
-  personalInfo as fallbackPersonalInfo,
   navItems,
-  services as fallbackServices,
 } from '@/lib/portfolio-data';
 import { usePortfolio } from '@/components/portfolio/PortfolioDataProvider';
 import { Button } from '@/components/ui/button';
@@ -84,8 +82,8 @@ const socialIconMap: Record<
    ──────────────────────────────────────────── */
 export default function Footer() {
   const portfolioData = usePortfolio();
-  const personalInfo = portfolioData?.personalInfo || fallbackPersonalInfo;
-  const servicesData = portfolioData?.services || fallbackServices;
+  const personalInfo = portfolioData?.personalInfo || { name: '', title: '', bio: '', email: '', phone: '', location: '', status: '', availability: '', social: { github: '', linkedin: '', twitter: '' }, tagline: '' };
+  const servicesData = portfolioData?.services || [];
   const socialLinksData = portfolioData?.socialLinks || [];
   const { toast } = useToast();
 

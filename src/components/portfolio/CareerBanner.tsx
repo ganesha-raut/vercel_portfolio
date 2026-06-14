@@ -2,7 +2,7 @@
 
 import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
-import { personalInfo as fallbackPersonalInfo } from '@/lib/portfolio-data';
+
 import { usePortfolio } from '@/components/portfolio/PortfolioDataProvider';
 import { Briefcase, ArrowRight, Sparkles } from 'lucide-react';
 
@@ -12,7 +12,7 @@ interface CareerBannerProps {
 
 export default function CareerBanner({ onNavigate }: CareerBannerProps) {
   const portfolioData = usePortfolio();
-  const personalInfo = portfolioData?.personalInfo || fallbackPersonalInfo;
+  const personalInfo = portfolioData?.personalInfo || { name: '', title: '', status: '', availability: '', social: { github: '', linkedin: '', twitter: '' } };
 
   return (
     <section className="relative py-16 overflow-hidden">

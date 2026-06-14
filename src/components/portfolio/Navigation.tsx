@@ -6,7 +6,7 @@ import { Menu, Sun, Moon, Terminal, ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from '@/components/ui/sheet';
 import { useTheme } from 'next-themes';
-import { navItems, personalInfo as fallbackPersonalInfo } from '@/lib/portfolio-data';
+import { navItems } from '@/lib/portfolio-data';
 import { usePortfolio } from '@/components/portfolio/PortfolioDataProvider';
 import { cn } from '@/lib/utils';
 
@@ -19,7 +19,7 @@ interface NavigationProps {
 export default function Navigation({ activeSection, onSectionChange, selectedProjectId }: NavigationProps) {
   const { theme, setTheme } = useTheme();
   const portfolioData = usePortfolio();
-  const personalInfo = portfolioData?.personalInfo || fallbackPersonalInfo;
+  const personalInfo = portfolioData?.personalInfo || { name: '', title: '', social: { github: '', linkedin: '', twitter: '' } };
   const [isOpen, setIsOpen] = useState(false);
 
   // Handle mount for hydration using useSyncExternalStore
@@ -53,7 +53,7 @@ export default function Navigation({ activeSection, onSectionChange, selectedPro
       initial={{ y: -100, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
       transition={{ duration: 0.6, ease: 'easeOut' }}
-      className="fixed top-0 left-0 right-0 z-50 transition-[background-color,border-color,box-shadow,transform] duration-500 glass border-b border-border"
+      className="fixed top-0 left-0 right-0 z-50 transition-[background-color,border-color,box-shadow] duration-500 glass border-b border-border"
     >
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16 md:h-18">

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { safeJsonParse } from '@/lib/json-utils';
 import { getAuthenticatedAdmin, unauthorizedResponse } from '@/lib/admin-auth';
+import { revalidateSection } from '@/lib/cache-utils';
 
 function parseProject(p: {
   id: string;
@@ -90,6 +91,8 @@ export async function PUT(
       data: updateData,
     });
 
+    revalidateSection('PROJECTS');
+
     return NextResponse.json(parseProject(project));
   } catch (error) {
     console.error('Failed to update project:', error);
@@ -113,6 +116,9 @@ export async function DELETE(
     }
 
     await db.project.delete({ where: { id } });
+
+    revalidateSection('PROJECTS');
+
     return NextResponse.json({ message: 'Project deleted successfully' });
   } catch (error) {
     console.error('Failed to delete project:', error);

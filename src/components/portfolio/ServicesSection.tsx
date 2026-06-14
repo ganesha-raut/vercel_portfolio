@@ -5,7 +5,6 @@ import { motion } from 'framer-motion';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { services as fallbackServices } from '@/lib/portfolio-data';
 import { usePortfolio } from '@/components/portfolio/PortfolioDataProvider';
 import { ServicesSkeleton } from '@/components/portfolio/SkeletonLoaders';
 import {
@@ -161,7 +160,7 @@ interface ServicesSectionProps {
 
 export default function ServicesSection({ onNavigate, limit, hideHeader, hideCta }: ServicesSectionProps) {
   const portfolioData = usePortfolio();
-  const services = portfolioData?.services || fallbackServices;
+  const services = portfolioData?.services || [];
   const displayedServices = limit ? services.slice(0, limit) : services;
 
   // Skeleton while loading and no data yet

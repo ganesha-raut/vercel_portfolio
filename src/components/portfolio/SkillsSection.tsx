@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useRef, useState, useEffect } from 'react';
 import { motion, useInView } from 'framer-motion';
 import {
   Radar,
@@ -15,7 +15,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent } from '@/components/ui/card';
 import { ChartContainer, type ChartConfig } from '@/components/ui/chart';
 import { TechIcon } from '@/components/portfolio/TechIcons';
-import { skillCategories as fallbackSkillCategories } from '@/lib/portfolio-data';
+
 import { usePortfolio } from '@/components/portfolio/PortfolioDataProvider';
 import { SkillsSkeleton } from '@/components/portfolio/SkeletonLoaders';
 
@@ -27,18 +27,7 @@ const chartConfig: ChartConfig = {
   DevOps: { label: 'DevOps', color: '#06b6d4' },
 };
 
-// Build radar data from skill categories
-const fallbackRadarData = fallbackSkillCategories.map((cat) => {
-  const len = cat.skills.length || 1;
-  const avg = Math.round(
-    cat.skills.reduce((sum, s) => sum + s.level, 0) / len
-  );
-  return {
-    category: cat.name,
-    level: avg || 0,
-    fullMark: 100,
-  };
-});
+
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -72,7 +61,7 @@ function CustomTooltip({ active, payload, label }: { active?: boolean; payload?:
 
 export default function SkillsSection() {
   const portfolioData = usePortfolio();
-  const skillCategories = portfolioData?.skillCategories || fallbackSkillCategories;
+  const skillCategories = portfolioData?.skillCategories || [];
   const radarData = skillCategories.map((cat) => {
     const len = cat.skills.length || 1;
     const avg = Math.round(
@@ -81,13 +70,12 @@ export default function SkillsSection() {
     return { category: cat.name, level: avg || 0, fullMark: 100 };
   });
 
-  const sectionRef = useRef<HTMLDivElement>(null);
-  const isInView = useInView(sectionRef, { once: true, margin: '-100px' });
-
-  const radarRef = useRef<HTMLDivElement>(null);
-  const radarInView = useInView(radarRef, { once: true, margin: '-80px' });
-
   const [hoveredSkill, setHoveredSkill] = useState<string | null>(null);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   // Skeleton while loading and no data
   if (portfolioData?.loading && skillCategories.length === 0) {
@@ -105,9 +93,8 @@ export default function SkillsSection() {
       <div className="container mx-auto relative z-10">
         {/* Section Title */}
         <motion.div
-          ref={sectionRef}
           initial={{ opacity: 0, y: 30 }}
-          animate={isInView ? { opacity: 1, y: 0 } : {}}
+          animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
           className="text-center mb-16"
         >
@@ -123,7 +110,7 @@ export default function SkillsSection() {
         {/* Category Tabs */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
-          animate={isInView ? { opacity: 1, y: 0 } : {}}
+          animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, delay: 0.2 }}
         >
       {skillCategories.length > 0 ? (
@@ -178,11 +165,7 @@ export default function SkillsSection() {
                             <motion.div
                               className="h-full rounded-full bg-gradient-to-r from-purple-500 via-cyan-500 to-pink-500 relative"
                               initial={{ width: 0 }}
-                              animate={
-                                isInView
-                                  ? { width: `${skill.level}%` }
-                                  : { width: 0 }
-                              }
+                              animate={{ width: `${skill.level}%` }}
                               transition={{
                                 duration: 1.2,
                                 ease: 'easeOut',
@@ -232,108 +215,109 @@ export default function SkillsSection() {
         </motion.div>
 
         {/* Radar Chart Overview */}
-        <motion.div
-          ref={radarRef}
-          initial={{ opacity: 0, y: 40 }}
-          animate={radarInView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.7 }}
-          className="mt-20"
-        >
-          <div className="text-center mb-8">
-            <h3 className="text-xl sm:text-2xl md:text-3xl font-bold mb-2">
-              Skills <span className="gradient-text">Overview</span>
-            </h3>
-            <p className="text-muted-foreground">A bird&apos;s eye view of my skill distribution</p>
-          </div>
+        {mounted && skillCategories.length > 0 && (
+          <motion.div
+            initial={{ opacity: 0, y: 40 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.7 }}
+            className="mt-20"
+          >
+            <div className="text-center mb-8">
+              <h3 className="text-xl sm:text-2xl md:text-3xl font-bold mb-2">
+                Skills <span className="gradient-text">Overview</span>
+              </h3>
+              <p className="text-muted-foreground">A bird&apos;s eye view of my skill distribution</p>
+            </div>
 
-          <Card className="glass-card border-0 rounded-2xl max-w-xl mx-auto">
-            <CardContent className="p-3 sm:p-6">
-              <ChartContainer config={chartConfig} className="mx-auto aspect-square max-h-[280px] sm:max-h-[400px]">
-                <RadarChart data={radarData.length > 0 ? radarData : fallbackRadarData} cx="50%" cy="50%" outerRadius="75%">
-                  <PolarGrid
-                    stroke="rgba(139, 92, 246, 0.15)"
-                    strokeDasharray="3 3"
-                  />
-                  <PolarAngleAxis
-                    dataKey="category"
-                    tick={{
-                      fill: 'currentColor',
-                      fontSize: 12,
-                      fontWeight: 600,
-                    }}
-                    className="text-foreground"
-                  />
-                  <PolarRadiusAxis
-                    angle={90}
-                    domain={[0, 100]}
-                    tick={{
-                      fill: 'rgba(139, 92, 246, 0.5)',
-                      fontSize: 10,
-                    }}
-                    axisLine={false}
-                  />
-                  <Tooltip
-                    content={<CustomTooltip />}
-                  />
-                  <Radar
-                    name="Skills"
-                    dataKey="level"
-                    stroke="url(#radarGradient)"
-                    fill="url(#radarFill)"
-                    strokeWidth={2.5}
-                    dot={{
-                      r: 5,
-                      fill: '#8b5cf6',
-                      stroke: '#06b6d4',
-                      strokeWidth: 2,
-                    }}
-                    activeDot={{
-                      r: 7,
-                      fill: '#8b5cf6',
-                      stroke: '#ec4899',
-                      strokeWidth: 2,
-                    }}
-                  />
-                  <defs>
-                    <linearGradient id="radarGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-                      <stop offset="0%" stopColor="#8b5cf6" />
-                      <stop offset="50%" stopColor="#06b6d4" />
-                      <stop offset="100%" stopColor="#ec4899" />
-                    </linearGradient>
-                    <linearGradient id="radarFill" x1="0%" y1="0%" x2="100%" y2="100%">
-                      <stop offset="0%" stopColor="#8b5cf6" stopOpacity={0.25} />
-                      <stop offset="50%" stopColor="#06b6d4" stopOpacity={0.15} />
-                      <stop offset="100%" stopColor="#ec4899" stopOpacity={0.2} />
-                    </linearGradient>
-                  </defs>
-                </RadarChart>
-              </ChartContainer>
+            <Card className="glass-card border-0 rounded-2xl max-w-xl mx-auto">
+              <CardContent className="p-3 sm:p-6">
+                <ChartContainer config={chartConfig} className="mx-auto w-full h-[280px] sm:h-[400px]">
+                  <RadarChart data={radarData} cx="50%" cy="50%" outerRadius="75%">
+                    <PolarGrid
+                      stroke="rgba(139, 92, 246, 0.15)"
+                      strokeDasharray="3 3"
+                    />
+                    <PolarAngleAxis
+                      dataKey="category"
+                      tick={{
+                        fill: 'currentColor',
+                        fontSize: 12,
+                        fontWeight: 600,
+                      }}
+                      className="text-foreground"
+                    />
+                    <PolarRadiusAxis
+                      angle={90}
+                      domain={[0, 100]}
+                      tick={{
+                        fill: 'rgba(139, 92, 246, 0.5)',
+                        fontSize: 10,
+                      }}
+                      axisLine={false}
+                    />
+                    <Tooltip
+                      content={<CustomTooltip />}
+                    />
+                    <Radar
+                      name="Skills"
+                      dataKey="level"
+                      stroke="url(#radarGradient)"
+                      fill="url(#radarFill)"
+                      strokeWidth={2.5}
+                      dot={{
+                        r: 5,
+                        fill: '#8b5cf6',
+                        stroke: '#06b6d4',
+                        strokeWidth: 2,
+                      }}
+                      activeDot={{
+                        r: 7,
+                        fill: '#8b5cf6',
+                        stroke: '#ec4899',
+                        strokeWidth: 2,
+                      }}
+                    />
+                    <defs>
+                      <linearGradient id="radarGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stopColor="#8b5cf6" />
+                        <stop offset="50%" stopColor="#06b6d4" />
+                        <stop offset="100%" stopColor="#ec4899" />
+                      </linearGradient>
+                      <linearGradient id="radarFill" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stopColor="#8b5cf6" stopOpacity={0.25} />
+                        <stop offset="50%" stopColor="#06b6d4" stopOpacity={0.15} />
+                        <stop offset="100%" stopColor="#ec4899" stopOpacity={0.2} />
+                      </linearGradient>
+                    </defs>
+                  </RadarChart>
+                </ChartContainer>
 
-              {/* Legend */}
-              <div className="flex flex-wrap justify-center gap-4 mt-4">
-                {skillCategories.map((cat, index) => {
-                  const colors = ['#8b5cf6', '#06b6d4', '#ec4899', '#8b5cf6', '#06b6d4'];
-                  const len = cat.skills.length || 1;
-                  const avg = Math.round(
-                    cat.skills.reduce((sum, s) => sum + s.level, 0) / len
-                  ) || 0;
-                  return (
-                    <div key={cat.name} className="flex items-center gap-2 text-sm">
-                      <div
-                        className="w-3 h-3 rounded-full"
-                        style={{ backgroundColor: colors[index % colors.length] }}
-                      />
-                      <span className="text-muted-foreground flex items-center gap-1">
-                        <TechIcon name={cat.name} size={12} fallback={cat.icon} />
-                        {cat.name} ({avg}%)
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            </CardContent>
-          </Card>
-        </motion.div>
+                {/* Legend */}
+                <div className="flex flex-wrap justify-center gap-4 mt-4">
+                  {skillCategories.map((cat, index) => {
+                    const colors = ['#8b5cf6', '#06b6d4', '#ec4899', '#8b5cf6', '#06b6d4'];
+                    const len = cat.skills.length || 1;
+                    const avg = Math.round(
+                      cat.skills.reduce((sum, s) => sum + s.level, 0) / len
+                    ) || 0;
+                    return (
+                      <div key={cat.name} className="flex items-center gap-2 text-sm">
+                        <div
+                          className="w-3 h-3 rounded-full"
+                          style={{ backgroundColor: colors[index % colors.length] }}
+                        />
+                        <span className="text-muted-foreground flex items-center gap-1">
+                          <TechIcon name={cat.name} size={12} fallback={cat.icon} />
+                          {cat.name} ({avg}%)
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </CardContent>
+            </Card>
+          </motion.div>
+        )}
       </div>
     </section>
   );

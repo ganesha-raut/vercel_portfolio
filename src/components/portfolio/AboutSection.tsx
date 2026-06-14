@@ -22,7 +22,6 @@ import {
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { usePortfolio } from '@/components/portfolio/PortfolioDataProvider';
-import { personalInfo as fallbackPersonalInfo, timeline as fallbackTimeline, techStack as fallbackTechStack } from '@/lib/portfolio-data';
 import { FormattedName, NameInitialsBadge } from '@/components/FormattedName';
 
 // Helper: Get first character of name as-is
@@ -148,8 +147,8 @@ export default function AboutSection() {
   }, []);
 
   const portfolioData = usePortfolio();
-  const personalInfo = portfolioData?.personalInfo || fallbackPersonalInfo;
-  const timelineData = portfolioData?.timeline || fallbackTimeline;
+  const personalInfo = portfolioData?.personalInfo || { name: '', title: '', bio: '', email: '', phone: '', location: '', status: '', availability: '', social: { github: '', linkedin: '', twitter: '' }, tagline: '' };
+  const timelineData = portfolioData?.timeline || [];
   const socialLinks = portfolioData?.socialLinks || [];
   const profilePhoto = portfolioData?.profilePhoto || '';
   const resumeUrl = portfolioData?.resumeUrl || '';
@@ -163,14 +162,16 @@ export default function AboutSection() {
     : defaultFunFacts;
 
   const sectionRef = useRef<HTMLDivElement>(null);
-  const isInView = useInView(sectionRef, { once: true, margin: '-100px' });
 
-  const timelineRef = useRef<HTMLDivElement>(null);
-  const timelineInView = useInView(timelineRef, { once: true, margin: '-80px' });
-
-  const factsRef = useRef<HTMLDivElement>(null);
-  const factsInView = useInView(factsRef, { once: true, margin: '-50px' });
-
+  // Orbit configurations for true 3D planetary animations
+  const baseOrbitConfigs = [
+    { size: 280, tiltX: 70, tiltY: 15, duration: 20, direction: 'cw' },
+    { size: 350, tiltX: 65, tiltY: -25, duration: 25, direction: 'ccw' },
+    { size: 420, tiltX: 75, tiltY: 35, duration: 30, direction: 'cw' },
+    { size: 310, tiltX: 60, tiltY: -10, duration: 22, direction: 'ccw' },
+    { size: 380, tiltX: 80, tiltY: 20, duration: 28, direction: 'cw' },
+    { size: 450, tiltX: 70, tiltY: -40, duration: 35, direction: 'ccw' },
+  ];
   // Social icon mapping
   const socialIconMap: Record<string, React.ComponentType<{ className?: string }>> = {
     github: Github, linkedin: Linkedin, twitter: Twitter,
@@ -197,9 +198,8 @@ export default function AboutSection() {
       <div className="container mx-auto relative z-10">
         {/* Section Title */}
         <motion.div
-          ref={sectionRef}
           initial={{ opacity: 0, y: 30 }}
-          animate={isInView ? { opacity: 1, y: 0 } : {}}
+          animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
           className="text-center mb-16"
         >
@@ -216,89 +216,131 @@ export default function AboutSection() {
           {/* Left: Profile Card with Orbiting Icons */}
           <motion.div
             initial={{ opacity: 0, x: -40 }}
-            animate={isInView ? { opacity: 1, x: 0 } : {}}
+            animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.7, delay: 0.2 }}
           >
             <div className="glass-card-static rounded-2xl p-4 sm:p-6 md:p-8 relative overflow-visible">
               {/* Subtle gradient background overlay */}
               <div className="absolute inset-0 rounded-2xl bg-gradient-to-br from-purple-500/[0.03] via-transparent to-cyan-500/[0.03] pointer-events-none" />
 
-              {/* Profile Photo with Orbiting Icons */}
-              <div className="relative mx-auto mb-6 w-[220px] h-[220px] sm:w-[320px] sm:h-[320px] md:w-[380px] md:h-[380px] lg:w-[460px] lg:h-[460px]">
+              {/* Profile Photo with Orbiting Icons - 3D scene container */}
+              <div 
+                className="relative mx-auto mb-6 w-[220px] h-[220px] sm:w-[320px] sm:h-[320px] md:w-[380px] md:h-[380px] lg:w-[460px] lg:h-[460px]"
+                style={{ transformStyle: 'preserve-3d', perspective: '1000px' }}
+              >
                 {/* Pulsing glow effect around profile photo */}
-                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[5]">
+                <div className="absolute top-1/2 left-1/2" style={{ transform: 'translate3d(-50%, -50%, -10px)' }}>
                   <div className="w-36 h-36 sm:w-48 sm:h-48 md:w-56 md:h-56 lg:w-72 lg:h-72 rounded-full bg-gradient-to-br from-purple-500/20 via-cyan-500/20 to-pink-500/20 animate-pulse" />
                 </div>
-                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[5]">
+                <div className="absolute top-1/2 left-1/2" style={{ transform: 'translate3d(-50%, -50%, -15px)' }}>
                   <div className="w-44 h-44 sm:w-56 sm:h-56 md:w-64 md:h-64 lg:w-80 lg:h-80 rounded-full bg-gradient-to-br from-purple-500/10 via-cyan-500/10 to-pink-500/10 animate-pulse" style={{ animationDelay: '0.5s' }} />
                 </div>
 
-                {/* Central Profile Photo - BIGGER */}
-                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-10">
-                  <div className="relative">
-                    <div className="w-32 h-32 sm:w-40 sm:h-40 md:w-48 md:h-48 lg:w-64 lg:h-64 rounded-full bg-gradient-to-br from-purple-500 via-cyan-500 to-pink-500 p-[4px] sm:p-[6px] shadow-lg shadow-purple-500/20">
-                      {profilePhoto ? (
-                        <div className="w-full h-full rounded-full overflow-hidden bg-background">
-                          <img
-                            src={profilePhoto}
-                            alt={`${personalInfo.name} - ${personalInfo.title} Profile Photo`}
-                            title={`${personalInfo.name} - ${personalInfo.title}`}
-                            itemProp="image"
-                            className="w-full h-full object-cover"
-                            onError={(e) => {
-                              const target = e.target as HTMLImageElement;
-                              target.style.display = 'none';
-                              if (target.parentElement) {
-                                target.parentElement.innerHTML = `<span class="w-full h-full rounded-full bg-background flex items-center justify-center text-6xl font-bold gradient-text">${getFirstCharOfName(personalInfo.name)}</span>`;
-                              }
-                            }}
-                          />
-                        </div>
-                      ) : (
-                        <div className="w-full h-full rounded-full bg-background flex items-center justify-center text-4xl sm:text-5xl lg:text-6xl font-bold gradient-text">
-                          {getFirstCharOfName(personalInfo.name)}
-                        </div>
-                      )}
-                    </div>
-                    {/* Status dot */}
-                    <div className="absolute bottom-2 right-2">
-                      <div className="w-7 h-7 bg-emerald-500 rounded-full border-4 border-background" />
-                      <div className="absolute inset-0 w-7 h-7 bg-emerald-500 rounded-full animate-pulse-ring" />
-                    </div>
-                  </div>
-                </div>
-
-                {/* 6 Orbiting Programming/Tool Icons - Clean animation, no hover effects */}
-                {profileIcons.map((icon, i) => {
-                  const angle = (i / profileIcons.length) * 360;
-                  const orbitRadius = isClient && window.innerWidth < 640 ? 105 : isClient && window.innerWidth < 768 ? 140 : 175;
-                  const orbitDuration = 20 + i * 2;
-                  return (
-                    <div
-                      key={icon.name}
-                      className="orbit-icon absolute top-1/2 left-1/2 pointer-events-none"
-                      style={{
-                        // @ts-expect-error CSS custom properties
-                        '--orbit-radius': `${orbitRadius}px`,
-                        '--orbit-duration': `${orbitDuration}s`,
-                        animationDelay: `${(-angle / 360) * orbitDuration}s`,
-                        marginTop: '-22px',
-                        marginLeft: '-22px',
-                      }}
-                    >
-                      <div
-                        className="w-8 h-8 sm:w-10 sm:h-10 lg:w-12 lg:h-12 rounded-xl bg-[var(--glass-card-bg)] backdrop-blur-xl border border-[var(--glass-card-border)] shadow-[var(--glass-card-shadow)] flex items-center justify-center"
-                      >
-                        <ProfileOrbitIcon name={icon.name} color={icon.color} size={isClient && window.innerWidth < 640 ? 16 : 24} />
+                {/* Central Profile Image */}
+                <div 
+                  className="absolute top-1/2 left-1/2 z-10"
+                  style={{ transform: 'translate3d(-50%, -50%, 0)', transformStyle: 'preserve-3d' }}
+                >
+                  {profilePhoto ? (
+                    <div className="relative w-28 h-28 sm:w-40 sm:h-40 md:w-48 md:h-48 lg:w-56 lg:h-56 rounded-full p-1 bg-gradient-to-br from-purple-500 to-cyan-500 shadow-xl shadow-purple-500/20">
+                      <div className="w-full h-full rounded-full overflow-hidden border-4 border-background bg-background">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img 
+                          src={profilePhoto} 
+                          alt={personalInfo.name}
+                          className="w-full h-full object-cover"
+                        />
                       </div>
                     </div>
-                  );
-                })}
-
-                {/* Visible orbit path ring - single ring */}
-                <div className="absolute inset-0 pointer-events-none">
-                  <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[210px] h-[210px] sm:w-[280px] sm:h-[280px] md:w-[340px] md:h-[340px] lg:w-[390px] lg:h-[390px] rounded-full border border-foreground/[0.08] dark:border-foreground/[0.06]" />
+                  ) : (
+                    <div className="w-28 h-28 sm:w-40 sm:h-40 md:w-48 md:h-48 lg:w-56 lg:h-56 rounded-full p-1 bg-gradient-to-br from-purple-500 to-cyan-500 shadow-xl shadow-purple-500/20">
+                      <div className="w-full h-full rounded-full border-4 border-background bg-gradient-to-br from-purple-500/20 to-cyan-500/20 flex items-center justify-center backdrop-blur-md">
+                        <span className="text-4xl sm:text-6xl text-foreground font-bold">
+                          {personalInfo.name ? personalInfo.name.charAt(0).toUpperCase() : 'G'}
+                        </span>
+                      </div>
+                    </div>
+                  )}
                 </div>
+
+                {/* True 3D Orbital Paths & Planets */}
+                <div 
+                  className="absolute inset-0 pointer-events-none"
+                  style={{ transformStyle: 'preserve-3d' }}
+                >
+                  {profileIcons.map((icon, i) => {
+                    const config = baseOrbitConfigs[i % baseOrbitConfigs.length];
+                    // Responsive scaling factor for orbits
+                    const factor = isClient && window.innerWidth < 640 ? 0.6 : isClient && window.innerWidth < 768 ? 0.8 : 1.0;
+                    const size = config.size * factor;
+                    const isVisibleRing = i < 3; // Only draw the first 3 rings to avoid clutter
+
+                    return (
+                      <div
+                        key={icon.name}
+                        className="absolute inset-0"
+                        style={{
+                          transformStyle: 'preserve-3d',
+                          transform: `rotateX(${config.tiltX}deg) rotateY(${config.tiltY}deg)`,
+                        }}
+                      >
+                        {/* Visible orbit path ring */}
+                        {isVisibleRing && (
+                          <div
+                            className="absolute top-1/2 left-1/2 rounded-full border border-foreground/[0.06] dark:border-foreground/[0.04]"
+                            style={{
+                              width: `${size}px`,
+                              height: `${size}px`,
+                              transform: `translate(-50%, -50%)`,
+                            }}
+                          />
+                        )}
+
+                        {/* Planet revolving container */}
+                        <div
+                          className={`absolute top-1/2 left-1/2 orbit-spin-${config.direction}`}
+                          style={{
+                            width: `${size}px`,
+                            height: `${size}px`,
+                            // @ts-expect-error CSS custom properties
+                            '--orbit-duration': `${config.duration}s`,
+                            animationDelay: `${-(i / profileIcons.length) * config.duration}s`,
+                            transformStyle: 'preserve-3d',
+                          }}
+                        >
+                          {/* Planet placed at the top edge of the ring */}
+                          <div
+                            className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2"
+                            style={{ transformStyle: 'preserve-3d' }}
+                          >
+                            {/* Counter-rotation to keep upright */}
+                            <div
+                              className={`orbit-spin-reverse-${config.direction}`}
+                              style={{
+                                // @ts-expect-error CSS custom properties
+                                '--orbit-duration': `${config.duration}s`,
+                                animationDelay: `${-(i / profileIcons.length) * config.duration}s`,
+                                transformStyle: 'preserve-3d',
+                              }}
+                            >
+                              {/* Reverse the orbital tilt to face camera completely */}
+                              <div
+                                style={{ transform: `rotateY(${-config.tiltY}deg) rotateX(${-config.tiltX}deg)` }}
+                              >
+                                <div
+                                  className="w-8 h-8 sm:w-10 sm:h-10 lg:w-11 lg:h-11 rounded-xl bg-[var(--glass-card-bg)] border border-[var(--glass-card-border)] shadow-[var(--glass-card-shadow)] flex items-center justify-center backdrop-blur-md"
+                                >
+                                  <ProfileOrbitIcon name={icon.name} color={icon.color} size={isClient && window.innerWidth < 640 ? 16 : 22} />
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
               </div>
 
               {/* Name & Title */}
@@ -381,10 +423,10 @@ export default function AboutSection() {
           </motion.div>
 
           {/* Right: Career Timeline */}
-          <div ref={timelineRef}>
+          <div>
             <motion.h3
               initial={{ opacity: 0, y: 20 }}
-              animate={timelineInView ? { opacity: 1, y: 0 } : {}}
+              animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5 }}
               className="text-2xl font-bold mb-8 flex items-center gap-2"
             >
@@ -399,7 +441,7 @@ export default function AboutSection() {
               <motion.div
                 variants={containerVariants}
                 initial="hidden"
-                animate={timelineInView ? 'visible' : 'hidden'}
+                animate="visible"
                 className="space-y-8"
               >
                 {timelineData.map((item) => (
@@ -435,11 +477,11 @@ export default function AboutSection() {
         </div>
 
         {/* Fun Facts */}
-        <div ref={factsRef}>
+        <div>
           <motion.div
             variants={containerVariants}
             initial="hidden"
-            animate={factsInView ? 'visible' : 'hidden'}
+            animate="visible"
             className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-16"
           >
             {funFacts.map((fact) => {

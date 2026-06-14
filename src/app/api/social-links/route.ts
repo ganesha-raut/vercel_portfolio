@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { getAuthenticatedAdmin, unauthorizedResponse } from '@/lib/admin-auth';
+import { revalidateSection } from '@/lib/cache-utils';
 
 export async function GET(request: Request) {
   try {
@@ -40,6 +41,8 @@ export async function POST(request: Request) {
         visible: visible ?? true,
       },
     });
+
+    revalidateSection('SOCIAL_LINKS');
 
     return NextResponse.json(socialLink, { status: 201 });
   } catch (error) {

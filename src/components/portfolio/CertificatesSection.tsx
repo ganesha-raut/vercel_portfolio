@@ -1,13 +1,21 @@
 'use client';
 
-import { certificates as fallbackCertificates } from '@/lib/portfolio-data';
+
 import { usePortfolio } from '@/components/portfolio/PortfolioDataProvider';
 import { CertificatesSkeleton } from '@/components/portfolio/SkeletonLoaders';
 import Link from 'next/link';
 import { Eye, Award } from 'lucide-react';
 
 interface CertificateCardProps {
-  certificate: typeof fallbackCertificates[number];
+  certificate: {
+    id: string;
+    title: string;
+    organization: string;
+    issueDate: string;
+    image: string;
+    verifyUrl?: string;
+    skills?: string;
+  };
 }
 
 function CertificateCard({ certificate }: CertificateCardProps) {
@@ -54,7 +62,7 @@ function CertificateCard({ certificate }: CertificateCardProps) {
 
 export default function CertificatesSection() {
   const portfolioData = usePortfolio();
-  const certificates = portfolioData?.certificates || fallbackCertificates;
+  const certificates = portfolioData?.certificates || [];
 
   // Show skeleton while loading
   if (portfolioData?.loading && certificates.length === 0) {

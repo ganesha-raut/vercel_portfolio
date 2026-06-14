@@ -112,7 +112,7 @@ export default function Home() {
           </div>
 
           <div className={displaySection === 'skills' ? 'block' : 'hidden'}>
-            <SkillsSection />
+            {displaySection === 'skills' && <SkillsSection />}
             <TechStackSlider />
             <CareerBanner onNavigate={handleNavigate} />
           </div>

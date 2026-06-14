@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { getAuthenticatedAdmin, unauthorizedResponse } from '@/lib/admin-auth';
+import { revalidateSection } from '@/lib/cache-utils';
 
 export async function GET(
   request: Request,
@@ -51,6 +52,8 @@ export async function PUT(
       data: updateData,
     });
 
+    revalidateSection('SOCIAL_LINKS');
+
     return NextResponse.json(socialLink);
   } catch (error) {
     console.error('Failed to update social link:', error);
@@ -74,6 +77,9 @@ export async function DELETE(
     }
 
     await db.socialLink.delete({ where: { id } });
+
+    revalidateSection('SOCIAL_LINKS');
+
     return NextResponse.json({ message: 'Social link deleted successfully' });
   } catch (error) {
     console.error('Failed to delete social link:', error);

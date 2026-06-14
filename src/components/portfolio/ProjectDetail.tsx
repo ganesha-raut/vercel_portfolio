@@ -34,7 +34,7 @@ import {
   Code2,
   Sparkles,
 } from 'lucide-react';
-import { projects as fallbackProjects } from '@/lib/portfolio-data';
+
 import { API } from '@/lib/api-config';
 import { usePortfolio } from '@/components/portfolio/PortfolioDataProvider';
 
@@ -265,7 +265,7 @@ export default function ProjectDetail({ project, projectId, onBack }: ProjectDet
   const [lightboxIndex, setLightboxIndex] = useState(0);
   const [activeThumb, setActiveThumb] = useState(0);
   const portfolioData = usePortfolio();
-  const allProjects = portfolioData?.projects || fallbackProjects;
+  const allProjects = portfolioData?.projects || [];
   const currentProject = project || allProjects.find((p) => p.id === projectId);
 
   const [likes, setLikes] = useState(currentProject?.likes ?? 0);
@@ -278,6 +278,17 @@ export default function ProjectDetail({ project, projectId, onBack }: ProjectDet
       setLikes(currentProject.likes);
     }
   }, [currentProject?.id, currentProject?.likes]);
+
+  // Update browser tab title dynamically with the project title
+  useEffect(() => {
+    if (currentProject?.title) {
+      const originalTitle = document.title;
+      document.title = `${currentProject.title} | Ganesh Raut Project`;
+      return () => {
+        document.title = originalTitle;
+      };
+    }
+  }, [currentProject?.title]);
 
   const handleLike = useCallback(async () => {
     if (!currentProject || liked || isLiking) return;

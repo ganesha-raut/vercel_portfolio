@@ -11,7 +11,7 @@ import {
   DialogContent,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { projects as fallbackProjects } from '@/lib/portfolio-data';
+
 import { usePortfolio } from '@/components/portfolio/PortfolioDataProvider';
 import ProjectDetail, { type Project } from './ProjectDetail';
 import { API } from '@/lib/api-config';
@@ -361,7 +361,7 @@ interface ProjectsSectionProps {
 export default function ProjectsSection({ onNavigate, limit, hideHeader, hideFilters }: ProjectsSectionProps) {
   const router = useRouter();
   const portfolioData = usePortfolio();
-  const projects = portfolioData?.projects || fallbackProjects;
+  const projects = portfolioData?.projects || [];
   const isLoading = portfolioData?.loading;
   const [activeFilter, setActiveFilter] = useState('All');
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);

@@ -17,9 +17,28 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     };
   }
 
+  // Ensure absolute URL for images if it's a relative path
+  let imageUrl = project.image;
+  if (imageUrl && imageUrl.startsWith('/')) {
+    const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'https://ganeshraut.vercel.app';
+    imageUrl = `${baseUrl}${imageUrl}`;
+  }
+
   return {
     title: `${project.title} | Ganesh Raut Project`,
     description: project.description,
+    openGraph: {
+      title: `${project.title} | Ganesh Raut`,
+      description: project.description,
+      type: 'website',
+      images: imageUrl ? [{ url: imageUrl, alt: project.title }] : [],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: `${project.title} | Ganesh Raut`,
+      description: project.description,
+      images: imageUrl ? [imageUrl] : [],
+    },
   };
 }
 

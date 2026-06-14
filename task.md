@@ -41,6 +41,7 @@
   - [x] **0ms Page Interaction Transitions**: Optimized `ProjectsSection.tsx` to use the instant client-side SPA section transition (`onNavigate`) when clicking a project card, completely eliminating the 2-second dynamic route navigation delay.
   - [x] **Chatbot On-Mount Network Bypass**: Removed the redundant `/api/site-config` mount fetch inside `AIChatbot.tsx` and refactored it to consume the global cached `usePortfolio()` context. This removes an unnecessary Supabase query on every page load.
   - [x] **Lottie Preload Warning Fix**: Appended the `script.crossOrigin = 'anonymous'` property to the dynamic web component script element inside `HeroSection.tsx` to align credentials mode with browser link preloading.
+  - [x] **Recharts Sizing Warning Fix**: Added `minWidth={0}` and `minHeight={0}` to the ResponsiveContainer in `chart.tsx` to suppress console sizing warnings on page mount.
 
 - [/] Chatbot Experience Polish (New Task)
   - [ ] Prevent featured card injections on `general` fallback / greetings unless explicitly requested

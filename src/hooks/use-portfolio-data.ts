@@ -3,16 +3,16 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { API } from '@/lib/api-config';
 import {
-  projects as staticProjects,
   skillCategories as staticSkillCategories,
-  certificates as staticCertificates,
-  services as staticServices,
-  testimonials as staticTestimonials,
-  timeline as staticTimeline,
   techStack as staticTechStack,
   personalInfo as staticPersonalInfo,
   stats as staticStats,
   typingTexts as staticTypingTexts,
+  projects as staticProjects,
+  certificates as staticCertificates,
+  services as staticServices,
+  testimonials as staticTestimonials,
+  timeline as staticTimeline,
 } from '@/lib/portfolio-data';
 
 interface PortfolioDataInner {
@@ -75,16 +75,16 @@ function transformApiData(apiData: Record<string, unknown>): PortfolioDataInner 
 
   const apiSkillCategories = allCategoryNames.size > 0
       ? Array.from(allCategoryNames)
-          .filter(name => name.trim() !== '' && isNaN(Number(name))) // Filter out empty/numeric keys
+          .filter(name => name.trim() !== '' && isNaN(Number(name)))
           .map((name) => {
             const skillArr = ((apiData.skillCategories as Record<string, unknown>)?.[name] || []) as Array<{ name: string; level: number; icon: string }>;
             return {
               name,
-              icon: categoryIcons[name] || skillArr[0]?.icon || '', // Category icon from admin OR first skill icon OR empty
-              skills: skillArr.map((s) => ({ name: s.name, level: s.level, icon: s.icon || '' })), // ✅ KEEP skill.icon!
+              icon: categoryIcons[name] || skillArr[0]?.icon || '',
+              skills: skillArr.map((s) => ({ name: s.name, level: s.level, icon: s.icon || '' })),
             };
           })
-      : staticSkillCategories;
+      : [];
 
 
   const rawPersonalInfo = siteConfig?.personalInfo as any;
@@ -102,12 +102,12 @@ function transformApiData(apiData: Record<string, unknown>): PortfolioDataInner 
     : staticPersonalInfo;
 
   return {
-    projects: (apiData.projects as Array<unknown>)?.length ? apiData.projects as PortfolioDataInner['projects'] : staticProjects,
+    projects: (apiData.projects as PortfolioDataInner['projects']) || [],
     skillCategories: apiSkillCategories,
-    certificates: (apiData.certificates as Array<unknown>)?.length ? apiData.certificates as PortfolioDataInner['certificates'] : staticCertificates,
-    services: (apiData.services as Array<unknown>)?.length ? apiData.services as PortfolioDataInner['services'] : staticServices,
-    testimonials: (apiData.testimonials as Array<unknown>)?.length ? apiData.testimonials as PortfolioDataInner['testimonials'] : staticTestimonials,
-    timeline: (apiData.timeline as Array<unknown>)?.length ? apiData.timeline as PortfolioDataInner['timeline'] : staticTimeline,
+    certificates: (apiData.certificates as PortfolioDataInner['certificates']) || [],
+    services: (apiData.services as PortfolioDataInner['services']) || [],
+    testimonials: (apiData.testimonials as PortfolioDataInner['testimonials']) || [],
+    timeline: (apiData.timeline as PortfolioDataInner['timeline']) || [],
     socialLinks: (apiData.socialLinks as PortfolioDataInner['socialLinks']) || [],
     techStack: staticTechStack,
     personalInfo: apiPersonalInfo,
@@ -143,7 +143,10 @@ export function usePortfolioData(): PortfolioData {
           },
         });
         
-        if (!res.ok || cancelled) return;
+        if (!res.ok) {
+          throw new Error('API request failed');
+        }
+        if (cancelled) return;
         const apiData = await res.json();
         if (!cancelled) {
           setData(transformApiData(apiData));

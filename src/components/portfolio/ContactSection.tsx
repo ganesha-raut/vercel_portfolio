@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import { personalInfo as fallbackPersonalInfo } from '@/lib/portfolio-data';
+
 import { usePortfolio } from '@/components/portfolio/PortfolioDataProvider';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -25,7 +25,7 @@ import {
 
 export default function ContactSection() {
   const portfolioData = usePortfolio();
-  const personalInfo = portfolioData?.personalInfo || fallbackPersonalInfo;
+  const personalInfo = portfolioData?.personalInfo || { name: '', title: '', bio: '', email: '', phone: '', location: '', status: '', availability: '', social: { github: '', linkedin: '', twitter: '' }, tagline: '' };
   const socialLinksData = portfolioData?.socialLinks || [];
 
   const [formData, setFormData] = useState({

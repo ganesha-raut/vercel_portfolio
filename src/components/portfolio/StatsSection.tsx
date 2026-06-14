@@ -65,7 +65,7 @@ function StatCard({
   index: number;
 }) {
   const ref = useRef(null);
-  const isInView = useInView(ref, { once: true, margin: '-50px' });
+  const isInView = useInView(ref, { once: true, margin: '100px' });
 
   return (
     <div

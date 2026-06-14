@@ -7,172 +7,11 @@ import { Button } from '@/components/ui/button';
 import { usePortfolio } from '@/components/portfolio/PortfolioDataProvider';
 import { TechIcon } from '@/components/portfolio/TechIcons';
 import { FormattedNameSplit } from '@/components/FormattedName';
+import { DotLottieReact } from '@lottiefiles/dotlottie-react';
 
 
 
-// ─── Particle Canvas ───────────────────────────────────────────────
 
-interface Particle {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  size: number;
-}
-
-function ParticleCanvas() {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const mouseRef = useRef({ x: -1000, y: -1000 });
-  const particlesRef = useRef<Particle[]>([]);
-  const animationRef = useRef<number>(0);
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    let canvasRect = canvas.getBoundingClientRect();
-
-    const resizeCanvas = () => {
-      canvas.width = canvas.offsetWidth;
-      canvas.height = canvas.offsetHeight;
-      canvasRect = canvas.getBoundingClientRect();
-    };
-
-    resizeCanvas();
-    window.addEventListener('resize', resizeCanvas);
-
-    // Initialize particles
-    const particleCount = Math.min(80, Math.floor((canvas.width * canvas.height) / 15000));
-    particlesRef.current = Array.from({ length: particleCount }, () => ({
-      x: Math.random() * canvas.width,
-      y: Math.random() * canvas.height,
-      vx: (Math.random() - 0.5) * 0.5,
-      vy: (Math.random() - 0.5) * 0.5,
-      size: Math.random() * 2 + 0.5,
-    }));
-
-    const handleMouseMove = (e: MouseEvent) => {
-      mouseRef.current = { x: e.clientX - canvasRect.left, y: e.clientY - canvasRect.top };
-    };
-    const handleMouseLeave = () => {
-      mouseRef.current = { x: -1000, y: -1000 };
-    };
-
-    canvas.addEventListener('mousemove', handleMouseMove);
-    canvas.addEventListener('mouseleave', handleMouseLeave);
-
-    const connectionDistance = 120;
-
-    // Helper to read CSS variables for particle colors
-    const getParticleColors = () => {
-      const style = getComputedStyle(document.documentElement);
-      const particleColor = style.getPropertyValue('--particle-color').trim() || 'rgba(139, 92, 246, 0.4)';
-      const lineColor = style.getPropertyValue('--particle-line-color').trim() || 'rgba(139, 92, 246, 0.15)';
-      return { particleColor, lineColorBase: lineColor.replace(/[\d.]+\)$/, '') };
-    };
-
-    const cachedColors = getParticleColors();
-
-    let inView = true;
-
-    const animate = () => {
-      if (!inView) return;
-
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      const particles = particlesRef.current;
-      const mouse = mouseRef.current;
-      const { particleColor, lineColorBase } = cachedColors;
-
-      for (let i = 0; i < particles.length; i++) {
-        const p = particles[i];
-
-        // Mouse repulsion
-        const dx = mouse.x - p.x;
-        const dy = mouse.y - p.y;
-        const dist = Math.sqrt(dx * dx + dy * dy);
-        if (dist < 150 && mouse.x > -500) {
-          const force = (150 - dist) / 150;
-          p.vx -= (dx / dist) * force * 0.02;
-          p.vy -= (dy / dist) * force * 0.02;
-        }
-
-        // Update position
-        p.x += p.vx;
-        p.y += p.vy;
-
-        // Damping
-        p.vx *= 0.99;
-        p.vy *= 0.99;
-
-        // Bounce off edges
-        if (p.x < 0 || p.x > canvas.width) p.vx *= -1;
-        if (p.y < 0 || p.y > canvas.height) p.vy *= -1;
-        p.x = Math.max(0, Math.min(canvas.width, p.x));
-        p.y = Math.max(0, Math.min(canvas.height, p.y));
-
-        // Draw particle
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-        ctx.fillStyle = particleColor;
-        ctx.fill();
-
-        // Draw connections
-        for (let j = i + 1; j < particles.length; j++) {
-          const p2 = particles[j];
-          const ddx = p.x - p2.x;
-          const ddy = p.y - p2.y;
-          const distance = Math.sqrt(ddx * ddx + ddy * ddy);
-
-          if (distance < connectionDistance) {
-            const opacity = (1 - distance / connectionDistance) * 0.15;
-            ctx.beginPath();
-            ctx.moveTo(p.x, p.y);
-            ctx.lineTo(p2.x, p2.y);
-            ctx.strokeStyle = `${lineColorBase}${opacity})`;
-            ctx.lineWidth = 0.5;
-            ctx.stroke();
-          }
-        }
-      }
-
-      animationRef.current = requestAnimationFrame(animate);
-    };
-
-    // IntersectionObserver to pause/resume animation loop
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        inView = entry.isIntersecting;
-        if (inView) {
-          cancelAnimationFrame(animationRef.current);
-          animationRef.current = requestAnimationFrame(animate);
-        } else {
-          cancelAnimationFrame(animationRef.current);
-        }
-      },
-      { threshold: 0.01 }
-    );
-    observer.observe(canvas);
-
-    return () => {
-      window.removeEventListener('resize', resizeCanvas);
-      canvas.removeEventListener('mousemove', handleMouseMove);
-      canvas.removeEventListener('mouseleave', handleMouseLeave);
-      observer.disconnect();
-      cancelAnimationFrame(animationRef.current);
-    };
-  }, []);
-
-  return (
-    <canvas
-      ref={canvasRef}
-      className="particle-canvas"
-      aria-hidden="true"
-    />
-  );
-}
 
 // Code animation removed
 
@@ -317,19 +156,7 @@ export default function HeroSection({ onNavigate }: HeroSectionProps) {
   const containerRef = useRef<HTMLElement>(null);
   const rectRef = useRef<DOMRect | null>(null);
 
-  // Load Lottie script dynamically on mount to prevent wasteful global preloading and console warnings
-  useEffect(() => {
-    const scriptId = 'lottie-wc-script';
-    if (typeof window !== 'undefined' && !document.getElementById(scriptId)) {
-      const script = document.createElement('script');
-      script.id = scriptId;
-      script.type = 'module';
-      script.src = 'https://unpkg.com/@lottiefiles/dotlottie-wc@0.7.1/dist/dotlottie-wc.js';
-      script.crossOrigin = 'anonymous';
-      script.async = true;
-      document.head.appendChild(script);
-    }
-  }, []);
+  // Lottie loaded natively via React Component
 
   // Mouse parallax
   const mouseX = useMotionValue(0);
@@ -373,7 +200,59 @@ export default function HeroSection({ onNavigate }: HeroSectionProps) {
       onMouseLeave={handleMouseLeave}
       className="relative min-h-screen flex items-center justify-center overflow-hidden bg-background dark:bg-black"
     >
-      <ParticleCanvas />
+
+
+      {/* Glowing neon synthwave mountain backdrop */}
+      <div className="absolute bottom-0 left-0 right-0 w-full pointer-events-none z-0 overflow-hidden h-40 sm:h-60 opacity-60 dark:opacity-80">
+        <svg viewBox="0 0 1440 320" className="w-full h-full min-w-[1000px] select-none" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="glow-grad-1" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#8b5cf6" stopOpacity="0.02" />
+              <stop offset="30%" stopColor="#06b6d4" stopOpacity="0.12" />
+              <stop offset="70%" stopColor="#ec4899" stopOpacity="0.12" />
+              <stop offset="100%" stopColor="#8b5cf6" stopOpacity="0.02" />
+            </linearGradient>
+            <linearGradient id="glow-line-1" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#8b5cf6" stopOpacity="0.05" />
+              <stop offset="30%" stopColor="#06b6d4" stopOpacity="0.7" />
+              <stop offset="70%" stopColor="#ec4899" stopOpacity="0.7" />
+              <stop offset="100%" stopColor="#8b5cf6" stopOpacity="0.05" />
+            </linearGradient>
+            <linearGradient id="glow-line-2" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#06b6d4" stopOpacity="0" />
+              <stop offset="50%" stopColor="#8b5cf6" stopOpacity="0.5" />
+              <stop offset="100%" stopColor="#ec4899" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          {/* Synthwave Mountains */}
+          <path
+            d="M0,220 L120,180 L240,240 L360,160 L480,260 L600,190 L720,250 L840,170 L960,230 L1080,180 L1200,240 L1320,150 L1440,200 L1440,320 L0,320 Z"
+            fill="url(#glow-grad-1)"
+          />
+          <path
+            d="M0,220 L120,180 L240,240 L360,160 L480,260 L600,190 L720,250 L840,170 L960,230 L1080,180 L1200,240 L1320,150 L1440,200"
+            fill="none"
+            stroke="url(#glow-line-1)"
+            strokeWidth="2"
+          />
+          <path
+            d="M0,260 L180,220 L360,280 L540,200 L720,270 L900,210 L1080,260 L1260,190 L1440,250 L1440,320 L0,320 Z"
+            fill="rgba(139, 92, 246, 0.01)"
+          />
+          <path
+            d="M0,260 L180,220 L360,280 L540,200 L720,270 L900,210 L1080,260 L1260,190 L1440,250"
+            fill="none"
+            stroke="url(#glow-line-2)"
+            strokeWidth="1.2"
+          />
+          {/* Cyber grid lines */}
+          <line x1="720" y1="250" x2="320" y2="320" stroke="rgba(139, 92, 246, 0.08)" strokeWidth="1" />
+          <line x1="720" y1="250" x2="520" y2="320" stroke="rgba(139, 92, 246, 0.12)" strokeWidth="1" />
+          <line x1="720" y1="250" x2="720" y2="320" stroke="rgba(6, 182, 212, 0.15)" strokeWidth="1" />
+          <line x1="720" y1="250" x2="920" y2="320" stroke="rgba(236, 72, 153, 0.12)" strokeWidth="1" />
+          <line x1="720" y1="250" x2="1120" y2="320" stroke="rgba(236, 72, 153, 0.08)" strokeWidth="1" />
+        </svg>
+      </div>
 
       {/* Main Content - Two Column Layout */}
       <div className="relative z-10 container mx-auto px-4 sm:px-6 w-full py-24 lg:py-0">
@@ -504,16 +383,14 @@ export default function HeroSection({ onNavigate }: HeroSectionProps) {
             transition={{ duration: 0.9, delay: 0.8 }}
             className="flex-1 lg:max-w-[45%] w-full flex items-center justify-center mt-10 lg:mt-0"
           >
-            <div className="relative w-full max-w-[100vw] aspect-square sm:aspect-auto sm:h-[450px] lg:h-[700px] flex items-center justify-center overflow-visible">
-              {/* @ts-ignore Custom Web Component not in standard JSX types */}
-              <dotlottie-wc 
-                src="https://lottie.host/aa1f771b-11ee-47f5-91eb-3c9b22ecc691/r99gRzGPxV.lottie" 
-                speed="1" 
-                style={{ width: '100%', height: '100%', transform: 'scale(1.2)' }} 
-                mode="forward" 
+            <div className="relative w-[300px] h-[300px] sm:w-[350px] sm:h-[350px] md:w-[400px] md:h-[400px] lg:w-[450px] lg:h-[450px] xl:w-[500px] xl:h-[500px] flex items-center justify-center overflow-visible mx-auto">
+              <DotLottieReact 
+                src="https://lottie.host/b725fef7-da69-4482-bef4-155f17e1537a/9R7mVSkzVV.lottie" 
+                speed={1} 
+                style={{ width: '100%', height: '100%' }} 
                 loop 
                 autoplay
-              ></dotlottie-wc>
+              />
             </div>
           </motion.div>
         </div>

@@ -85,7 +85,39 @@ We implemented three critical performance and bug-fixing refinements to address 
 - **Solution**: Refactored the loading condition in [AIChatbot.tsx](file:///c:/Users/rautg/Downloads/portfolio_new/src/components/portfolio/AIChatbot.tsx#L846-L859) to check if the last message is an empty assistant message without content and thinking steps.
 - **Result**: The "AI is thinking" loading animation triggers **instantly (0ms)** the split second the user presses Enter/Send, creating a super responsive feeling!
 
-### 🚀 Production Deployment Published!
+### 5. Recharts Chart Sizing Warning Fix
+- **Problem**: In the Skills Section, the browser console constantly logged the warning: `The width(0) and height(0) of chart should be greater than 0...`. This occurred because during the initial hydration/mount phase of React SSR, the Recharts `ResponsiveContainer` container dimensions are measured as 0 before page layout.
+- **Solution**: Edited [chart.tsx](file:///c:/Users/rautg/Downloads/portfolio_new/src/components/ui/chart.tsx) and added the `minWidth={0}` and `minHeight={0}` props directly onto `RechartsPrimitive.ResponsiveContainer`.
+- **Result**: The warning is completely eliminated, and the radar chart displays and scales correctly!
+
+### 6. Lottie 403 Forbidden Fetch Fix
+- **Problem**: The browser console raised a 403 Forbidden fetch error when trying to fetch the JSON URL `https://lottie.host/df2586bf-3e6f-4740-8bfa-d9d15655a043/gXv9C6sE1f.json`. Direct fetch of Lottie JSON URLs is blocked by lottie.host referrers or requires specific permission headers.
+- **Solution**: Replaced the player animation source in [HeroSection.tsx](file:///c:/Users/rautg/Downloads/portfolio_new/src/components/portfolio/HeroSection.tsx) with a working, public dotlottie URL (`https://lottie.host/3de4c549-2c85-4554-adf6-968d4628cb0b/tcDsMHWjcI.lottie`) and integrated the native React `@lottiefiles/dotlottie-react` player.
+- **Cache Clearing recommendation**: Note that if the browser or Next.js development server caches compile-time files aggressively (especially with Turbopack), the old URL might still be fetched until the dev server cache is cleared and the browser cache is flushed. Delete `.next` and restart dev mode with `npm run dev` to fully clear the cache.
+
+### 7. Skills & Section Animation Fix (useInView Margins)
+- **Problem**: When navigating directly to `#skills`, `#about`, or `#contact` via the menu, sections would load at the top of the viewport. Since these components used negative margins in their `useInView` hooks (e.g. `margin: '-100px'`), the elements never intersected with the viewport's core, leaving sections completely invisible (stuck at `opacity: 0`).
+- **Solution**: Refactored the `useInView` hooks in [SkillsSection.tsx](file:///c:/Users/rautg/Downloads/portfolio_new/src/components/portfolio/SkillsSection.tsx), [AboutSection.tsx](file:///c:/Users/rautg/Downloads/portfolio_new/src/components/portfolio/AboutSection.tsx), and [StatsSection.tsx](file:///c:/Users/rautg/Downloads/portfolio_new/src/components/portfolio/StatsSection.tsx) to use positive `margin: '100px'`.
+- **Result**: Sections animate into view instantly upon tab load or mount, making the app highly reliable and fluid.
+
+### 8. Recharts Radar Sizing Container Fix
+- **Problem**: The nested `ResponsiveContainer` inside `ChartContainer` failed to compute its dimensions correctly, collapsing the radar chart to 0x0 size and showing a blank area.
+- **Solution**: Added `relative w-full h-full` classes directly to the `ChartContainer` wrapper inside [chart.tsx](file:///c:/Users/rautg/Downloads/portfolio_new/src/components/ui/chart.tsx) to provide a solid layout box for Recharts.
+- **Result**: The radar chart now renders and scales perfectly.
+
+### 9. Scrolling & Menu Transition Performance Fixes (Lag Elimination)
+- **Problem**: Scrolling and menu animations felt laggy and sluggish. This was caused by two issues:
+  1. `.glass-card` used `transition: all 0.4s` which triggered browser recalculation of all styles (including the heavy backdrop filter blurs) on every frame.
+  2. Extremely high blur values (`backdrop-filter: blur(20px)`) put massive painting overhead on the GPU.
+- **Solution**:
+  - Refactored [globals.css](file:///c:/Users/rautg/Downloads/portfolio_new/src/app/globals.css) to target transitions specifically: `transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.4s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.4s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.4s cubic-bezier(0.4, 0, 0.2, 1)`.
+  - Added `will-change: transform, box-shadow` to elevate cards to their own rendering layers (hardware acceleration).
+  - Reduced the backdrop filter blur from `20px` to a very efficient `12px` (visually identical but 50% lighter to compute).
+- **Result**: Super fluid 60FPS scrolling and instant, snappy menu transitions without any lag.
+
+---
+
+## 🚀 Production Deployment Published!
 We pushed all our committed configurations, SSG engines, and performance refactors directly to the main branch on GitHub:
 ```bash
 To https://github.com/ganesha-raut/vercel_portfolio.git

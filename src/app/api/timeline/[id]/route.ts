@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { getAuthenticatedAdmin, unauthorizedResponse } from '@/lib/admin-auth';
+import { revalidateSection } from '@/lib/cache-utils';
 
 export async function GET(
   request: Request,
@@ -51,6 +52,8 @@ export async function PUT(
       data: updateData,
     });
 
+    revalidateSection('TIMELINE');
+
     return NextResponse.json(entry);
   } catch (error) {
     console.error('Failed to update timeline entry:', error);
@@ -74,6 +77,9 @@ export async function DELETE(
     }
 
     await db.timeline.delete({ where: { id } });
+
+    revalidateSection('TIMELINE');
+
     return NextResponse.json({ message: 'Timeline entry deleted successfully' });
   } catch (error) {
     console.error('Failed to delete timeline entry:', error);

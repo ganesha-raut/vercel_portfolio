@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { safeJsonParse } from '@/lib/json-utils';
 import { getAuthenticatedAdmin, unauthorizedResponse } from '@/lib/admin-auth';
+import { revalidateSection } from '@/lib/cache-utils';
 
 function parseService(s: {
   id: string;
@@ -76,6 +77,8 @@ export async function PUT(
       data: updateData,
     });
 
+    revalidateSection('SERVICES');
+
     return NextResponse.json(parseService(service));
   } catch (error) {
     console.error('Failed to update service:', error);
@@ -99,6 +102,9 @@ export async function DELETE(
     }
 
     await db.service.delete({ where: { id } });
+
+    revalidateSection('SERVICES');
+
     return NextResponse.json({ message: 'Service deleted successfully' });
   } catch (error) {
     console.error('Failed to delete service:', error);

@@ -167,12 +167,12 @@
 
 .glass-card {
   background: var(--glass-card-bg);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  /* Removed backdrop-filter for massive performance gain on scroll */
   border: 1px solid var(--glass-card-border);
   box-shadow: var(--glass-card-shadow);
-  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.4s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.4s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.4s cubic-bezier(0.4, 0, 0.2, 1);
   transform: translate3d(0, 0, 0);
+  will-change: transform, box-shadow;
   backface-visibility: hidden;
 }
 
@@ -186,11 +186,10 @@
 /* Glass card without hover transform - for profile cards and similar */
 .glass-card-static {
   background: var(--glass-card-bg);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  /* Removed backdrop-filter for massive performance gain on scroll */
   border: 1px solid var(--glass-card-border);
   box-shadow: var(--glass-card-shadow);
-  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.4s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.4s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.4s cubic-bezier(0.4, 0, 0.2, 1);
   transform: translate3d(0, 0, 0);
   backface-visibility: hidden;
 }
@@ -401,14 +400,41 @@ html {
   scrollbar-width: none;
 }
 
-/* Orbiting animation for About section */
-@keyframes orbit {
-  0% { transform: rotate(0deg) translateX(var(--orbit-radius)) rotate(0deg); }
-  100% { transform: rotate(360deg) translateX(var(--orbit-radius)) rotate(-360deg); }
+/* Orbiting animations for About section - 3D Orbital Engine */
+@keyframes orbit-spin {
+  from { transform: translate(-50%, -50%) rotateZ(0deg); }
+  to { transform: translate(-50%, -50%) rotateZ(360deg); }
 }
 
-.orbit-icon {
-  animation: orbit var(--orbit-duration, 10s) linear infinite;
+@keyframes orbit-spin-reverse {
+  from { transform: rotateZ(0deg); }
+  to { transform: rotateZ(-360deg); }
+}
+
+@keyframes orbit-spin-ccw {
+  from { transform: translate(-50%, -50%) rotateZ(360deg); }
+  to { transform: translate(-50%, -50%) rotateZ(0deg); }
+}
+
+@keyframes orbit-spin-reverse-ccw {
+  from { transform: rotateZ(-360deg); }
+  to { transform: rotateZ(0deg); }
+}
+
+.orbit-spin-cw {
+  animation: orbit-spin var(--orbit-duration, 20s) linear infinite;
+}
+
+.orbit-spin-reverse-cw {
+  animation: orbit-spin-reverse var(--orbit-duration, 20s) linear infinite;
+}
+
+.orbit-spin-ccw {
+  animation: orbit-spin-ccw var(--orbit-duration, 20s) linear infinite;
+}
+
+.orbit-spin-reverse-ccw {
+  animation: orbit-spin-reverse-ccw var(--orbit-duration, 20s) linear infinite;
 }
 
 /* Section fade transition */

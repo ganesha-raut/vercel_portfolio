@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { safeJsonParse } from '@/lib/json-utils';
 import { getAuthenticatedAdmin, unauthorizedResponse } from '@/lib/admin-auth';
+import { revalidateSection } from '@/lib/cache-utils';
 
 export async function GET() {
   try {
@@ -44,6 +45,8 @@ export async function PUT(request: Request) {
 
       results.push(config);
     }
+
+    revalidateSection('SITE_CONFIG');
 
     return NextResponse.json({
       message: 'Site config updated successfully',

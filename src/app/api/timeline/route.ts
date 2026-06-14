@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { getAuthenticatedAdmin, unauthorizedResponse } from '@/lib/admin-auth';
+import { revalidateSection } from '@/lib/cache-utils';
 
 export async function GET() {
   try {
@@ -35,6 +36,8 @@ export async function POST(request: Request) {
         order: order ?? 0,
       },
     });
+
+    revalidateSection('TIMELINE');
 
     return NextResponse.json(entry, { status: 201 });
   } catch (error) {

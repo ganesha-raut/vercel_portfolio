@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
+import { revalidateSection } from '@/lib/cache-utils';
 
 export async function GET() {
   try {
@@ -39,6 +40,8 @@ export async function POST(request: Request) {
         status: 'pending',
       },
     });
+
+    revalidateSection('TESTIMONIALS');
 
     return NextResponse.json(testimonial, { status: 201 });
   } catch (error) {

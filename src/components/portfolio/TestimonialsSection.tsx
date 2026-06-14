@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { testimonials as fallbackTestimonials } from '@/lib/portfolio-data';
+
 import { usePortfolio } from '@/components/portfolio/PortfolioDataProvider';
 import {
   Carousel,
@@ -21,7 +21,14 @@ import { Star, Quote, PenLine, Loader2, CheckCircle2, ChevronDown, ChevronUp, Me
 import Autoplay from 'embla-carousel-autoplay';
 
 interface TestimonialCardProps {
-  testimonial: typeof fallbackTestimonials[number];
+  testimonial: {
+    id: string;
+    name: string;
+    role: string;
+    company: string;
+    content: string;
+    rating: number;
+  };
 }
 
 function TestimonialCard({ testimonial }: TestimonialCardProps) {
@@ -112,7 +119,7 @@ function StarRatingInput({ value, onChange }: { value: number; onChange: (rating
 
 export default function TestimonialsSection() {
   const portfolioData = usePortfolio();
-  const testimonials = portfolioData?.testimonials || fallbackTestimonials;
+  const testimonials = portfolioData?.testimonials || [];
   const [api, setApi] = useState<CarouselApi>();
   const [current, setCurrent] = useState(0);
   const [count, setCount] = useState(0);
