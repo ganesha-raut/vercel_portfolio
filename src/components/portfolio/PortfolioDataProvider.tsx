@@ -5,8 +5,8 @@ import { usePortfolioData, type PortfolioData } from '@/hooks/use-portfolio-data
 
 const PortfolioContext = createContext<PortfolioData | null>(null);
 
-export function PortfolioProvider({ children }: { children: ReactNode }) {
-  const data = usePortfolioData();
+export function PortfolioProvider({ children, initialData }: { children: ReactNode; initialData?: any }) {
+  const data = usePortfolioData(initialData);
   return (
     <PortfolioContext.Provider value={data}>
       {children}

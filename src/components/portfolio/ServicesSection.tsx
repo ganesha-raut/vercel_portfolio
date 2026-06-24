@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { usePortfolio } from '@/components/portfolio/PortfolioDataProvider';
 import { ServicesSkeleton } from '@/components/portfolio/SkeletonLoaders';
+import BookServiceButton from '@/components/portfolio/BookServiceButton';
 import {
   CheckCircle,
   Sparkles,
@@ -19,6 +20,7 @@ import {
 interface Service {
   id: string;
   title: string;
+  slug: string;
   description: string;
   icon: string;
   posterImage?: string;
@@ -60,16 +62,16 @@ function ServiceCard({ service, index, onNavigate }: { service: Service; index: 
       >
         {/* Poster Image */}
         {hasPoster && (
-          <div className="relative -mx-4 sm:-mx-6 -mt-4 sm:-mt-6 mb-4 rounded-t-2xl overflow-hidden h-36 sm:h-48">
+          <Link href={`/service/${service.slug}`} className="relative -mx-4 sm:-mx-6 -mt-4 sm:-mt-6 mb-4 rounded-t-2xl overflow-hidden h-36 sm:h-48 block cursor-pointer">
             <img
               src={service.posterImage}
               alt={service.title}
-              className="w-full h-full object-cover"
+              className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
               loading="lazy"
               onError={() => setImgError(true)}
             />
             <div className="absolute inset-0 bg-gradient-to-t from-background/90 via-background/30 to-transparent" />
-          </div>
+          </Link>
         )}
 
         {/* Popular badge */}
@@ -91,13 +93,13 @@ function ServiceCard({ service, index, onNavigate }: { service: Service; index: 
 
         {/* Title */}
         <h3 className="text-lg sm:text-xl font-bold text-foreground mb-2 group-hover:text-violet-600 dark:group-hover:text-violet-400 transition-colors">
-          <Link href={`/services/${service.id}`}>
+          <Link href={`/service/${service.slug}`}>
             {service.title}
           </Link>
         </h3>
 
         {/* Description */}
-        <p className="text-xs sm:text-sm text-muted-foreground mb-4 leading-relaxed">
+        <p className="text-xs sm:text-sm text-muted-foreground mb-4 leading-relaxed line-clamp-3">
           {service.description}
         </p>
 
@@ -110,7 +112,7 @@ function ServiceCard({ service, index, onNavigate }: { service: Service; index: 
 
         {/* Features list */}
         <ul className="space-y-2.5 mb-6 flex-1">
-          {service.features.map((feature) => (
+          {service.features.slice(0, 4).map((feature) => (
             <li key={feature} className="flex items-start gap-2.5 text-sm">
               <CheckCircle className="size-4 dark:text-emerald-400 text-emerald-600 mt-0.5 shrink-0" />
               <span className="text-muted-foreground">{feature}</span>
@@ -120,27 +122,20 @@ function ServiceCard({ service, index, onNavigate }: { service: Service; index: 
 
         {/* CTA Button */}
         {service.popular ? (
-          <Button
-            onClick={() => {
-              if (onNavigate) {
-                onNavigate('contact');
-              } else {
-                const el = document.getElementById('contact');
-                if (el) el.scrollIntoView({ behavior: 'smooth' });
-              }
-            }}
-            className="w-full rounded-xl transition-all duration-300 bg-gradient-to-r from-violet-600 to-cyan-500 text-white hover:shadow-lg hover:shadow-violet-500/25 hover:scale-[1.02] active:scale-[0.98]"
-          >
-            <Sparkles className="size-4" />
-            Get Started
-          </Button>
+          <BookServiceButton
+            serviceId={service.id}
+            serviceName={service.title}
+            label="Get Started"
+            icon={<Sparkles className="size-4 mr-1.5" />}
+            className="w-full rounded-xl transition-all duration-300 bg-gradient-to-r from-violet-600 to-cyan-500 text-white hover:shadow-lg hover:shadow-violet-500/25 hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
+          />
         ) : (
-          <Link href={`/services/${service.id}`} className="w-full">
+          <Link href={`/service/${service.slug}`} className="w-full">
             <Button
               className="w-full rounded-xl transition-all duration-300 bg-foreground/5 border border-border hover:bg-violet-500/10 hover:border-violet-500/30 dark:hover:text-violet-300 hover:text-violet-600"
             >
               Learn More
-              <ArrowRight className="size-4" />
+              <ArrowRight className="size-4 ml-1.5" />
             </Button>
           </Link>
         )}

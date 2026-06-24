@@ -47,10 +47,18 @@ export function useStreamingChat() {
   const messagesRef = useRef<ChatMessage[]>([]);
 
   // keep ref in sync for reading without stale closure
-  const syncMessages = (msgs: ChatMessage[]) => {
-    messagesRef.current = msgs;
-    setMessages(msgs);
-  };
+  const syncMessages = useCallback((msgs: ChatMessage[] | ((prev: ChatMessage[]) => ChatMessage[])) => {
+    if (typeof msgs === 'function') {
+      setMessages((prev) => {
+        const next = msgs(prev);
+        messagesRef.current = next;
+        return next;
+      });
+    } else {
+      messagesRef.current = msgs;
+      setMessages(msgs);
+    }
+  }, []);
 
   const sendMessage = useCallback(
     async (text: string) => {

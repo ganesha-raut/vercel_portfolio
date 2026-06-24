@@ -120,8 +120,13 @@ function transformApiData(apiData: Record<string, unknown>): PortfolioDataInner 
   };
 }
 
-export function usePortfolioData(): PortfolioData {
-  const [data, setData] = useState<PortfolioDataInner>(defaultData);
+export function usePortfolioData(initialData?: any): PortfolioData {
+  const [data, setData] = useState<PortfolioDataInner>(() => {
+    if (initialData) {
+      return transformApiData(initialData);
+    }
+    return defaultData;
+  });
   const refreshRef = useRef<() => void>(() => {});
   const lastFetchRef = useRef<number>(0);
   const pollIntervalRef = useRef<NodeJS.Timeout | null>(null);
@@ -159,8 +164,12 @@ export function usePortfolioData(): PortfolioData {
       }
     }
 
-    // Initial fetch
-    fetchData();
+    // Initial fetch - skip if initialData was provided
+    if (!initialData) {
+      fetchData();
+    } else {
+      lastFetchRef.current = Date.now();
+    }
 
     refreshRef.current = () => {
       fetchData();

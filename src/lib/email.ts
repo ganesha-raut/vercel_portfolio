@@ -52,6 +52,9 @@ export async function sendEmail(to: string, subject: string, htmlBody: string): 
         user: config.user,
         pass: config.pass,
       },
+      tls: {
+        rejectUnauthorized: false,
+      },
     });
 
     const info = await transporter.sendMail({

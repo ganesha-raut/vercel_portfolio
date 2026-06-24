@@ -22,21 +22,57 @@ export async function GET() {
   }
 }
 
+function slugify(text: string): string {
+  return text
+    .toString()
+    .toLowerCase()
+    .trim()
+    .replace(/\s+/g, '-')
+    .replace(/[^\w\-]+/g, '')
+    .replace(/\-\-+/g, '-')
+    .replace(/^-+/, '')
+    .replace(/-+$/, '');
+}
+
 export async function POST(request: Request) {
   try {
     const admin = await getAuthenticatedAdmin(request);
     if (!admin) return unauthorizedResponse();
 
     const body = await request.json();
-    const { title, description, icon, posterImage, price, features, popular, order } = body;
+    const {
+      title,
+      slug,
+      description,
+      icon,
+      posterImage,
+      price,
+      features,
+      popular,
+      order,
+      seoTitle,
+      seoDescription,
+      seoKeywords,
+    } = body;
 
     if (!title || !description) {
       return NextResponse.json({ error: 'title and description are required' }, { status: 400 });
     }
 
+    const proposedSlug = slugify(slug || title);
+    if (!proposedSlug) {
+      return NextResponse.json({ error: 'A valid slug could not be generated' }, { status: 400 });
+    }
+
+    const existing = await db.service.findUnique({ where: { slug: proposedSlug } });
+    if (existing) {
+      return NextResponse.json({ error: 'Slug must be unique. This slug is already in use.' }, { status: 400 });
+    }
+
     const service = await db.service.create({
       data: {
         title,
+        slug: proposedSlug,
         description,
         icon: icon || '',
         posterImage: posterImage || '',
@@ -44,6 +80,9 @@ export async function POST(request: Request) {
         features: Array.isArray(features) ? JSON.stringify(features) : features || '[]',
         popular: popular ?? false,
         order: order ?? 0,
+        seoTitle: seoTitle || '',
+        seoDescription: seoDescription || '',
+        seoKeywords: seoKeywords || '',
       },
     });
 

@@ -37,6 +37,7 @@ import {
 
 import { API } from '@/lib/api-config';
 import { usePortfolio } from '@/components/portfolio/PortfolioDataProvider';
+import { ThemeToggle } from '@/components/portfolio/ThemeToggle';
 
 export interface Project {
   id: string;
@@ -139,6 +140,8 @@ const readmeComponents: any = {
             fontSize: '0.85rem',
             background: '#0d1117',
             lineHeight: '1.6',
+            overflowX: 'auto',
+            maxWidth: '100%',
           }}
           {...props}
         >
@@ -362,17 +365,41 @@ MIT © Ganesh`;
       transition={{ duration: 0.3 }}
       className="pt-16"
     >
+      {/* Header containing ONLY Back Button, Title, and ThemeToggle */}
+      <header className="fixed top-0 left-0 right-0 z-50 glass border-b border-border transition-all duration-300">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+          <Button
+            onClick={onBack}
+            variant="outline"
+            size="sm"
+            className="rounded-full border-border bg-card/40 backdrop-blur-xs text-muted-foreground hover:text-foreground hover:border-violet-500/40 hover:bg-violet-500/5 transition-all gap-2 group cursor-pointer"
+          >
+            <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-1" />
+            <span>Back to Projects</span>
+          </Button>
+          <span className="text-sm font-bold gradient-text tracking-tight max-w-[200px] sm:max-w-xs md:max-w-md truncate">
+            {currentProject.title}
+          </span>
+          <ThemeToggle />
+        </div>
+      </header>
 
       {/* ── Hero Banner ─────────────────────────────────────── */}
-      <div className="relative w-full h-72 md:h-96 overflow-hidden">
+      <div className="relative w-full h-72 md:h-96 overflow-hidden bg-slate-950/40 flex items-center justify-center pt-16">
+        {/* Blurred backdrop image for premium visual showcase */}
+        <div 
+          className="absolute inset-0 bg-cover bg-center filter blur-xl opacity-30 scale-105 pointer-events-none" 
+          style={{ backgroundImage: `url(${allImages[activeThumb]})` }}
+        />
+
         <img
           src={allImages[activeThumb]}
           alt={currentProject.title}
-          className="w-full h-full object-cover"
+          className="relative z-10 max-w-full max-h-full object-contain p-4 transition-transform duration-500"
         />
         {/* Gradient overlays */}
-        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/60 to-transparent" />
-        <div className="absolute inset-0 bg-gradient-to-r from-background/40 via-transparent to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/60 to-transparent z-10 pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-r from-background/40 via-transparent to-transparent z-10 pointer-events-none" />
 
         {/* Floating badge */}
         {currentProject.featured && (
@@ -426,7 +453,7 @@ MIT © Ganesh`;
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-8">
 
           {/* ── Left Column ─────────────────────────────────── */}
-          <div>
+          <div className="min-w-0 w-full overflow-hidden">
             {/* Project Title & Meta */}
             <motion.div
               initial={{ opacity: 0, y: 20 }}

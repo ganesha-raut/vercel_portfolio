@@ -43,7 +43,7 @@ function MarkdownBlock({ text, isUser = false }: MarkdownProps) {
       },
       {
         re: /\*\*(.+?)\*\*/,
-        render: (m) => <strong key={`b-${i++}`} className={`font-bold ${isUser ? 'text-white' : 'text-slate-900 dark:text-slate-50'}`}>{m[1]}</strong>,
+        render: (m) => <strong key={`b-${i++}`} className={`font-bold ${isUser ? 'text-white' : 'text-violet-600 dark:text-violet-400'}`}>{m[1]}</strong>,
       },
       {
         re: /\*(.+?)\*/,
@@ -179,7 +179,7 @@ function MarkdownBlock({ text, isUser = false }: MarkdownProps) {
     // H1
     if (trimmed.startsWith('# ')) {
       elements.push(
-        <h1 key={idx} className={`text-sm font-extrabold mt-2 mb-1 ${isUser ? 'text-white' : 'text-slate-900 dark:text-slate-50'}`}>
+        <h1 key={idx} className={`text-sm font-extrabold mt-2.5 mb-1 ${isUser ? 'text-white' : 'text-indigo-600 dark:text-indigo-400'}`}>
           {renderInline(trimmed.slice(2))}
         </h1>
       );
@@ -189,7 +189,7 @@ function MarkdownBlock({ text, isUser = false }: MarkdownProps) {
     // H2
     if (trimmed.startsWith('## ')) {
       elements.push(
-        <h2 key={idx} className={`text-xs font-extrabold mt-2 mb-1 ${isUser ? 'text-white' : 'text-slate-900 dark:text-slate-50'}`}>
+        <h2 key={idx} className={`text-xs font-extrabold mt-2 mb-1 ${isUser ? 'text-white' : 'text-indigo-600 dark:text-indigo-400'}`}>
           {renderInline(trimmed.slice(3))}
         </h2>
       );
@@ -199,9 +199,19 @@ function MarkdownBlock({ text, isUser = false }: MarkdownProps) {
     // H3
     if (trimmed.startsWith('### ')) {
       elements.push(
-        <h3 key={idx} className={`text-xs font-bold mt-1.5 mb-0.5 ${isUser ? 'text-white/90' : 'text-slate-800 dark:text-slate-200'}`}>
+        <h3 key={idx} className={`text-xs font-bold mt-1.5 mb-0.5 ${isUser ? 'text-white/90' : 'text-cyan-600 dark:text-cyan-400'}`}>
           {renderInline(trimmed.slice(4))}
         </h3>
+      );
+      idx++; continue;
+    }
+
+    // H4
+    if (trimmed.startsWith('#### ')) {
+      elements.push(
+        <h4 key={idx} className={`text-xs font-semibold mt-1 mb-0.5 ${isUser ? 'text-white/80' : 'text-emerald-600 dark:text-emerald-400'}`}>
+          {renderInline(trimmed.slice(5))}
+        </h4>
       );
       idx++; continue;
     }
@@ -637,6 +647,39 @@ const QUICK = [
   { e: '📬', t: 'How can I contact you?', c: 'border-purple-200 dark:border-purple-900/60 hover:bg-purple-50 dark:hover:bg-purple-950/40 text-purple-700 dark:text-purple-300' },
 ];
 
+function parseTriggerBooking(content: string) {
+  const regex = /\[TRIGGER_BOOKING:\s*(.*?)\]/i;
+  const match = regex.exec(content);
+  if (!match) return null;
+
+  const rawAttrs = match[1];
+  const attrs: Record<string, string> = {};
+
+  const attrRegex = /(\w+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s]*))/g;
+  let attrMatch;
+  while ((attrMatch = attrRegex.exec(rawAttrs)) !== null) {
+    const key = attrMatch[1];
+    const val = attrMatch[2] || attrMatch[3] || attrMatch[4] || '';
+    attrs[key] = val;
+  }
+
+  return {
+    fullMatch: match[0],
+    attrs,
+  };
+}
+
+interface BookingSession {
+  step: 'idle' | 'initiate' | 'name' | 'contact' | 'description' | 'datetime' | 'confirm' | 'completed';
+  serviceId: string;
+  serviceName: string;
+  clientName: string;
+  clientEmail: string;
+  clientPhone: string;
+  description: string;
+  dateTime: string;
+}
+
 export default function AIChatbot() {
   const [open, setOpen] = useState(false);
   const [showQuick, setShowQuick] = useState(true);
@@ -646,6 +689,324 @@ export default function AIChatbot() {
   const { messages, setMessages, isStreaming, sendMessage } = useStreamingChat();
   const bottomRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  const [bookingSession, setBookingSession] = useState<BookingSession>({
+    step: 'idle',
+    serviceId: '',
+    serviceName: '',
+    clientName: '',
+    clientEmail: '',
+    clientPhone: '',
+    description: '',
+    dateTime: '',
+  });
+
+  const handleConfirmBooking = useCallback(async () => {
+    setBookingSession((curr) => {
+      if (curr.step !== 'confirm') return curr;
+
+      (async () => {
+        try {
+          const res = await fetch('/api/appointments', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              serviceId: curr.serviceId,
+              serviceName: curr.serviceName,
+              clientName: curr.clientName,
+              clientEmail: curr.clientEmail,
+              clientPhone: curr.clientPhone,
+              description: curr.description,
+              dateTime: curr.dateTime,
+            }),
+          });
+
+          if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            throw new Error(err.error || 'Server error');
+          }
+
+          setMessages((prev) => [
+            ...prev,
+            {
+              id: `b-${Date.now()}`,
+              role: 'assistant',
+              content: `🎉 **Success!** Your appointment request has been submitted successfully.\n\n- Ganesh has been notified and will review your request.\n- A structured booking email was sent to you at **${curr.clientEmail}**.\n- You will receive a response as soon as Ganesh confirms the request!`,
+              timestamp: new Date(),
+            },
+          ]);
+          setBookingSession({
+            step: 'idle',
+            serviceId: '',
+            serviceName: '',
+            clientName: '',
+            clientEmail: '',
+            clientPhone: '',
+            description: '',
+            dateTime: '',
+          });
+        } catch (err) {
+          console.error(err);
+          setMessages((prev) => [
+            ...prev,
+            {
+              id: `b-${Date.now()}`,
+              role: 'assistant',
+              content: `⚠️ **Failed to submit booking:** ${err instanceof Error ? err.message : 'Unknown error'}. Please click **Confirm Booking** again to retry, or click **Cancel** to exit.`,
+              timestamp: new Date(),
+            },
+          ]);
+          setBookingSession((s) => ({ ...s, step: 'confirm' }));
+        }
+      })();
+
+      return {
+        ...curr,
+        step: 'completed',
+      };
+    });
+
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: `u-${Date.now()}`,
+        role: 'user',
+        content: 'Confirm Booking',
+        timestamp: new Date(),
+      },
+    ]);
+  }, [setMessages]);
+
+  const handleBookingStepInput = useCallback(async (text: string) => {
+    const trimmed = text.trim();
+    if (!trimmed) return;
+
+    if (trimmed.toLowerCase() === 'cancel') {
+      setBookingSession({
+        step: 'idle',
+        serviceId: '',
+        serviceName: '',
+        clientName: '',
+        clientEmail: '',
+        clientPhone: '',
+        description: '',
+        dateTime: '',
+      });
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `u-${Date.now()}`,
+          role: 'user',
+          content: text,
+          timestamp: new Date(),
+        },
+        {
+          id: `b-${Date.now() + 1}`,
+          role: 'assistant',
+          content: 'Booking request cancelled. What else can I help you with?',
+          timestamp: new Date(),
+        }
+      ]);
+      return;
+    }
+
+    const userMsgId = `u-${Date.now()}`;
+    const userMsg: ChatMessage = {
+      id: userMsgId,
+      role: 'user',
+      content: text,
+      timestamp: new Date(),
+    };
+    setMessages((prev) => [...prev, userMsg]);
+
+    setBookingSession((curr) => {
+      let nextStep = curr.step;
+      let clientName = curr.clientName;
+      let clientEmail = curr.clientEmail;
+      let clientPhone = curr.clientPhone;
+      let description = curr.description;
+      let dateTime = curr.dateTime;
+      let responseText = '';
+
+      if (curr.step === 'initiate') {
+        const yesWords = ['yes', 'y', 'ho', 'confirm', 'sure', 'ok', 'agree', 'please', 'start', 'book'];
+        const noWords = ['no', 'n', 'cancel', 'stop', 'nay', 'exit','sorry'];
+        const lowerInput = trimmed.toLowerCase();
+        
+        if (yesWords.some(w => lowerInput.includes(w))) {
+          nextStep = 'name';
+          responseText = `Awesome! Let's get started. First, **what is your name?**`;
+        } else if (noWords.some(w => lowerInput.includes(w))) {
+          setTimeout(() => {
+            setBookingSession({
+              step: 'idle',
+              serviceId: '',
+              serviceName: '',
+              clientName: '',
+              clientEmail: '',
+              clientPhone: '',
+              description: '',
+              dateTime: '',
+            });
+          }, 0);
+          responseText = 'Booking request cancelled. What else can I help you with?';
+          nextStep = 'idle';
+        } else {
+          responseText = `Please let me know if you would like to proceed with booking an appointment for **${curr.serviceName}**.\n\nType **"yes"** to schedule or **"no"** to cancel.`;
+        }
+      }
+      else if (curr.step === 'name') {
+        clientName = trimmed;
+        nextStep = 'contact';
+        responseText = `Thanks **${clientName}**! Can I get your **email address** (and optionally phone number) to contact you?`;
+      } 
+      else if (curr.step === 'contact') {
+        const emailRegex = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
+        const emails = trimmed.match(emailRegex);
+        
+        const phoneRegex = /(\+?\d{1,4}[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4,6}/g;
+        const phones = trimmed.match(phoneRegex);
+
+        if (emails && emails.length > 0) {
+          clientEmail = emails[0];
+          if (phones && phones.length > 0) {
+            clientPhone = phones[0];
+          } else {
+            const numbers = trimmed.replace(/\D/g, '');
+            if (numbers.length >= 10) {
+              clientPhone = numbers;
+            }
+          }
+          nextStep = 'description';
+          responseText = `Got it. Please describe your project requirements or the **problem / details** you want to discuss.`;
+        } else {
+          responseText = `⚠️ Please include a valid email address (e.g. name@example.com) so Ganesh can get in touch with you.`;
+        }
+      } 
+      else if (curr.step === 'description') {
+        description = trimmed;
+        nextStep = 'datetime';
+        responseText = `Perfect. When is your **preferred date and time** for our consultation? (e.g., Tomorrow at 3 PM, or next Monday at 10 AM)`;
+      } 
+      else if (curr.step === 'datetime') {
+        dateTime = trimmed;
+        nextStep = 'confirm';
+        responseText = `Please review your booking details:
+
+- 💼 **Service:** ${curr.serviceName}
+- 👤 **Name:** ${clientName}
+- ✉️ **Email:** ${clientEmail}
+${clientPhone ? `- 📞 **Phone:** ${clientPhone}\n` : ''}- 📝 **Details:** ${description}
+- 📅 **Preferred Date/Time:** ${dateTime}
+
+Type **"confirm"** or click **Confirm Booking** below to submit!`;
+      } 
+      else if (curr.step === 'confirm') {
+        if (trimmed.toLowerCase() === 'confirm') {
+          handleConfirmBooking();
+          return curr;
+        } else {
+          responseText = `I didn't quite catch that. Please type **"confirm"** to submit the appointment, or click the **Confirm Booking** button below. Type **"cancel"** to exit.`;
+        }
+      }
+
+      if (responseText) {
+        setTimeout(() => {
+          setMessages((prev) => [
+            ...prev,
+            {
+              id: `b-${Date.now()}`,
+              role: 'assistant',
+              content: responseText,
+              timestamp: new Date(),
+            },
+          ]);
+        }, 600);
+      }
+
+      return {
+        ...curr,
+        step: nextStep,
+        clientName,
+        clientEmail,
+        clientPhone,
+        description,
+        dateTime,
+      };
+    });
+  }, [setMessages, handleConfirmBooking]);
+
+  const startBookingFlow = useCallback((serviceId: string, serviceName: string) => {
+    const initialSession: BookingSession = {
+      step: 'idle',
+      serviceId,
+      serviceName,
+      clientName: '',
+      clientEmail: '',
+      clientPhone: '',
+      description: '',
+      dateTime: '',
+    };
+    setBookingSession(initialSession);
+    setShowQuick(false);
+    
+    if (serviceId) {
+      sendMessage(`I would like to book a consultation for "${serviceName}" (Service ID: ${serviceId})`);
+    } else {
+      sendMessage(`I would like to book a general consultation`);
+    }
+  }, [sendMessage]);
+
+  useEffect(() => {
+    const handleTriggerBooking = (e: Event) => {
+      const customEvent = e as CustomEvent<{ serviceId: string; serviceName: string }>;
+      const { serviceId, serviceName } = customEvent.detail;
+      setOpen(true);
+      startBookingFlow(serviceId, serviceName);
+    };
+
+    window.addEventListener('trigger-booking', handleTriggerBooking);
+    return () => {
+      window.removeEventListener('trigger-booking', handleTriggerBooking);
+    };
+  }, [startBookingFlow]);
+
+  useEffect(() => {
+    if (isStreaming) return;
+
+    const lastMsg = messages[messages.length - 1];
+    if (lastMsg && lastMsg.role === 'assistant' && lastMsg.content.includes('[TRIGGER_BOOKING:')) {
+      const parsed = parseTriggerBooking(lastMsg.content);
+      if (parsed) {
+        const cleanContent = lastMsg.content.replace(parsed.fullMatch, '').trim();
+        setMessages((prev) =>
+          prev.map((m) => (m.id === lastMsg.id ? { ...m, content: cleanContent } : m))
+        );
+
+        const { attrs } = parsed;
+        const serviceId = attrs.serviceId || '';
+        const serviceName = attrs.serviceName || 'General Consultation';
+        const clientName = attrs.clientName || '';
+        const clientEmail = attrs.clientEmail || '';
+        const clientPhone = attrs.clientPhone || '';
+        const description = attrs.description || '';
+        const dateTime = attrs.dateTime || '';
+
+        setBookingSession({
+          step: 'confirm',
+          serviceId,
+          serviceName,
+          clientName,
+          clientEmail,
+          clientPhone,
+          description,
+          dateTime,
+        });
+        setShowQuick(false);
+        setOpen(true);
+      }
+    }
+  }, [isStreaming, messages, setMessages]);
 
   // States for AI Secretary welcome introduction overlay
   const [showIntro, setShowIntro] = useState(false);
@@ -695,12 +1056,19 @@ export default function AIChatbot() {
 
   const handleSend = useCallback(
     (text: string) => {
-      if (!text.trim() || isStreaming) return;
-      setShowQuick(false);
+      if (!text.trim()) return;
       setInputText('');
+      
+      if (bookingSession.step !== 'idle') {
+        handleBookingStepInput(text);
+        return;
+      }
+      
+      if (isStreaming) return;
+      setShowQuick(false);
       sendMessage(text);
     },
-    [isStreaming, sendMessage]
+    [isStreaming, sendMessage, bookingSession.step, handleBookingStepInput]
   );
 
   const onKey = (e: React.KeyboardEvent) => {
@@ -903,9 +1271,62 @@ export default function AIChatbot() {
               <div ref={bottomRef} />
             </div>
 
+            {/* ── Booking Confirmation Actions ── */}
+            <AnimatePresence>
+              {bookingSession.step !== 'idle' && (
+                <motion.div
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  exit={{ opacity: 0, height: 0 }}
+                  className="flex-shrink-0 border-t border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/40 overflow-hidden"
+                >
+                  <div className="px-3 py-2.5 flex gap-2">
+                    {bookingSession.step === 'initiate' ? (
+                      <>
+                        <button
+                          onClick={() => handleBookingStepInput('yes')}
+                          className="flex-1 py-2 rounded-xl bg-gradient-to-r from-violet-600 to-cyan-500 text-white text-xs font-bold hover:brightness-110 active:scale-[0.98] transition-all cursor-pointer border-0"
+                        >
+                          Yes, Let's Book! ✅
+                        </button>
+                        <button
+                          onClick={() => handleBookingStepInput('no')}
+                          className="flex-1 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-600 dark:text-slate-400 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-900 active:scale-[0.98] transition-all cursor-pointer"
+                        >
+                          No, Cancel ❌
+                        </button>
+                      </>
+                    ) : bookingSession.step === 'confirm' ? (
+                      <>
+                        <button
+                          onClick={() => handleConfirmBooking()}
+                          className="flex-1 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 text-white text-xs font-bold hover:brightness-110 active:scale-[0.98] transition-all cursor-pointer border-0"
+                        >
+                          Confirm Booking ✅
+                        </button>
+                        <button
+                          onClick={() => handleSend('cancel')}
+                          className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-600 dark:text-slate-400 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-900 active:scale-[0.98] transition-all cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        onClick={() => handleSend('cancel')}
+                        className="w-full py-2 rounded-xl border border-rose-200 dark:border-rose-900/40 bg-rose-50/50 dark:bg-rose-950/20 text-rose-600 dark:text-rose-400 text-xs font-bold hover:bg-rose-50 dark:hover:bg-rose-950/30 active:scale-[0.98] transition-all cursor-pointer"
+                      >
+                        Cancel Booking Request
+                      </button>
+                    )}
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+
             {/* ── Quick actions ── */}
             <AnimatePresence>
-              {showQuick && messages.length <= 1 && !isStreaming && (
+              {showQuick && messages.length <= 1 && !isStreaming && bookingSession.step === 'idle' && (
                 <motion.div
                   initial={{ opacity: 0, height: 0 }}
                   animate={{ opacity: 1, height: 'auto' }}

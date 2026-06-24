@@ -10,9 +10,11 @@ import { navItems } from '@/lib/portfolio-data';
 import { usePortfolio } from '@/components/portfolio/PortfolioDataProvider';
 import { cn } from '@/lib/utils';
 
+import { useRouter } from 'next/navigation';
+
 interface NavigationProps {
   activeSection: string;
-  onSectionChange: (section: string) => void;
+  onSectionChange?: (section: string) => void;
   selectedProjectId?: string | null;
 }
 
@@ -21,6 +23,7 @@ export default function Navigation({ activeSection, onSectionChange, selectedPro
   const portfolioData = usePortfolio();
   const personalInfo = portfolioData?.personalInfo || { name: '', title: '', social: { github: '', linkedin: '', twitter: '' } };
   const [isOpen, setIsOpen] = useState(false);
+  const router = useRouter();
 
   // Handle mount for hydration using useSyncExternalStore
   const mounted = useSyncExternalStore(
@@ -31,13 +34,19 @@ export default function Navigation({ activeSection, onSectionChange, selectedPro
 
   const handleNavClick = useCallback(
     (sectionId: string) => {
-      window.location.hash = sectionId;
-      onSectionChange(sectionId);
       setIsOpen(false);
+      if (sectionId === 'home') {
+        router.push('/');
+      } else {
+        router.push(`/${sectionId}`);
+      }
+      if (onSectionChange) {
+        onSectionChange(sectionId);
+      }
       // Jump to top instantly when switching sections
       window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
     },
-    [onSectionChange]
+    [router, onSectionChange]
   );
 
   const toggleTheme = useCallback(() => {

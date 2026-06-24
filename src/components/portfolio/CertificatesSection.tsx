@@ -1,14 +1,14 @@
 'use client';
 
-
 import { usePortfolio } from '@/components/portfolio/PortfolioDataProvider';
 import { CertificatesSkeleton } from '@/components/portfolio/SkeletonLoaders';
 import Link from 'next/link';
-import { Eye, Award } from 'lucide-react';
+import { Eye } from 'lucide-react';
 
 interface CertificateCardProps {
   certificate: {
     id: string;
+    slug: string;
     title: string;
     organization: string;
     issueDate: string;
@@ -21,7 +21,7 @@ interface CertificateCardProps {
 function CertificateCard({ certificate }: CertificateCardProps) {
   return (
     <Link
-      href={`/certificates/${certificate.id}`}
+      href={`/certificate/${certificate.slug}`}
       className="relative block rounded-xl overflow-hidden h-56 sm:h-64 md:h-72 group cursor-pointer transition-all duration-300 hover:scale-[1.02] hover:shadow-xl hover:shadow-violet-500/10"
       aria-label={`View certificate: ${certificate.title}`}
     >

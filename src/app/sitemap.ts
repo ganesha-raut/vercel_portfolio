@@ -7,17 +7,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   try {
     // Fetch all projects for dynamic URLs
     const projects = await prisma.project.findMany({
-      select: { id: true, updatedAt: true },
+      select: { slug: true, updatedAt: true },
     });
 
     // Fetch all services for dynamic URLs
     const services = await prisma.service.findMany({
-      select: { id: true, updatedAt: true },
+      select: { slug: true, updatedAt: true },
     });
 
     // Fetch certificates for dynamic URLs
     const certificates = await prisma.certificate.findMany({
-      select: { id: true, updatedAt: true },
+      select: { slug: true, updatedAt: true },
     });
 
     // Base pages with sections
@@ -29,49 +29,37 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         priority: 1.0,
       },
       {
-        url: `${baseUrl}/#hero`,
+        url: `${baseUrl}/about`,
+        lastModified: new Date(),
+        changeFrequency: 'monthly',
+        priority: 0.9,
+      },
+      {
+        url: `${baseUrl}/skills`,
+        lastModified: new Date(),
+        changeFrequency: 'weekly',
+        priority: 0.8,
+      },
+      {
+        url: `${baseUrl}/services`,
         lastModified: new Date(),
         changeFrequency: 'weekly',
         priority: 0.9,
       },
       {
-        url: `${baseUrl}/#about`,
-        lastModified: new Date(),
-        changeFrequency: 'monthly',
-        priority: 0.8,
-      },
-      {
-        url: `${baseUrl}/#skills`,
-        lastModified: new Date(),
-        changeFrequency: 'weekly',
-        priority: 0.8,
-      },
-      {
-        url: `${baseUrl}/#services`,
-        lastModified: new Date(),
-        changeFrequency: 'weekly',
-        priority: 0.8,
-      },
-      {
-        url: `${baseUrl}/#projects`,
+        url: `${baseUrl}/projects`,
         lastModified: new Date(),
         changeFrequency: 'weekly',
         priority: 0.9,
       },
       {
-        url: `${baseUrl}/#testimonials`,
+        url: `${baseUrl}/certificates`,
         lastModified: new Date(),
         changeFrequency: 'monthly',
-        priority: 0.7,
+        priority: 0.8,
       },
       {
-        url: `${baseUrl}/#certificates`,
-        lastModified: new Date(),
-        changeFrequency: 'monthly',
-        priority: 0.7,
-      },
-      {
-        url: `${baseUrl}/#contact`,
+        url: `${baseUrl}/contact`,
         lastModified: new Date(),
         changeFrequency: 'weekly',
         priority: 0.8,
@@ -80,7 +68,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
     // Dynamic project URLs
     const projectUrls: MetadataRoute.Sitemap = projects.map((project) => ({
-      url: `${baseUrl}/projects/${project.id}`,
+      url: `${baseUrl}/project/${project.slug}`,
       lastModified: project.updatedAt || new Date(),
       changeFrequency: 'monthly' as const,
       priority: 0.7,
@@ -88,7 +76,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
     // Dynamic service URLs
     const serviceUrls: MetadataRoute.Sitemap = services.map((service) => ({
-      url: `${baseUrl}/services/${service.id}`,
+      url: `${baseUrl}/service/${service.slug}`,
       lastModified: service.updatedAt || new Date(),
       changeFrequency: 'monthly' as const,
       priority: 0.7,
@@ -96,7 +84,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
     // Dynamic certificate URLs
     const certificateUrls: MetadataRoute.Sitemap = certificates.map((cert) => ({
-      url: `${baseUrl}/certificates/${cert.id}`,
+      url: `${baseUrl}/certificate/${cert.slug}`,
       lastModified: cert.updatedAt || new Date(),
       changeFrequency: 'yearly' as const,
       priority: 0.6,

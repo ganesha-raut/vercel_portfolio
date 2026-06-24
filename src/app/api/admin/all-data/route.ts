@@ -16,7 +16,8 @@ export async function GET() {
       socialLinks,
       contactMessages,
       siteConfigs,
-      subscribers
+      subscribers,
+      appointments
     ] = await Promise.all([
       db.project.findMany({ orderBy: { order: 'asc' } }),
       db.skill.findMany({ orderBy: [{ category: 'asc' }, { order: 'asc' }] }),
@@ -28,6 +29,7 @@ export async function GET() {
       db.contactMessage.findMany({ orderBy: { createdAt: 'desc' } }),
       db.siteConfig.findMany(),
       db.subscriber.findMany({ orderBy: { createdAt: 'desc' } }),
+      db.appointment.findMany({ orderBy: { createdAt: 'desc' } }),
     ]);
 
     // Return skills as-is — TechIcon auto-generates logos from name
@@ -79,6 +81,7 @@ export async function GET() {
       smtpConfig,
       siteConfig: configMap,
       subscribers,
+      appointments,
     });
   } catch (error) {
     console.error('Failed to fetch all admin data:', error);

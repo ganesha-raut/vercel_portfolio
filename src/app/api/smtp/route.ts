@@ -49,7 +49,9 @@ export async function PUT(request: Request) {
     if (smtp_host !== undefined) updates.push({ key: 'smtp_host', value: smtp_host });
     if (smtp_port !== undefined) updates.push({ key: 'smtp_port', value: String(smtp_port) });
     if (smtp_user !== undefined) updates.push({ key: 'smtp_user', value: smtp_user });
-    if (smtp_pass !== undefined) updates.push({ key: 'smtp_pass', value: smtp_pass });
+    if (smtp_pass !== undefined && smtp_pass !== '••••••••' && smtp_pass !== '') {
+      updates.push({ key: 'smtp_pass', value: smtp_pass });
+    }
 
     for (const update of updates) {
       await db.siteConfig.upsert({

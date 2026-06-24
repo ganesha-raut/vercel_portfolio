@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
@@ -22,7 +22,7 @@ import {
   LayoutDashboard, FolderKanban, Wrench, Award, Briefcase, MessageSquareQuote, Clock, Link2, Mail, Settings, Shield, Bot,
   Plus, Pencil, Trash2, Loader2, LogOut, Menu, Star, StarOff, Eye, EyeOff, MailOpen, MailX, Search, Send,
   ChevronDown, ExternalLink, TestTube2, Save, X, Check, UserCircle, Users, KeyRound, Megaphone,
-  Smartphone, ShieldCheck, QrCode, FileCode, Maximize2, Columns2
+  Smartphone, ShieldCheck, QrCode, FileCode, Maximize2, Columns2, CalendarDays
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import CropableImageInput from '@/components/ui/CropableImageInput';
@@ -39,6 +39,7 @@ interface Project {
   id: string; title: string; description: string; category: string; image: string;
   images: string[]; techStack: string[]; features: string[]; githubUrl: string;
   liveUrl: string; readme: string; views: number; likes: number; featured: boolean; order: number;
+  slug: string; seoTitle?: string; seoDescription?: string; seoKeywords?: string;
 }
 
 interface Skill {
@@ -48,11 +49,13 @@ interface Skill {
 interface Certificate {
   id: string; title: string; organization: string; issueDate: string; image: string;
   verifyUrl: string; skills: string; order: number;
+  slug: string; seoTitle?: string; seoDescription?: string; seoKeywords?: string;
 }
 
 interface Service {
   id: string; title: string; description: string; icon: string; price: string;
   features: string[]; popular: boolean; order: number; posterImage?: string;
+  slug: string; seoTitle?: string; seoDescription?: string; seoKeywords?: string;
 }
 
 interface Testimonial {
@@ -88,7 +91,7 @@ interface SiteConfigData {
   [key: string]: unknown;
 }
 
-type AdminTab = 'dashboard' | 'about' | 'projects' | 'skills' | 'certificates' | 'services' | 'testimonials' | 'timeline' | 'social-links' | 'messages' | 'emails' | 'smtp' | 'chatbot' | 'site-settings' | 'account';
+type AdminTab = 'dashboard' | 'about' | 'projects' | 'skills' | 'certificates' | 'services' | 'testimonials' | 'timeline' | 'social-links' | 'appointments' | 'messages' | 'emails' | 'smtp' | 'chatbot' | 'site-settings' | 'account';
 
 interface FunFact {
   icon: string;
@@ -108,6 +111,7 @@ interface AdminState {
   timeline: TimelineEntry[];
   socialLinks: SocialLink[];
   contactMessages: ContactMessage[];
+  appointments: any[];
   smtpConfig: SmtpConfig;
   chatbotConfig: ChatbotConfig;
   siteConfig: SiteConfigData;
@@ -127,6 +131,7 @@ const ADMIN_TABS: { id: AdminTab; label: string; icon: React.ElementType }[] = [
   { id: 'testimonials', label: 'Testimonials', icon: MessageSquareQuote },
   { id: 'timeline', label: 'Timeline', icon: Clock },
   { id: 'social-links', label: 'Social Links', icon: Link2 },
+  { id: 'appointments', label: 'Appointments', icon: CalendarDays },
   { id: 'messages', label: 'Messages', icon: Mail },
   { id: 'emails', label: 'Emails & Announce', icon: Users },
   { id: 'smtp', label: 'SMTP Settings', icon: Settings },
@@ -152,6 +157,7 @@ export default function AdminDashboard() {
     timeline: [],
     socialLinks: [],
     contactMessages: [],
+    appointments: [],
     smtpConfig: { smtp_host: '', smtp_port: '', smtp_user: '', smtp_pass: '' },
     chatbotConfig: { chatbot_provider: 'Groq', chatbot_api_key: '', chatbot_model: 'llama-3.3-70b-versatile', chatbot_system_prompt: '' },
     siteConfig: {},
@@ -160,6 +166,11 @@ export default function AdminDashboard() {
     loading: false,
     loginLoading: false,
   });
+  
+  const stateRef = useRef(state);
+  useEffect(() => {
+    stateRef.current = state;
+  }, [state]);
 
   // Login form
   const [loginEmail, setLoginEmail] = useState('admin@portfolio.com');
@@ -180,9 +191,17 @@ export default function AdminDashboard() {
 
   // Reply dialog
   const [replyDialogOpen, setReplyDialogOpen] = useState(false);
+  const [replySending, setReplySending] = useState(false);
   const [replyMessage, setReplyMessage] = useState<ContactMessage | null>(null);
   const [replyText, setReplyText] = useState('');
-  const [replySending, setReplySending] = useState(false);
+  
+  // Appointment dialog states
+  const [appointmentDetailOpen, setAppointmentDetailOpen] = useState(false);
+  const [selectedAppointment, setSelectedAppointment] = useState<any>(null);
+  const [appointmentReplyOpen, setAppointmentReplyOpen] = useState(false);
+  const [appointmentReplyText, setAppointmentReplyText] = useState('');
+  const [appointmentReplySending, setAppointmentReplySending] = useState(false);
+  const [appointmentActionType, setAppointmentActionType] = useState<'confirmed' | 'rejected'>('confirmed');
 
   // Search
   const [searchQuery, setSearchQuery] = useState('');
@@ -278,6 +297,7 @@ export default function AdminDashboard() {
         timeline: allData.timeline,
         socialLinks: allData.socialLinks,
         contactMessages: allData.contactMessages,
+        appointments: allData.appointments || [],
         smtpConfig: allData.smtpConfig,
         chatbotConfig,
         siteConfig: allData.siteConfig,
@@ -361,10 +381,10 @@ export default function AdminDashboard() {
       if (endpoint === 'contact-messages') {
         await apiFetch(`/api/${endpoint}?id=${id}`, { method: 'DELETE' });
       } else if (endpoint === 'skillCategory') {
-        const currentIcons = (state.siteConfig.categoryIcons as Record<string, string>) || {};
+        const currentIcons = (stateRef.current.siteConfig.categoryIcons as Record<string, string>) || {};
         const updatedIcons = { ...currentIcons };
         delete updatedIcons[id];
-        const skillsToDelete = state.skills.filter((s: any) => s.category === id);
+        const skillsToDelete = stateRef.current.skills.filter((s: any) => s.category === id);
         await Promise.all([
           apiFetch('/api/site-config', { method: 'PUT', body: JSON.stringify({ categoryIcons: updatedIcons }) }),
           ...skillsToDelete.map((s: any) => apiFetch(`/api/skills/${s.id}`, { method: 'DELETE' }))
@@ -382,7 +402,7 @@ export default function AdminDashboard() {
         toast({ title: 'Error', description: (err as Error).message || 'Failed to delete', variant: 'destructive' });
       }
     }
-  }, [apiFetch, toast, fetchAllData, state.siteConfig, state.skills]);
+  }, [apiFetch, toast, fetchAllData]);
 
   // ==================== LOGIN ====================
 
@@ -510,10 +530,7 @@ export default function AdminDashboard() {
     setDialogOpen(true);
   };
 
-  const confirmDelete = (type: string, id: string) => {
-    setDeleteType(type);
-    setDeleteId(id);
-  };
+
 
 
   // ==================== RENDER: LOGIN ====================
@@ -838,14 +855,34 @@ export default function AdminDashboard() {
                 <Button size="icon" variant="ghost" className="h-8 w-8 text-muted-foreground hover:text-foreground" onClick={() => openEditDialog('skillCategory', { name: category, icon: categoryIcons[category] || '' })}>
                   <Pencil className="w-4 h-4" />
                 </Button>
-                <Button 
-                  size="icon" 
-                  variant="ghost" 
-                  className="h-8 w-8 text-muted-foreground hover:text-destructive"
-                  onClick={() => confirmDelete('skillCategory', category)}
-                >
-                  <Trash2 className="w-4 h-4" />
-                </Button>
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button 
+                      size="icon" 
+                      variant="ghost" 
+                      className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent className="bg-card border-border">
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Delete Category</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        Are you sure you want to delete the category &ldquo;{category}&rdquo; and all of its associated skills? This action cannot be undone.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>Cancel</AlertDialogCancel>
+                      <AlertDialogAction 
+                        className="bg-destructive text-destructive-foreground hover:bg-destructive/90" 
+                        onClick={() => deleteItem('skillCategory', category)}
+                      >
+                        Delete
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
               </div>
             </CardHeader>
             <CardContent>
@@ -868,14 +905,34 @@ export default function AdminDashboard() {
                       <Button size="icon" variant="ghost" className="h-7 w-7 text-muted-foreground hover:text-foreground" onClick={() => openEditDialog('skill', skill)}>
                         <Pencil className="w-3 h-3" />
                       </Button>
-                      <Button 
-                        size="icon" 
-                        variant="ghost" 
-                        className="h-7 w-7 text-muted-foreground hover:text-destructive"
-                        onClick={() => confirmDelete('skills', skill.id)}
-                      >
-                        <Trash2 className="w-3 h-3" />
-                      </Button>
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button 
+                            size="icon" 
+                            variant="ghost" 
+                            className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent className="bg-card border-border">
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Delete Skill</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              Are you sure you want to delete the skill &ldquo;{skill.name}&rdquo;?
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogAction 
+                              className="bg-destructive text-destructive-foreground hover:bg-destructive/90" 
+                              onClick={() => deleteItem('skills', skill.id)}
+                            >
+                              Delete
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
                     </div>
                   </div>
                 ))}
@@ -1224,6 +1281,29 @@ export default function AdminDashboard() {
     }
   };
 
+  const handleAppointmentAction = async () => {
+    if (!selectedAppointment || !appointmentReplyText.trim()) return;
+    setAppointmentReplySending(true);
+    try {
+      await apiFetch(`/api/appointments/${selectedAppointment.id}`, {
+        method: 'PUT',
+        body: JSON.stringify({ status: appointmentActionType, reply: appointmentReplyText.trim() }),
+      });
+      toast({ 
+        title: `Appointment ${appointmentActionType === 'confirmed' ? 'Confirmed' : 'Rejected'}`, 
+        description: `Notification email has been sent to ${selectedAppointment.clientEmail}` 
+      });
+      setAppointmentReplyOpen(false);
+      setAppointmentDetailOpen(false);
+      setAppointmentReplyText('');
+      await fetchAllData();
+    } catch (err) {
+      toast({ title: 'Error', description: (err as Error).message || 'Failed to update appointment', variant: 'destructive' });
+    } finally {
+      setAppointmentReplySending(false);
+    }
+  };
+
   const renderMessages = () => {
     const toggleRead = async (msg: ContactMessage) => {
       await apiFetch('/api/contact-messages', {
@@ -1464,6 +1544,276 @@ export default function AdminDashboard() {
     <SiteSettingsPanel siteConfig={state.siteConfig} apiFetch={apiFetch} toast={toast} fetchAllData={fetchAllData} />
   );
 
+  const renderAppointments = () => {
+    const filtered = state.appointments.filter(app => {
+      const q = searchQuery.toLowerCase();
+      return (
+        app.clientName.toLowerCase().includes(q) ||
+        app.clientEmail.toLowerCase().includes(q) ||
+        (app.serviceName && app.serviceName.toLowerCase().includes(q)) ||
+        (app.description && app.description.toLowerCase().includes(q))
+      );
+    });
+
+    const openActionDialog = (app: any, type: 'confirmed' | 'rejected') => {
+      setSelectedAppointment(app);
+      setAppointmentActionType(type);
+      setAppointmentReplyText(
+        type === 'confirmed'
+          ? `Hi ${app.clientName},\n\nI have reviewed your request for "${app.serviceName}". I would love to confirm this appointment at the requested time: ${app.dateTime}.\n\nLooking forward to speaking with you!`
+          : `Hi ${app.clientName},\n\nThank you for reaching out. Unfortunately, I am unavailable at the requested time (${app.dateTime}). Could we reschedule to another day?`
+      );
+      setAppointmentReplyOpen(true);
+    };
+
+    return (
+      <div className="space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-foreground">Appointments</h1>
+            <p className="text-muted-foreground text-sm">Review and manage client booking requests from the AI Chatbot.</p>
+          </div>
+          <div className="relative w-full sm:w-72">
+            <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Search appointments..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-9 bg-card border-border"
+            />
+          </div>
+        </div>
+
+        <Card className="border-border bg-card/30">
+          <CardContent className="p-0">
+            <Table>
+              <TableHeader>
+                <TableRow className="hover:bg-transparent border-border">
+                  <TableHead className="text-muted-foreground">Client</TableHead>
+                  <TableHead className="text-muted-foreground">Service</TableHead>
+                  <TableHead className="text-muted-foreground">Requested Time</TableHead>
+                  <TableHead className="text-muted-foreground">Status</TableHead>
+                  <TableHead className="text-muted-foreground">Submitted</TableHead>
+                  <TableHead className="text-right text-muted-foreground">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filtered.length === 0 ? (
+                  <TableRow className="hover:bg-transparent border-border">
+                    <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                      No appointments found.
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  filtered.map((app) => (
+                    <TableRow key={app.id} className="border-border hover:bg-muted/10">
+                      <TableCell>
+                        <div>
+                          <p className="font-semibold text-foreground">{app.clientName}</p>
+                          <p className="text-xs text-muted-foreground">{app.clientEmail}</p>
+                          {app.clientPhone && <p className="text-xs text-muted-foreground">{app.clientPhone}</p>}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <span className="font-medium text-foreground">{app.serviceName || 'General Consultation'}</span>
+                      </TableCell>
+                      <TableCell>
+                        <span className="font-semibold text-cyan-600 dark:text-cyan-400">{app.dateTime}</span>
+                      </TableCell>
+                      <TableCell>
+                        <Badge
+                          className={cn(
+                            app.status === 'confirmed'
+                              ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
+                              : app.status === 'rejected'
+                              ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20'
+                              : 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20'
+                          )}
+                          variant="outline"
+                        >
+                          {app.status}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-muted-foreground text-xs">
+                        {new Date(app.createdAt).toLocaleDateString()}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex items-center justify-end gap-2">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              setSelectedAppointment(app);
+                              setAppointmentDetailOpen(true);
+                            }}
+                            className="h-8 border-border hover:bg-muted"
+                          >
+                            Details
+                          </Button>
+                          {app.status === 'pending' && (
+                            <>
+                              <Button
+                                size="sm"
+                                onClick={() => openActionDialog(app, 'confirmed')}
+                                className="h-8 bg-emerald-600 text-white hover:bg-emerald-700"
+                              >
+                                Confirm
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="destructive"
+                                onClick={() => openActionDialog(app, 'rejected')}
+                                className="h-8 bg-rose-600 hover:bg-rose-700 text-white"
+                              >
+                                Reject
+                              </Button>
+                            </>
+                          )}
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => {
+                              setDeleteId(app.id);
+                              setDeleteType('appointments');
+                            }}
+                            className="h-8 text-rose-500 hover:text-rose-600 hover:bg-rose-500/10"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+
+        {/* Appointment Details Dialog */}
+        <Dialog open={appointmentDetailOpen} onOpenChange={setAppointmentDetailOpen}>
+          <DialogContent className="bg-card border-border max-w-lg">
+            <DialogHeader>
+              <DialogTitle className="text-foreground">Appointment Booking Details</DialogTitle>
+              <DialogDescription className="text-muted-foreground">Review details of the appointment request.</DialogDescription>
+            </DialogHeader>
+            {selectedAppointment && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label className="text-muted-foreground text-xs">Client Name</Label>
+                    <p className="text-foreground font-semibold">{selectedAppointment.clientName}</p>
+                  </div>
+                  <div>
+                    <Label className="text-muted-foreground text-xs">Service</Label>
+                    <p className="text-foreground font-semibold">{selectedAppointment.serviceName}</p>
+                  </div>
+                  <div>
+                    <Label className="text-muted-foreground text-xs">Client Email</Label>
+                    <p className="text-foreground"><a href={`mailto:${selectedAppointment.clientEmail}`} className="underline hover:text-primary">{selectedAppointment.clientEmail}</a></p>
+                  </div>
+                  <div>
+                    <Label className="text-muted-foreground text-xs">Client Phone</Label>
+                    <p className="text-foreground">{selectedAppointment.clientPhone || 'Not provided'}</p>
+                  </div>
+                  <div>
+                    <Label className="text-muted-foreground text-xs">Requested Date & Time</Label>
+                    <p className="text-cyan-600 dark:text-cyan-400 font-bold">{selectedAppointment.dateTime}</p>
+                  </div>
+                  <div>
+                    <Label className="text-muted-foreground text-xs">Status</Label>
+                    <div>
+                      <Badge
+                        className={cn(
+                          selectedAppointment.status === 'confirmed' ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20' :
+                          selectedAppointment.status === 'rejected' ? 'bg-rose-500/10 text-rose-600 border-rose-500/20' :
+                          'bg-amber-500/10 text-amber-600 border-amber-500/20'
+                        )}
+                        variant="outline"
+                      >
+                        {selectedAppointment.status}
+                      </Badge>
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <Label className="text-muted-foreground text-xs">Requirements / Client Notes</Label>
+                  <div className="mt-1 p-3 rounded-lg bg-muted/30 border border-border">
+                    <p className="text-foreground text-sm whitespace-pre-wrap">{selectedAppointment.description || 'No notes provided.'}</p>
+                  </div>
+                </div>
+
+                <div className="flex justify-end gap-2 pt-4 border-t border-border">
+                  <Button variant="outline" onClick={() => setAppointmentDetailOpen(false)}>Close</Button>
+                  {selectedAppointment.status === 'pending' && (
+                    <>
+                      <Button onClick={() => openActionDialog(selectedAppointment, 'confirmed')} className="bg-emerald-600 text-white hover:bg-emerald-700">Confirm</Button>
+                      <Button variant="destructive" onClick={() => openActionDialog(selectedAppointment, 'rejected')} className="bg-rose-600 text-white hover:bg-rose-700">Reject</Button>
+                    </>
+                  )}
+                </div>
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
+
+        {/* Appointment Action & Reply Dialog */}
+        <Dialog open={appointmentReplyOpen} onOpenChange={setAppointmentReplyOpen}>
+          <DialogContent className="bg-card border-border max-w-lg">
+            <DialogHeader>
+              <DialogTitle className="text-foreground">
+                {appointmentActionType === 'confirmed' ? 'Confirm Appointment' : 'Reject/Update Appointment'}
+              </DialogTitle>
+              <DialogDescription className="text-muted-foreground">
+                Send a notification email to {selectedAppointment?.clientName} with your response.
+              </DialogDescription>
+            </DialogHeader>
+            {selectedAppointment && (
+              <div className="space-y-4">
+                <div className="p-3 rounded-lg bg-muted/30 border border-border text-sm">
+                  <p className="text-muted-foreground text-xs">Client Requested:</p>
+                  <p className="font-semibold text-foreground">{selectedAppointment.serviceName}</p>
+                  <p className="text-cyan-600 dark:text-cyan-400 font-bold mt-1">{selectedAppointment.dateTime}</p>
+                </div>
+                <div>
+                  <Label className="text-muted-foreground text-xs">Email Response (Sent to client) *</Label>
+                  <Textarea
+                    value={appointmentReplyText}
+                    onChange={(e) => setAppointmentReplyText(e.target.value)}
+                    placeholder="Write your email message here..."
+                    rows={6}
+                    className="mt-1 bg-input border-border text-foreground resize-none"
+                    required
+                  />
+                </div>
+              </div>
+            )}
+            <DialogFooter>
+              <Button variant="outline" onClick={() => { setAppointmentReplyOpen(false); setAppointmentReplyText(''); }} className="border-border">
+                Cancel
+              </Button>
+              <Button
+                onClick={handleAppointmentAction}
+                disabled={appointmentReplySending || !appointmentReplyText.trim()}
+                className={cn(
+                  appointmentActionType === 'confirmed' 
+                    ? 'bg-emerald-600 hover:bg-emerald-700' 
+                    : 'bg-rose-600 hover:bg-rose-700',
+                  'text-white'
+                )}
+              >
+                {appointmentReplySending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Send className="w-4 h-4 mr-2" />}
+                {appointmentActionType === 'confirmed' ? 'Confirm & Send Email' : 'Send Rejection Email'}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </div>
+    );
+  };
+
+
   // ==================== DIALOG FORMS ====================
 
   const renderDialog = () => {
@@ -1514,6 +1864,7 @@ export default function AdminDashboard() {
       case 'testimonials': return renderTestimonials();
       case 'timeline': return renderTimeline();
       case 'social-links': return renderSocialLinks();
+      case 'appointments': return renderAppointments();
       case 'messages': return renderMessages();
       case 'emails': return renderEmails();
       case 'smtp': return renderSmtpSettings();
@@ -1559,6 +1910,11 @@ export default function AdminDashboard() {
                 {tab.id === 'messages' && state.contactMessages.filter(m => !m.read).length > 0 && (
                   <Badge className="ml-auto bg-primary text-primary-foreground text-[10px] px-1.5 py-0 min-w-[20px] flex items-center justify-center">
                     {state.contactMessages.filter(m => !m.read).length}
+                  </Badge>
+                )}
+                {tab.id === 'appointments' && state.appointments.filter(a => a.status === 'pending').length > 0 && (
+                  <Badge className="ml-auto bg-amber-500 text-white text-[10px] px-1.5 py-0 min-w-[20px] flex items-center justify-center">
+                    {state.appointments.filter(a => a.status === 'pending').length}
                   </Badge>
                 )}
               </button>
@@ -1650,29 +2006,7 @@ export default function AdminDashboard() {
         {renderDialog()}
       </Dialog>
 
-      {/* Delete Confirmation */}
-      <AlertDialog open={!!deleteId} onOpenChange={(open) => { if (!open) { setDeleteId(null); setDeleteType(''); } }}>
-        <AlertDialogContent className="bg-card border-border">
-          <AlertDialogHeader>
-            <AlertDialogTitle>Confirm Delete</AlertDialogTitle>
-            <AlertDialogDescription>Are you sure you want to delete this item? This action cannot be undone.</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel onClick={() => { setDeleteId(null); setDeleteType(''); }}>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              onClick={async (e) => {
-                e.preventDefault(); // Prevent synchronous closure so state references remain valid
-                if (deleteId && deleteType) {
-                  await deleteItem(deleteType, deleteId);
-                }
-              }}
-            >
-              Delete
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+
     </div>
   );
 }
@@ -1699,6 +2033,10 @@ function ProjectForm({ item, saving, onSave, onClose }: {
     readme: project?.readme || '',
     featured: project?.featured || false,
     order: project?.order || 0,
+    slug: project?.slug || '',
+    seoTitle: project?.seoTitle || '',
+    seoDescription: project?.seoDescription || '',
+    seoKeywords: project?.seoKeywords || '',
   });
   const [readmeModalOpen, setReadmeModalOpen] = useState(false);
   const [readmePreviewMode, setReadmePreviewMode] = useState<'split' | 'editor' | 'preview'>('split');
@@ -1824,6 +2162,28 @@ function ProjectForm({ item, saving, onSave, onClose }: {
             <div className="space-y-2">
               <Label>Order</Label>
               <Input type="number" value={form.order} onChange={e => setForm(s => ({ ...s, order: Number(e.target.value) }))} className="bg-input border-border" />
+            </div>
+
+            <div className="sm:col-span-2 border-t border-border pt-4 mt-2">
+              <h4 className="text-sm font-semibold text-foreground mb-3">SEO & URL Settings</h4>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>URL Slug (Optional, auto-generated from title)</Label>
+                  <Input value={form.slug} onChange={e => setForm(s => ({ ...s, slug: e.target.value }))} className="bg-input border-border" placeholder="e.g. my-awesome-project" />
+                </div>
+                <div className="space-y-2">
+                  <Label>SEO Title</Label>
+                  <Input value={form.seoTitle} onChange={e => setForm(s => ({ ...s, seoTitle: e.target.value }))} className="bg-input border-border" placeholder="e.g. My Project - Ganesh Raut" />
+                </div>
+                <div className="space-y-2 sm:col-span-2">
+                  <Label>SEO Description</Label>
+                  <Textarea value={form.seoDescription} onChange={e => setForm(s => ({ ...s, seoDescription: e.target.value }))} rows={2} className="bg-input border-border" placeholder="Search engine description..." />
+                </div>
+                <div className="space-y-2 sm:col-span-2">
+                  <Label>SEO Keywords (comma-separated)</Label>
+                  <Input value={form.seoKeywords} onChange={e => setForm(s => ({ ...s, seoKeywords: e.target.value }))} className="bg-input border-border" placeholder="e.g. ai, portfolio, developer" />
+                </div>
+              </div>
             </div>
           </div>
           <DialogFooter>
@@ -2275,6 +2635,10 @@ function CertificateForm({ item, saving, onSave, onClose }: {
     verifyUrl: cert?.verifyUrl || '',
     skills: cert?.skills || '',
     order: cert?.order || 0,
+    slug: cert?.slug || '',
+    seoTitle: cert?.seoTitle || '',
+    seoDescription: cert?.seoDescription || '',
+    seoKeywords: cert?.seoKeywords || '',
   });
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -2317,6 +2681,26 @@ function CertificateForm({ item, saving, onSave, onClose }: {
           <Label>Order</Label>
           <Input type="number" value={form.order} onChange={e => setForm(s => ({ ...s, order: Number(e.target.value) }))} className="bg-input border-border" />
         </div>
+
+        <div className="border-t border-border pt-4 mt-2 space-y-4">
+          <h4 className="text-xs font-semibold text-foreground">SEO & URL Settings</h4>
+          <div className="space-y-2">
+            <Label>URL Slug (Optional, auto-generated from title)</Label>
+            <Input value={form.slug} onChange={e => setForm(s => ({ ...s, slug: e.target.value }))} className="bg-input border-border" placeholder="e.g. aws-cloud-practitioner" />
+          </div>
+          <div className="space-y-2">
+            <Label>SEO Title</Label>
+            <Input value={form.seoTitle} onChange={e => setForm(s => ({ ...s, seoTitle: e.target.value }))} className="bg-input border-border" placeholder="e.g. AWS Certificate - Ganesh Raut" />
+          </div>
+          <div className="space-y-2">
+            <Label>SEO Description</Label>
+            <Textarea value={form.seoDescription} onChange={e => setForm(s => ({ ...s, seoDescription: e.target.value }))} rows={2} className="bg-input border-border" placeholder="Search engine description..." />
+          </div>
+          <div className="space-y-2">
+            <Label>SEO Keywords (comma-separated)</Label>
+            <Input value={form.seoKeywords} onChange={e => setForm(s => ({ ...s, seoKeywords: e.target.value }))} className="bg-input border-border" placeholder="e.g. aws, certification, cloud" />
+          </div>
+        </div>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose} className="border-border">Cancel</Button>
           <Button type="submit" disabled={saving} className="bg-gradient-to-r from-violet-500 to-cyan-500 text-white">
@@ -2345,6 +2729,10 @@ function ServiceForm({ item, saving, onSave, onClose }: {
     features: Array.isArray(service?.features) ? (service?.features as string[]).join('\n') : '',
     popular: service?.popular || false,
     order: service?.order || 0,
+    slug: service?.slug || '',
+    seoTitle: service?.seoTitle || '',
+    seoDescription: service?.seoDescription || '',
+    seoKeywords: service?.seoKeywords || '',
   });
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -2393,6 +2781,26 @@ function ServiceForm({ item, saving, onSave, onClose }: {
         <div className="space-y-2">
           <Label>Order</Label>
           <Input type="number" value={form.order} onChange={e => setForm(s => ({ ...s, order: Number(e.target.value) }))} className="bg-input border-border" />
+        </div>
+
+        <div className="border-t border-border pt-4 mt-2 space-y-4">
+          <h4 className="text-xs font-semibold text-foreground">SEO & URL Settings</h4>
+          <div className="space-y-2">
+            <Label>URL Slug (Optional, auto-generated from title)</Label>
+            <Input value={form.slug} onChange={e => setForm(s => ({ ...s, slug: e.target.value }))} className="bg-input border-border" placeholder="e.g. web-development" />
+          </div>
+          <div className="space-y-2">
+            <Label>SEO Title</Label>
+            <Input value={form.seoTitle} onChange={e => setForm(s => ({ ...s, seoTitle: e.target.value }))} className="bg-input border-border" placeholder="e.g. Web Development Service - Ganesh Raut" />
+          </div>
+          <div className="space-y-2">
+            <Label>SEO Description</Label>
+            <Textarea value={form.seoDescription} onChange={e => setForm(s => ({ ...s, seoDescription: e.target.value }))} rows={2} className="bg-input border-border" placeholder="Search engine description..." />
+          </div>
+          <div className="space-y-2">
+            <Label>SEO Keywords (comma-separated)</Label>
+            <Input value={form.seoKeywords} onChange={e => setForm(s => ({ ...s, seoKeywords: e.target.value }))} className="bg-input border-border" placeholder="e.g. react, website, freelance" />
+          </div>
         </div>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose} className="border-border">Cancel</Button>

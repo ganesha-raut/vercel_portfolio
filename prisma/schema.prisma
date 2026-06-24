@@ -22,23 +22,27 @@ model User {
 }
 
 model Project {
-  id          String   @id @default(cuid())
-  title       String
-  description String
-  category    String
-  image       String
-  images      String   @default("")
-  techStack   String
-  features    String   @default("")
-  githubUrl   String   @default("")
-  liveUrl     String   @default("")
-  readme      String   @default("")
-  views       Int      @default(0)
-  likes       Int      @default(0)
-  featured    Boolean  @default(false)
-  order       Int      @default(0)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id             String   @id @default(cuid())
+  title          String
+  slug           String   @unique
+  description    String
+  category       String
+  image          String
+  images         String   @default("")
+  techStack      String
+  features       String   @default("")
+  githubUrl      String   @default("")
+  liveUrl        String   @default("")
+  readme         String   @default("")
+  views          Int      @default(0)
+  likes          Int      @default(0)
+  featured       Boolean  @default(false)
+  order          Int      @default(0)
+  seoTitle       String   @default("")
+  seoDescription String   @default("")
+  seoKeywords    String   @default("")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 }
 
 model Skill {
@@ -53,30 +57,38 @@ model Skill {
 }
 
 model Certificate {
-  id           String   @id @default(cuid())
-  title        String
-  organization String
-  issueDate    String
-  image        String   @default("")
-  verifyUrl    String   @default("")
-  skills       String   @default("")
-  order        Int      @default(0)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id             String   @id @default(cuid())
+  title          String
+  slug           String   @unique
+  organization   String
+  issueDate      String
+  image          String   @default("")
+  verifyUrl      String   @default("")
+  skills         String   @default("")
+  order          Int      @default(0)
+  seoTitle       String   @default("")
+  seoDescription String   @default("")
+  seoKeywords    String   @default("")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 }
 
 model Service {
-  id          String   @id @default(cuid())
-  title       String
-  description String
-  icon        String   @default("")
-  posterImage String   @default("")
-  price       String   @default("")
-  features    String   @default("")
-  popular     Boolean  @default(false)
-  order       Int      @default(0)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id             String   @id @default(cuid())
+  title          String
+  slug           String   @unique
+  description    String
+  icon           String   @default("")
+  posterImage    String   @default("")
+  price          String   @default("")
+  features       String   @default("")
+  popular        Boolean  @default(false)
+  order          Int      @default(0)
+  seoTitle       String   @default("")
+  seoDescription String   @default("")
+  seoKeywords    String   @default("")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 }
 
 model Testimonial {
@@ -136,6 +148,20 @@ model Timeline {
   title       String
   description String
   order       Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Appointment {
+  id          String   @id @default(cuid())
+  serviceId   String?
+  serviceName String?
+  clientName  String
+  clientEmail String
+  clientPhone String   @default("")
+  description String   @default("")
+  dateTime    String
+  status      String   @default("pending") // pending, confirmed, rejected
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 }

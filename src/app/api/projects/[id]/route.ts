@@ -50,6 +50,18 @@ export async function GET(
   }
 }
 
+function slugify(text: string): string {
+  return text
+    .toString()
+    .toLowerCase()
+    .trim()
+    .replace(/\s+/g, '-')
+    .replace(/[^\w\-]+/g, '')
+    .replace(/\-\-+/g, '-')
+    .replace(/^-+/, '')
+    .replace(/-+$/, '');
+}
+
 export async function PUT(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
@@ -67,12 +79,45 @@ export async function PUT(
     }
 
     const updateData: Record<string, unknown> = {};
-    const allowedFields = ['title', 'description', 'category', 'image', 'githubUrl', 'liveUrl', 'readme', 'views', 'likes', 'featured', 'order'];
+    const allowedFields = [
+      'title',
+      'description',
+      'category',
+      'image',
+      'githubUrl',
+      'liveUrl',
+      'readme',
+      'views',
+      'likes',
+      'featured',
+      'order',
+      'seoTitle',
+      'seoDescription',
+      'seoKeywords',
+    ];
 
     for (const field of allowedFields) {
       if (body[field] !== undefined) {
         updateData[field] = body[field];
       }
+    }
+
+    // Handle slug update with uniqueness checks
+    if (body.slug !== undefined) {
+      const cleanSlug = slugify(body.slug || body.title || existing.title);
+      if (!cleanSlug) {
+        return NextResponse.json({ error: 'A valid slug could not be generated' }, { status: 400 });
+      }
+      const duplicate = await db.project.findFirst({
+        where: {
+          slug: cleanSlug,
+          id: { not: id },
+        },
+      });
+      if (duplicate) {
+        return NextResponse.json({ error: 'Slug must be unique. This slug is already in use.' }, { status: 400 });
+      }
+      updateData.slug = cleanSlug;
     }
 
     // Handle JSON fields

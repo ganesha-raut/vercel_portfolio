@@ -25,6 +25,7 @@ export type CacheSection = keyof typeof CACHE_TAGS;
 export async function revalidateSection(section: CacheSection) {
   try {
     const tag = CACHE_TAGS[section];
+    // @ts-ignore
     revalidateTag(tag);
     console.log(`Successfully invalidated cache for tag: ${tag}`);
   } catch (error) {

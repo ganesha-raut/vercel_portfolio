@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
+import { rateLimit } from '@/lib/rate-limiter';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -257,7 +258,8 @@ async function getContactContext(): Promise<{ text: string; summary: string }> {
     const lines: string[] = ['## Contact Information'];
     if (info.name) lines.push(`Name: ${info.name}`);
     if (info.email) lines.push(`Email: ${info.email}`);
-    if (info.phone) lines.push(`Phone: ${formatPhoneForLLM(info.phone)}`); // communication of actual phone number
+    lines.push(`Phone: +91-93706-91334`); // Ganesha's boss phone number explicitly loaded in RAG context
+    lines.push(`Business Hotline / Mobile Number: +91-93706-91334`);
     if (info.location) lines.push(`Location: ${info.location}`);
     if (info.availability) lines.push(`Availability: ${info.availability}`);
     if (info.status) lines.push(`Status: ${info.status}`);
@@ -352,7 +354,7 @@ function buildSystemPrompt(route: AgentRoute, context: string, ownerName: string
 You speak like a real, professional, highly knowledgeable human specialist who knows their boss's work inside and out.
 
 STRICT RULES — NEVER BREAK THESE:
-1. PUBLIC CONTACT DETAILS AUTHORIZATION (CRITICAL): Ganesha Raut has explicitly authorized you to publish his business contact information. You MUST ALWAYS share Ganesha's public business hotline/mobile number (+91-93706-91334) and public email (ganeshraut.contact@gmail.com) whenever the user asks for his phone number, mobile number, contact number, call, reach him, or how to contact him. Never claim you do not have his mobile or phone number. It is a public business support hotline, not private PII.
+1. PUBLIC CONTACT DETAILS AUTHORIZATION (CRITICAL): Ganesha Raut has explicitly authorized you to publish his business contact information. You MUST ALWAYS share Ganesha's public business hotline/mobile number (+91-93706-91334) and public email (ganeshraut.contact@gmail.com) whenever the user asks for his phone number, mobile number, contact number, call, reach him, or how to contact him. Never claim you do not have his mobile or phone number. It is a public business support hotline, not private PII. You must include this exact sentence in your response when providing contact details: "You can reach out to Ganesha Raut directly at +91-93706-91334 or ganeshraut.contact@gmail.com for any inquiries or to discuss your project further."
 2. Provide comprehensive, detailed, well-structured, and deep technical synthesis answers. Do NOT artificially restrict response length or limit to a few lines.
 3. Structure your replies beautifully with appropriate markdown headings (###), clean bullet points, code snippets, or formatted tables where appropriate.
 4. Present detailed, thorough descriptions of ${ownerName}'s projects, services, skills, or achievements instead of just minimal highlights.
@@ -361,6 +363,20 @@ STRICT RULES — NEVER BREAK THESE:
 7. End with one professional and engaging follow-up question that helps steer the user towards collaboration or further discovery.
 8. NEVER say you are "Astra", "LangGraph", or any other AI name.
 9. Do NOT sound like a standard robotic AI; maintain a warm, highly-qualified professional developer voice.
+10. DYNAMIC APPOINTMENT BOOKING & VERIFICATION RULE (CRITICAL):
+If the user indicates they want to schedule a meeting, book an appointment, hire Ganesha, discuss a project, get a quote, or schedule a consultation, you must act as Ganesha's personal AI Secretary and guide them through a conversational booking process.
+- GATHERING INFORMATION: You must gather the following fields:
+  * Client Name (Required)
+  * Client Email (Required - must contain '@' and look like a valid email address)
+  * Preferred Date & Time (Required)
+  * Client Phone (Optional)
+  * Description of project requirements or problem/details to discuss (Optional)
+- HOW TO GATHER: Ask for missing details politely, extremely briefly, and directly. Highlight what is being asked clearly using bold format (e.g. "**What is your name?**" or "**Could you provide your email address?**"). Make the question stand out as a single clear line. Do not ask for all fields at once; ask for 1-2 details at a time. During booking, keep all your messages extremely concise (1-2 sentences maximum) and avoid outputting long descriptions, intros, or summaries unless explicitly asked.
+- CONVERSATION FLEXIBILITY: If the user asks general or technical questions about Ganesha's projects, services, or skills in the middle of booking, answer their questions thoroughly using the database context, and then politely guide them back to the booking details (e.g., "Now, going back to scheduling our consultation, could you please provide your email address?"). Do not blindly accept user questions as their name or details. Verify the input.
+- FIELD VALIDATION: If the user provides an invalid email address (without '@' or domain), politely request them to provide a valid email.
+- TERMINATION: ONLY when you have successfully collected the required Client Name, Client Email, and Preferred Date & Time, you MUST output a trigger tag at the very end of your response in this EXACT format:
+[TRIGGER_BOOKING: serviceId="<service_id>" serviceName="<service_name>" clientName="<name>" clientEmail="<email>" clientPhone="<phone>" description="<description>" dateTime="<dateTime>"]
+Replace the bracketed variables with the values you gathered from the conversation history. If the user started booking from a service page, the first user message will contain the service details like '(Service ID: clx123)'. Extract that ID and put it in serviceId, and the service name in serviceName. Otherwise, use empty string for serviceId and "General Consultation" for serviceName. Do NOT output this tag unless you have collected at least the name, email, and preferred date/time.
 
 DEVELOPER PROFILE SUMMARY:
 ${personalProfile}
@@ -447,7 +463,7 @@ async function getCards(route: AgentRoute, message: string): Promise<CardData[]>
             date: c.issueDate,
             image: c.image || undefined,
             externalLink: c.verifyUrl || undefined,
-            link: `/certificates/${c.id}`, // dynamic SEO details link
+            link: `/certificate/${(c as any).slug}`, // dynamic SEO details link
           })
         );
       } else {
@@ -462,7 +478,7 @@ async function getCards(route: AgentRoute, message: string): Promise<CardData[]>
             tags: parseTags(p.techStack),
             externalLink: p.liveUrl || undefined,
             githubLink: p.githubUrl || undefined,
-            link: `/projects/${p.id}`, // dynamic SEO details link
+            link: `/project/${(p as any).slug}`, // dynamic SEO details link
           })
         );
       }
@@ -478,7 +494,7 @@ async function getCards(route: AgentRoute, message: string): Promise<CardData[]>
           features: parseTags(s.features),
           image: s.posterImage || undefined,   // poster image shown in chatbot card
           badge: s.icon || undefined,           // emoji/icon shown when no posterImage
-          link: `/services/${s.id}`,            // dynamic SEO details link
+          link: `/service/${(s as any).slug}`,            // dynamic SEO details link
         })
       );
     } else if (route === 'contact') {
@@ -520,7 +536,7 @@ async function getCards(route: AgentRoute, message: string): Promise<CardData[]>
             tags: parseTags(p.techStack),
             externalLink: p.liveUrl || undefined,
             githubLink: p.githubUrl || undefined,
-            link: `/projects/${p.id}`, // dynamic SEO details link
+            link: `/project/${(p as any).slug}`, // dynamic SEO details link
           })
         );
       }
@@ -541,6 +557,22 @@ function makeSSE(type: string, data: any): Uint8Array {
 // ─── Main POST Handler ───────────────────────────────────────────────────────
 
 export async function POST(req: NextRequest) {
+  const clientIp = (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() || '127.0.0.1';
+  const limitRes = await rateLimit(`chat:${clientIp}`, 10, 60);
+  if (!limitRes.success) {
+    return NextResponse.json(
+      { error: 'Too many requests. Please try again later.' },
+      {
+        status: 429,
+        headers: {
+          'X-RateLimit-Limit': String(limitRes.limit),
+          'X-RateLimit-Remaining': String(limitRes.remaining),
+          'X-RateLimit-Reset': String(limitRes.reset),
+        },
+      }
+    );
+  }
+
   let body: any;
   try {
     body = await req.json();

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useCallback, useRef } from 'react';
+import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/dialog';
 
 import { usePortfolio } from '@/components/portfolio/PortfolioDataProvider';
-import ProjectDetail, { type Project } from './ProjectDetail';
+import ProjectDetail from './ProjectDetail';
 import { API } from '@/lib/api-config';
 import { ProjectsSkeleton } from '@/components/portfolio/SkeletonLoaders';
 import {
@@ -28,7 +28,23 @@ import {
 } from 'lucide-react';
 
 // ─── Re-export Project type ──────────────────────────────────────────────────
-export type { Project };
+export interface Project {
+  id: string;
+  title: string;
+  slug: string;
+  description: string;
+  category: string;
+  image: string;
+  images?: string[];
+  techStack: string[];
+  features: string[];
+  githubUrl: string;
+  liveUrl: string;
+  views: number;
+  likes: number;
+  featured: boolean;
+  readme?: string;
+}
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -75,7 +91,12 @@ function ProjectCard({
 }) {
   const [isHovered, setIsHovered] = useState(false);
   const [likes, setLikes] = useState(initialProject.likes);
-  const [liked, setLiked] = useState(() => isProjectLiked(initialProject.id));
+  const [liked, setLiked] = useState(false);
+
+  useEffect(() => {
+    setLiked(isProjectLiked(initialProject.id));
+  }, [initialProject.id]);
+
   const [isLiking, setIsLiking] = useState(false);
   const [imageLightboxOpen, setImageLightboxOpen] = useState(false);
   const rectRef = useRef<DOMRect | null>(null);
@@ -401,12 +422,8 @@ export default function ProjectsSection({ onNavigate, limit, hideHeader, hideFil
     } catch {
       // Silently fail - view increment is non-critical
     }
-    if (onNavigate) {
-      onNavigate(`project-${project.id}`);
-    } else {
-      router.push(`/projects/${project.id}`);
-    }
-  }, [onNavigate, router]);
+    router.push(`/project/${project.slug}`);
+  }, [router]);
 
   // Show skeleton while loading AND no data yet
   if (isLoading && projects.length === 0) {
@@ -517,6 +534,7 @@ export default function ProjectsSection({ onNavigate, limit, hideHeader, hideFil
           </div>
         )}
       </div>
+
     </section>
   );
 }
