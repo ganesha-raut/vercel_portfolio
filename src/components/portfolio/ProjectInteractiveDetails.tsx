@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import Image from 'next/image';
 import { Star, Eye, Heart, Github, ExternalLink } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -109,16 +110,23 @@ export function ProjectInteractiveDetails({ project, allImages }: ProjectInterac
         {/* Main Image Viewport */}
         <div className="md:col-span-2 relative aspect-video rounded-xl overflow-hidden border border-border shadow-lg bg-muted/20 group">
           <AnimatePresence mode="wait">
-            <motion.img
+            <motion.div
               key={activeImage}
-              src={activeImage}
-              alt={project.title}
               initial={{ opacity: 0, scale: 0.98 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 1.02 }}
               transition={{ duration: 0.25, ease: 'easeInOut' }}
-              className="w-full h-full object-cover"
-            />
+              className="w-full h-full relative"
+            >
+              <Image
+                src={activeImage}
+                alt={project.title}
+                fill
+                className="object-cover"
+                sizes="(max-width: 768px) 100vw, 80vw"
+                priority
+              />
+            </motion.div>
           </AnimatePresence>
           <div className="absolute inset-0 bg-gradient-to-t from-background/40 to-transparent pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
         </div>
@@ -208,9 +216,15 @@ export function ProjectInteractiveDetails({ project, allImages }: ProjectInterac
                       : 'border-border/50 hover:border-violet-500/50 hover:scale-102'
                   }`}
                 >
-                  <img src={img} alt={`${project.title} thumbnail ${idx + 1}`} className="w-full h-full object-cover" />
+                  <Image
+                    src={img}
+                    alt={`${project.title} thumbnail ${idx + 1}`}
+                    fill
+                    className="object-cover"
+                    sizes="(max-width: 768px) 25vw, 15vw"
+                  />
                   {isActive && (
-                    <div className="absolute inset-0 bg-violet-500/10 flex items-center justify-center">
+                    <div className="absolute inset-0 bg-violet-500/10 flex items-center justify-center z-10">
                       <div className="w-1.5 h-1.5 rounded-full bg-violet-400 shadow-lg shadow-violet-400" />
                     </div>
                   )}

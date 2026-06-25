@@ -4,18 +4,23 @@ import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
 import Script from "next/script";
 import { ThemeProvider } from "@/components/ThemeProvider";
+import { getPortfolioData } from "@/lib/portfolio-fetcher";
+import LayoutWrapper from "@/components/portfolio/LayoutWrapper";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
+  display: "swap",
 });
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "https://ganeshraut.vercel.app"),
   title: {
     default: "Ganesh Raut | Full Stack AI Developer",
     template: "%s | Ganesh Raut Portfolio",
@@ -57,14 +62,31 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const initialData = await getPortfolioData();
+
   return (
     <html lang="en" suppressHydrationWarning data-scroll-behavior="smooth">
       <head>
+        {/* Blocking theme color initializer */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              (function() {
+                try {
+                  var color = localStorage.getItem('portfolio-theme-color') || 'violet';
+                  if (color !== 'violet') {
+                    document.documentElement.classList.add('theme-' + color);
+                  }
+                } catch (e) {}
+              })();
+            `,
+          }}
+        />
         {/* JSON-LD Structured Data for SEO */}
         <Script
           id="json-ld"
@@ -92,7 +114,9 @@ export default function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} antialiased bg-background text-foreground`}
       >
         <ThemeProvider>
-          {children}
+          <LayoutWrapper initialData={initialData}>
+            {children}
+          </LayoutWrapper>
           <Toaster />
         </ThemeProvider>
       </body>

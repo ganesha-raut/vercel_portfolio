@@ -8,6 +8,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { API } from '@/lib/api-config';
+import { WhatsApp } from '@/lib/social-icons';
 import {
   Mail,
   Phone,
@@ -202,6 +203,7 @@ export default function ContactSection() {
     twitter: { icon: Twitter, hoverColor: 'hover:text-sky-400 hover:bg-sky-500/10' },
     youtube: { icon: ExternalLink, hoverColor: 'hover:text-red-400 hover:bg-red-500/10' },
     instagram: { icon: ExternalLink, hoverColor: 'hover:text-pink-400 hover:bg-pink-500/10' },
+    whatsapp: { icon: WhatsApp, hoverColor: 'hover:text-emerald-400 hover:bg-emerald-500/10' },
   };
 
   const socialLinks = socialLinksData.length > 0
@@ -222,9 +224,9 @@ export default function ContactSection() {
       <div className="container mx-auto">
         {/* Section Title */}
         <div className="text-center mb-16">
-          <h2 className="text-3xl md:text-4xl font-bold mb-4">
+          <h1 className="text-3xl md:text-4xl font-bold mb-4">
             <span className="gradient-text">Get In Touch</span>
-          </h2>
+          </h1>
           <p className="text-muted-foreground max-w-2xl mx-auto">
             Have a project in mind or want to collaborate? I&apos;d love to hear from you
           </p>
@@ -318,6 +320,8 @@ export default function ContactSection() {
                 <form onSubmit={handleSubmit} className="space-y-4">
                   <div className="space-y-2">
                     <Input
+                      id="contact-name"
+                      aria-label="Your Name"
                       name="name"
                       placeholder="Your Name"
                       value={formData.name}
@@ -327,6 +331,8 @@ export default function ContactSection() {
                   </div>
                   <div className="space-y-2">
                     <Input
+                      id="contact-email"
+                      aria-label="Your Email"
                       type="email"
                       name="email"
                       placeholder="Your Email"
@@ -337,6 +343,8 @@ export default function ContactSection() {
                   </div>
                   <div className="space-y-2">
                     <Input
+                      id="contact-subject"
+                      aria-label="Subject"
                       name="subject"
                       placeholder="Subject"
                       value={formData.subject}
@@ -346,6 +354,8 @@ export default function ContactSection() {
                   </div>
                   <div className="space-y-2">
                     <Textarea
+                      id="contact-message"
+                      aria-label="Your Message"
                       name="message"
                       placeholder="Your Message"
                       rows={5}
@@ -399,6 +409,8 @@ export default function ContactSection() {
               ) : (
                 <form onSubmit={handleSubscribe} className="flex gap-2">
                   <Input
+                    id="contact-subscribe-email"
+                    aria-label="Email address for newsletter"
                     type="email"
                     placeholder="Enter your email"
                     value={subscribeEmail}

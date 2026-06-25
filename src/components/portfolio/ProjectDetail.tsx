@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import Image from 'next/image';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import rehypeRaw from 'rehype-raw';
@@ -33,6 +34,10 @@ import {
   Globe,
   Code2,
   Sparkles,
+  RotateCw,
+  Monitor,
+  Tablet,
+  Smartphone,
 } from 'lucide-react';
 
 import { API } from '@/lib/api-config';
@@ -267,6 +272,10 @@ export default function ProjectDetail({ project, projectId, onBack }: ProjectDet
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState(0);
   const [activeThumb, setActiveThumb] = useState(0);
+  const [activeTab, setActiveTab] = useState<'readme' | 'sandbox'>('readme');
+  const [sandboxViewport, setSandboxViewport] = useState<'desktop' | 'tablet' | 'mobile'>('desktop');
+  const [iframeKey, setIframeKey] = useState(0);
+  const [iframeLoading, setIframeLoading] = useState(true);
   const portfolioData = usePortfolio();
   const allProjects = portfolioData?.projects || [];
   const currentProject = project || allProjects.find((p) => p.id === projectId);
@@ -387,16 +396,27 @@ MIT © Ganesh`;
       {/* ── Hero Banner ─────────────────────────────────────── */}
       <div className="relative w-full h-72 md:h-96 overflow-hidden bg-slate-950/40 flex items-center justify-center pt-16">
         {/* Blurred backdrop image for premium visual showcase */}
-        <div 
-          className="absolute inset-0 bg-cover bg-center filter blur-xl opacity-30 scale-105 pointer-events-none" 
-          style={{ backgroundImage: `url(${allImages[activeThumb]})` }}
-        />
+        <div className="absolute inset-0 filter blur-xl opacity-30 scale-105 pointer-events-none">
+          <Image
+            src={allImages[activeThumb]}
+            alt=""
+            fill
+            className="object-cover"
+            sizes="100vw"
+            priority
+          />
+        </div>
 
-        <img
-          src={allImages[activeThumb]}
-          alt={currentProject.title}
-          className="relative z-10 max-w-full max-h-full object-contain p-4 transition-transform duration-500"
-        />
+        <div className="relative z-10 w-full h-full p-4 flex items-center justify-center">
+          <Image
+            src={allImages[activeThumb]}
+            alt={currentProject.title}
+            fill
+            className="object-contain p-4 transition-transform duration-500"
+            sizes="(max-width: 768px) 100vw, 80vw"
+            priority
+          />
+        </div>
         {/* Gradient overlays */}
         <div className="absolute inset-0 bg-gradient-to-t from-background via-background/60 to-transparent z-10 pointer-events-none" />
         <div className="absolute inset-0 bg-gradient-to-r from-background/40 via-transparent to-transparent z-10 pointer-events-none" />
@@ -407,7 +427,7 @@ MIT © Ganesh`;
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.3 }}
-            className="absolute top-5 right-5"
+            className="absolute top-5 right-5 z-20"
           >
             <Badge className="bg-gradient-to-r from-amber-400 to-orange-500 text-white border-0 shadow-xl shadow-amber-500/30 text-xs px-3 py-1 backdrop-blur-sm">
               <Star className="size-3 mr-1 fill-current" />
@@ -422,7 +442,7 @@ MIT © Ganesh`;
           animate={{ opacity: 1 }}
           transition={{ delay: 0.2 }}
           onClick={() => openLightbox(activeThumb)}
-          className="absolute bottom-5 right-5 p-2.5 rounded-xl bg-background/60 backdrop-blur-md border border-white/10 text-white hover:bg-background/80 transition-all"
+          className="absolute bottom-5 right-5 p-2.5 rounded-xl bg-background/60 backdrop-blur-md border border-white/10 text-white hover:bg-background/80 transition-all z-20"
           aria-label="View full image"
         >
           <ZoomIn className="size-5" />
@@ -430,18 +450,24 @@ MIT © Ganesh`;
 
         {/* Thumbnail strip (if multiple images) */}
         {allImages.length > 1 && (
-          <div className="absolute bottom-5 left-1/2 -translate-x-1/2 flex gap-2">
+          <div className="absolute bottom-5 left-1/2 -translate-x-1/2 flex gap-2 z-20">
             {allImages.map((img, idx) => (
               <button
                 key={idx}
                 onClick={() => setActiveThumb(idx)}
-                className={`w-14 h-10 rounded-lg overflow-hidden border-2 transition-all duration-200 ${
+                className={`relative w-14 h-10 rounded-lg overflow-hidden border-2 transition-all duration-200 ${
                   activeThumb === idx
                     ? 'border-violet-400 scale-105 shadow-lg shadow-violet-500/30'
                     : 'border-white/20 opacity-60 hover:opacity-100'
                 }`}
               >
-                <img src={img} alt="" className="w-full h-full object-cover" />
+                <Image
+                  src={img}
+                  alt=""
+                  fill
+                  className="object-cover"
+                  sizes="56px"
+                />
               </button>
             ))}
           </div>
@@ -479,20 +505,20 @@ MIT © Ganesh`;
               {/* Action Buttons */}
               <div className="flex flex-wrap items-center gap-3 mb-6">
                 {currentProject.liveUrl && (
-                  <a href={currentProject.liveUrl} target="_blank" rel="noopener noreferrer">
-                    <Button className="bg-gradient-to-r from-violet-600 to-cyan-500 text-white border-0 hover:shadow-xl hover:shadow-violet-500/25 hover:scale-105 transition-all duration-200 gap-2 px-5">
+                  <Button asChild className="bg-gradient-to-r from-violet-600 to-cyan-500 text-white border-0 hover:shadow-xl hover:shadow-violet-500/25 hover:scale-105 transition-all duration-200 gap-2 px-5">
+                    <a href={currentProject.liveUrl} target="_blank" rel="noopener noreferrer">
                       <Globe className="size-4" />
                       Live Demo
                       <ExternalLink className="size-3.5" />
-                    </Button>
-                  </a>
+                    </a>
+                  </Button>
                 )}
-                <a href={currentProject.githubUrl} target="_blank" rel="noopener noreferrer">
-                  <Button variant="outline" className="gap-2 border-border hover:border-violet-500/50 hover:text-violet-600 dark:hover:text-violet-400 hover:bg-violet-500/5 transition-all px-5">
+                <Button variant="outline" asChild className="gap-2 border-border hover:border-violet-500/50 hover:text-violet-600 dark:hover:text-violet-400 hover:bg-violet-500/5 transition-all px-5">
+                  <a href={currentProject.githubUrl} target="_blank" rel="noopener noreferrer">
                     <Github className="size-4" />
                     Source Code
-                  </Button>
-                </a>
+                  </a>
+                </Button>
               </div>
 
               {/* Tech Stack */}
@@ -512,44 +538,210 @@ MIT © Ganesh`;
               </div>
             </motion.div>
 
-            {/* ── README Section ─────────────────────────────── */}
+            {/* ── README & Live Sandbox Section ─────────────────────────────── */}
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.2 }}
               className="mb-8"
             >
-              {/* GitHub-style README header */}
-              <div className="rounded-t-2xl border border-border bg-muted/40 overflow-hidden">
-                <div className="flex items-center gap-3 px-5 py-3 border-b border-border">
-                  <div className="flex gap-1.5">
-                    <span className="w-3 h-3 rounded-full bg-red-400/60" />
-                    <span className="w-3 h-3 rounded-full bg-yellow-400/60" />
-                    <span className="w-3 h-3 rounded-full bg-green-400/60" />
-                  </div>
-                  <div className="flex items-center gap-2 ml-2">
-                    <FileCode className="size-4 text-violet-500" />
-                    <span className="text-sm font-semibold text-foreground">README.md</span>
-                  </div>
-                  <div className="ml-auto flex items-center gap-1 text-xs text-muted-foreground">
-                    <Sparkles className="size-3 text-violet-400" />
-                    <span>Markdown</span>
-                  </div>
+              {/* Tabs selector */}
+              {currentProject.liveUrl && (
+                <div className="flex border-b border-border mb-6 gap-2">
+                  <button
+                    onClick={() => setActiveTab('readme')}
+                    className={`px-4 py-2 text-sm font-semibold transition-all cursor-pointer relative ${
+                      activeTab === 'readme'
+                        ? 'text-violet-600 dark:text-violet-400'
+                        : 'text-muted-foreground hover:text-foreground'
+                    }`}
+                  >
+                    Documentation
+                    {activeTab === 'readme' && (
+                      <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-violet-500 rounded-full" />
+                    )}
+                  </button>
+                  <button
+                    onClick={() => {
+                      setActiveTab('sandbox');
+                      setIframeLoading(true);
+                      setIframeKey((k) => k + 1);
+                    }}
+                    className={`px-4 py-2 text-sm font-semibold transition-all cursor-pointer relative flex items-center gap-1.5 ${
+                      activeTab === 'sandbox'
+                        ? 'text-violet-600 dark:text-violet-400'
+                        : 'text-muted-foreground hover:text-foreground'
+                    }`}
+                  >
+                    <span>Live Sandbox</span>
+                    <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse" />
+                    {activeTab === 'sandbox' && (
+                      <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-violet-500 rounded-full" />
+                    )}
+                  </button>
                 </div>
+              )}
 
-                {/* README Content */}
-                <div className="bg-card p-6 md:p-10 rounded-b-2xl border-x border-b border-border">
-                  <div className="readme-preview">
-                    <ReactMarkdown
-                      remarkPlugins={[remarkGfm]}
-                      rehypePlugins={[rehypeRaw]}
-                      components={readmeComponents}
-                    >
-                      {readmeContent}
-                    </ReactMarkdown>
+              {activeTab === 'readme' || !currentProject.liveUrl ? (
+                /* GitHub-style README Card */
+                <div className="rounded-2xl border border-border bg-muted/40 overflow-hidden">
+                  <div className="flex items-center gap-3 px-5 py-3 border-b border-border">
+                    <div className="flex gap-1.5">
+                      <span className="w-3 h-3 rounded-full bg-red-400/60" />
+                      <span className="w-3 h-3 rounded-full bg-yellow-400/60" />
+                      <span className="w-3 h-3 rounded-full bg-green-400/60" />
+                    </div>
+                    <div className="flex items-center gap-2 ml-2">
+                      <FileCode className="size-4 text-violet-500" />
+                      <span className="text-sm font-semibold text-foreground">README.md</span>
+                    </div>
+                    <div className="ml-auto flex items-center gap-1 text-xs text-muted-foreground">
+                      <Sparkles className="size-3 text-violet-400" />
+                      <span>Markdown</span>
+                    </div>
+                  </div>
+
+                  {/* README Content */}
+                  <div className="bg-card p-6 md:p-10 rounded-b-2xl border-x border-b border-border">
+                    <div className="readme-preview">
+                      <ReactMarkdown
+                        remarkPlugins={[remarkGfm]}
+                        rehypePlugins={[rehypeRaw]}
+                        components={readmeComponents}
+                      >
+                        {readmeContent}
+                      </ReactMarkdown>
+                    </div>
                   </div>
                 </div>
-              </div>
+              ) : (
+                /* Live Sandbox Browser Container */
+                <div className="rounded-2xl border border-border overflow-hidden bg-background">
+                  {/* Browser Header Panel */}
+                  <div className="bg-muted/40 border-b border-border px-4 py-3 flex items-center justify-between gap-3 flex-wrap md:flex-nowrap">
+                    {/* Dots & Nav controls */}
+                    <div className="flex items-center gap-4">
+                      <div className="flex gap-1.5">
+                        <span className="w-3 h-3 rounded-full bg-red-400/60" />
+                        <span className="w-3 h-3 rounded-full bg-yellow-400/60" />
+                        <span className="w-3 h-3 rounded-full bg-green-400/60" />
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          onClick={() => {
+                            setIframeLoading(true);
+                            setIframeKey((k) => k + 1);
+                          }}
+                          className="p-1 rounded-md hover:bg-foreground/5 text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
+                          title="Refresh"
+                        >
+                          <RotateCw className="size-3.5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Address Bar */}
+                    <div className="flex-1 min-w-[200px] bg-background border border-border rounded-lg px-3 py-1 flex items-center justify-between text-xs text-muted-foreground">
+                      <div className="flex items-center gap-1.5 truncate">
+                        <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse" />
+                        <span className="truncate">{currentProject.liveUrl}</span>
+                      </div>
+                      <button
+                        onClick={() => {
+                          navigator.clipboard.writeText(currentProject.liveUrl);
+                        }}
+                        className="p-0.5 rounded-md hover:bg-foreground/5 hover:text-foreground transition-colors cursor-pointer"
+                        title="Copy Address"
+                      >
+                        <Copy className="size-3" />
+                      </button>
+                    </div>
+
+                    {/* Viewport controls & External Link */}
+                    <div className="flex items-center gap-2">
+                      <div className="bg-muted border border-border rounded-lg p-0.5 flex gap-0.5">
+                        <button
+                          onClick={() => setSandboxViewport('desktop')}
+                          className={`p-1 rounded-md transition-all cursor-pointer ${
+                            sandboxViewport === 'desktop'
+                              ? 'bg-background text-violet-600 dark:text-violet-400 shadow-xs'
+                              : 'text-muted-foreground hover:text-foreground'
+                          }`}
+                          title="Desktop View"
+                        >
+                          <Monitor className="size-3.5" />
+                        </button>
+                        <button
+                          onClick={() => setSandboxViewport('tablet')}
+                          className={`p-1 rounded-md transition-all cursor-pointer ${
+                            sandboxViewport === 'tablet'
+                              ? 'bg-background text-violet-600 dark:text-violet-400 shadow-xs'
+                              : 'text-muted-foreground hover:text-foreground'
+                          }`}
+                          title="Tablet View"
+                        >
+                          <Tablet className="size-3.5" />
+                        </button>
+                        <button
+                          onClick={() => setSandboxViewport('mobile')}
+                          className={`p-1 rounded-md transition-all cursor-pointer ${
+                            sandboxViewport === 'mobile'
+                              ? 'bg-background text-violet-600 dark:text-violet-400 shadow-xs'
+                              : 'text-muted-foreground hover:text-foreground'
+                          }`}
+                          title="Mobile View"
+                        >
+                          <Smartphone className="size-3.5" />
+                        </button>
+                      </div>
+
+                      <Button asChild size="sm" variant="ghost" className="h-8 w-8 p-0 cursor-pointer text-muted-foreground hover:text-foreground">
+                        <a href={currentProject.liveUrl} target="_blank" rel="noopener noreferrer" title="Open in new window">
+                          <ExternalLink className="size-3.5" />
+                        </a>
+                      </Button>
+                    </div>
+                  </div>
+
+                  {/* Browser Body Screen */}
+                  <div className="bg-[#1a1a2e]/5 dark:bg-black/40 p-4 md:p-6 flex flex-col items-center justify-start min-h-[550px] h-[720px] relative overflow-hidden">
+                    {/* Security policy fallback warning banner */}
+                    <div className="w-full bg-amber-500/10 border border-amber-500/20 rounded-xl p-3.5 mb-4 text-xs text-amber-600 dark:text-amber-400 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shrink-0">
+                      <div>
+                        <span className="font-bold mr-1">⚠️ Embedding Note:</span>
+                        If the screen below is blocked or blank, it is due to the project domain&apos;s security policy (<code>X-Frame-Options: SAMEORIGIN</code>). You can open it directly.
+                      </div>
+                      <Button asChild size="sm" className="bg-amber-600 hover:bg-amber-700 text-white border-0 shrink-0 self-end sm:self-auto cursor-pointer">
+                        <a href={currentProject.liveUrl} target="_blank" rel="noopener noreferrer">
+                          Open Direct Demo
+                        </a>
+                      </Button>
+                    </div>
+
+                    <div className="relative w-full flex-1 flex items-center justify-center overflow-hidden">
+                      {iframeLoading && (
+                        <div className="absolute inset-0 bg-background/80 backdrop-blur-xs flex flex-col items-center justify-center z-20 gap-3">
+                          <div className="w-8 h-8 rounded-full border-2 border-violet-500 border-t-transparent animate-spin" />
+                          <span className="text-xs text-muted-foreground font-semibold">Connecting to Sandbox Demo...</span>
+                        </div>
+                      )}
+                      <iframe
+                        key={iframeKey}
+                        src={currentProject.liveUrl}
+                        onLoad={() => setIframeLoading(false)}
+                        sandbox="allow-scripts allow-same-origin allow-popups allow-forms"
+                        className={`h-full border border-border/50 bg-background shadow-2xl transition-all duration-300 ${
+                          sandboxViewport === 'desktop'
+                            ? 'w-full rounded-xl'
+                            : sandboxViewport === 'tablet'
+                            ? 'w-[768px] rounded-2xl'
+                            : 'w-[375px] rounded-3xl'
+                        }`}
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
             </motion.div>
           </div>
 
@@ -695,8 +887,14 @@ MIT © Ganesh`;
                         }`}
                         onClick={() => { setActiveThumb(idx); openLightbox(idx); }}
                       >
-                        <img src={img} alt={`Screenshot ${idx + 1}`} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
-                        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
+                        <Image
+                          src={img}
+                          alt={`Screenshot ${idx + 1}`}
+                          fill
+                          className="object-cover group-hover:scale-105 transition-transform duration-300"
+                          sizes="(max-width: 768px) 50vw, 30vw"
+                        />
+                        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center z-10">
                           <ZoomIn className="size-4 text-white opacity-0 group-hover:opacity-100 transition-opacity" />
                         </div>
                       </button>
@@ -726,11 +924,15 @@ MIT © Ganesh`;
                 </button>
 
                 <div className="flex items-center justify-center min-h-[60vh] max-h-[85vh] p-6">
-                  <img
-                    src={allImages[lightboxIndex]}
-                    alt={`${currentProject.title} - ${lightboxIndex + 1}`}
-                    className="max-w-full max-h-[78vh] object-contain rounded-xl shadow-2xl"
-                  />
+                  <div className="relative w-full h-[78vh]">
+                    <Image
+                      src={allImages[lightboxIndex]}
+                      alt={`${currentProject.title} - ${lightboxIndex + 1}`}
+                      fill
+                      className="object-contain rounded-xl shadow-2xl"
+                      sizes="100vw"
+                    />
+                  </div>
                 </div>
 
                 {allImages.length > 1 && (

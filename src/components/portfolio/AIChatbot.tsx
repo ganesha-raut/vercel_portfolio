@@ -1046,7 +1046,6 @@ Type **"confirm"** or click **Confirm Booking** below to submit!`;
   // init welcome
   useEffect(() => {
     if (messages.length === 0) setMessages([WELCOME]);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // auto scroll

@@ -6,36 +6,41 @@ import ContactSection from '@/components/portfolio/ContactSection';
 import Footer from '@/components/portfolio/Footer';
 import AIChatbot from '@/components/portfolio/AIChatbot';
 
-export const dynamic = 'force-dynamic';
-
 export async function generateMetadata(): Promise<Metadata> {
   const data = await getPortfolioData();
   const info = data?.siteConfig?.personalInfo as any;
   const name = info?.name || 'Ganesh Raut';
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://ganeshraut.vercel.app';
+  const canonical = `${baseUrl}/contact`;
+
   return {
-    title: `Contact ${name} | Hire a Full Stack AI Developer`,
+    title: `Contact`,
     description: `Get in touch with ${name} for freelance opportunities, AI project consultation, or coding queries.`,
+    alternates: {
+      canonical,
+    },
+    robots: {
+      index: true,
+      follow: true,
+    },
     openGraph: {
       title: `Contact ${name} | Hire a Full Stack AI Developer`,
       description: `Get in touch with ${name} for freelance opportunities, AI project consultation, or coding queries.`,
       type: 'website',
+      url: canonical,
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: `Contact ${name} | Hire a Full Stack AI Developer`,
+      description: `Get in touch with ${name} for freelance opportunities, AI project consultation, or coding queries.`,
     },
   };
 }
 
-export default async function ContactPage() {
-  const initialData = await getPortfolioData();
-
+export default function ContactPage() {
   return (
-    <PortfolioProvider initialData={initialData}>
-      <div className="min-h-screen flex flex-col">
-        <Navigation activeSection="contact" />
-        <main className="flex-1 pt-16">
-          <ContactSection />
-        </main>
-        <Footer />
-        <AIChatbot />
-      </div>
-    </PortfolioProvider>
+    <div className="pt-16">
+      <ContactSection />
+    </div>
   );
 }

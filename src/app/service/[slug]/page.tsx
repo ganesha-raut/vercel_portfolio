@@ -1,6 +1,7 @@
 import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
+import Image from 'next/image';
 import { db } from '@/lib/db';
 import { ArrowLeft, CheckCircle, Flame, Mail, Sparkles } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -8,8 +9,6 @@ import { Button } from '@/components/ui/button';
 import { ThemeToggle } from '@/components/portfolio/ThemeToggle';
 import BookServiceButton from '@/components/portfolio/BookServiceButton';
 import { getPortfolioData } from '@/lib/portfolio-fetcher';
-import { PortfolioProvider } from '@/components/portfolio/PortfolioDataProvider';
-import AIChatbot from '@/components/portfolio/AIChatbot';
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -42,26 +41,42 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   if (!service) {
     return {
-      title: 'Service Not Found | Ganesh Raut Freelance',
+      title: 'Service Not Found',
       description: 'The requested freelance service was not found.',
     };
   }
 
-  const title = service.seoTitle || `${service.title} Freelance Services | Ganesh Raut`;
+  const title = service.seoTitle || service.title;
   const description = service.seoDescription || service.description;
   const keywords = service.seoKeywords 
     ? service.seoKeywords.split(',').map((k) => k.trim())
     : [service.title, 'Freelance Developer', 'AI Development', 'Ganesh Raut Service', 'Smart Web Apps'];
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://ganeshraut.vercel.app';
+  const canonical = `${baseUrl}/service/${slug}`;
 
   return {
     title,
     description,
     keywords,
+    alternates: {
+      canonical,
+    },
+    robots: {
+      index: true,
+      follow: true,
+    },
     openGraph: {
-      title,
+      title: `${title} | Ganesh Raut Service`,
       description,
       type: 'website',
+      url: canonical,
       images: [{ url: service.posterImage || '/favicon.png', width: 800, height: 600, alt: service.title }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: `${title} | Ganesh Raut Service`,
+      description,
+      images: [service.posterImage || '/favicon.png'],
     },
   };
 }
@@ -99,8 +114,7 @@ export default async function ServicePage({ params }: PageProps) {
   };
 
   return (
-    <PortfolioProvider initialData={initialData}>
-      <div className="min-h-screen bg-background text-foreground selection:bg-violet-500/30 selection:text-white">
+    <div className="min-h-screen bg-background text-foreground selection:bg-violet-500/30 selection:text-white">
         {/* JSON-LD Schema */}
         <script
           type="application/ld+json"
@@ -184,13 +198,15 @@ export default async function ServicePage({ params }: PageProps) {
                   {hasPoster ? (
                     /* Poster Image Showcase (contain layout to prevent cropping) */
                     <div className="w-full aspect-[4/3] rounded-xl overflow-hidden border border-border/50 shadow-2xl shadow-violet-500/10 group relative bg-black/10 flex items-center justify-center">
-                      <img
-                        src={service.posterImage}
+                      <Image
+                        src={service.posterImage!}
                         alt={service.title}
-                        className="max-w-full max-h-full object-contain group-hover:scale-105 transition-transform duration-500"
+                        fill
+                        className="object-contain group-hover:scale-105 transition-transform duration-500"
+                        sizes="(max-width: 768px) 100vw, 300px"
                       />
                       {/* Overlay shimmer */}
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none z-10" />
                     </div>
                   ) : (
                     /* Icon Orb Showcase */
@@ -262,10 +278,7 @@ export default async function ServicePage({ params }: PageProps) {
           </div>
         </footer>
 
-        {/* AI Chatbot Secretary */}
-        <AIChatbot />
       </div>
-    </PortfolioProvider>
   );
 }
 

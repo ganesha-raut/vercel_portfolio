@@ -11,9 +11,9 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    // Revalidate the main data route and the home page
+    // Revalidate the main data route and all static pages globally
     revalidatePath('/api/portfolio-data');
-    revalidatePath('/');
+    revalidatePath('/', 'layout');
     
     return NextResponse.json({ success: true, message: 'Cache revalidated successfully' });
   } catch (error) {

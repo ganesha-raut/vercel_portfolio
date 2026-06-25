@@ -3,6 +3,7 @@
 import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -182,11 +183,12 @@ function ProjectCard({
         className="relative h-48 overflow-hidden cursor-zoom-in"
         onClick={(e) => { e.stopPropagation(); setImageLightboxOpen(true); }}
       >
-        <img
+        <Image
           src={initialProject.image}
           alt={initialProject.title}
-          className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-          loading="lazy"
+          fill
+          className="object-cover transition-transform duration-700 group-hover:scale-110"
+          sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
         />
 
         {/* Gradient overlay on hover */}
@@ -231,38 +233,38 @@ function ProjectCard({
           }`}
         >
           {initialProject.liveUrl && (
-            <a
-              href={initialProject.liveUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex-1"
-              onClick={(e) => e.stopPropagation()}
+            <Button
+              asChild
+              size="sm"
+              className="w-full bg-foreground/20 backdrop-blur-sm text-foreground hover:bg-foreground/30 border border-foreground/30 text-xs h-8 flex-1"
             >
-              <Button
-                size="sm"
-                className="w-full bg-foreground/20 backdrop-blur-sm text-foreground hover:bg-foreground/30 border border-foreground/30 text-xs h-8"
+              <a
+                href={initialProject.liveUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => e.stopPropagation()}
               >
                 <ExternalLink className="size-3 mr-1" />
                 Live Demo
-              </Button>
-            </a>
+              </a>
+            </Button>
           )}
-          <a
-            href={initialProject.githubUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={initialProject.liveUrl ? 'flex-1' : 'flex-1'}
-            onClick={(e) => e.stopPropagation()}
+          <Button
+            asChild
+            size="sm"
+            variant="outline"
+            className="w-full bg-foreground/10 backdrop-blur-sm text-foreground hover:bg-foreground/20 border-foreground/30 hover:border-foreground/50 hover:text-foreground text-xs h-8 flex-1"
           >
-            <Button
-              size="sm"
-              variant="outline"
-              className="w-full bg-foreground/10 backdrop-blur-sm text-foreground hover:bg-foreground/20 border-foreground/30 hover:border-foreground/50 hover:text-foreground text-xs h-8"
+            <a
+              href={initialProject.githubUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={(e) => e.stopPropagation()}
             >
               <Github className="size-3 mr-1" />
               Source
-            </Button>
-          </a>
+            </a>
+          </Button>
         </div>
       </div>
 
@@ -356,11 +358,15 @@ function ProjectCard({
               <X className="size-4" />
             </button>
             <div className="flex flex-col items-center justify-center p-4 pt-10 min-h-[40vh]">
-              <img
-                src={initialProject.image}
-                alt={initialProject.title}
-                className="max-w-full max-h-[70vh] object-contain rounded-xl"
-              />
+              <div className="relative w-full h-[55vh] max-h-[70vh]">
+                <Image
+                  src={initialProject.image}
+                  alt={initialProject.title}
+                  fill
+                  className="object-contain rounded-xl"
+                  sizes="100vw"
+                />
+              </div>
               <p className="text-white/60 text-sm mt-3 font-medium">{initialProject.title}</p>
             </div>
           </div>
@@ -446,10 +452,10 @@ export default function ProjectsSection({ onNavigate, limit, hideHeader, hideFil
               <Layers className="size-4" />
               My Work
             </div>
-            <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold mb-4">
+            <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold mb-4">
               Featured{' '}
               <span className="gradient-text">Projects</span>
-            </h2>
+            </h1>
             <p className="text-muted-foreground max-w-2xl mx-auto text-base md:text-lg">
               A curated collection of projects that showcase my skills in AI, full-stack development, and creative problem-solving.
             </p>
@@ -526,10 +532,12 @@ export default function ProjectsSection({ onNavigate, limit, hideHeader, hideFil
         {limit && onNavigate && (
           <div className="mt-12 text-center">
             <Button 
-              onClick={() => onNavigate('projects')}
+              asChild
               className="bg-violet-600 hover:bg-violet-700 text-white rounded-full px-8 py-6 text-lg transition-transform hover:scale-105"
             >
-              View All Projects
+              <Link href="/projects" onClick={() => window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior })}>
+                View All Projects
+              </Link>
             </Button>
           </div>
         )}

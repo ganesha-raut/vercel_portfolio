@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { motion, useInView } from 'framer-motion';
+import { motion, useInView, AnimatePresence } from 'framer-motion';
+import Image from 'next/image';
 import {
   MapPin,
   Mail,
@@ -14,6 +15,9 @@ import {
   BookOpen,
   Globe,
   ChevronRight,
+  ChevronDown,
+  ChevronUp,
+  CheckCircle2,
   Sparkles,
   Code2,
   Heart,
@@ -23,6 +27,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { usePortfolio } from '@/components/portfolio/PortfolioDataProvider';
 import { FormattedName, NameInitialsBadge } from '@/components/FormattedName';
+import { getSocialIcon } from '@/lib/social-icons';
 
 // Helper: Get first character of name as-is
 function getFirstCharOfName(name?: string): string {
@@ -140,8 +145,45 @@ function ProfileOrbitIcon({ name, color, size = 24 }: { name: string; color: str
   );
 }
 
+const timelineDetails: Record<string, { achievements: string[]; skills: string[] }> = {
+  "2024": {
+    achievements: [
+      "Led architectural design and deployment of Production RAG pipelines, decreasing LLM hallucination rates by 35%.",
+      "Migrated legacy client-side React codebases to Next.js App Router, boosting page speed by 40%.",
+      "Mentored 5+ junior developers on modern TypeScript standards, clean code principles, and testing practices."
+    ],
+    skills: ["Next.js", "OpenAI API", "LangChain", "TypeScript", "AWS"]
+  },
+  "2023": {
+    achievements: [
+      "Designed and optimized relational database schemas handling complex transactional data under Prisma ORM.",
+      "Engineered real-time features using WebSockets and Node.js backend systems, scaling to support concurrent active sessions.",
+      "Created highly responsive user interfaces utilizing Tailwind CSS and Framer Motion."
+    ],
+    skills: ["React", "Node.js", "PostgreSQL", "WebSocket", "Prisma"]
+  },
+  "2022": {
+    achievements: [
+      "Developed high-fidelity web pages from Figma designs, ensuring responsive coverage and pixel perfection.",
+      "Managed front-end application state and global data flows using Redux Toolkit.",
+      "Refactored components to conform to WCAG 2.1 accessibility guidelines, raising access audits by 25%."
+    ],
+    skills: ["React", "JavaScript", "HTML5/CSS3", "Tailwind CSS", "Figma"]
+  },
+  "2021": {
+    achievements: [
+      "Mastered programming fundamentals, data structures, algorithms, and object-oriented paradigms.",
+      "Built over 15 mini-projects ranging from custom REST API clients to portfolio landing pages.",
+      "Gained proficiency in source control workflow commands, command-line utilities, and package managers."
+    ],
+    skills: ["HTML5", "CSS3", "JavaScript", "Git", "Python"]
+  }
+};
+
 export default function AboutSection() {
   const [isClient, setIsClient] = useState(false);
+  const [expandedYear, setExpandedYear] = useState<string | null>(null);
+
   useEffect(() => {
     setIsClient(true);
   }, []);
@@ -172,11 +214,7 @@ export default function AboutSection() {
     { size: 380, tiltX: 80, tiltY: 20, duration: 28, direction: 'cw' },
     { size: 450, tiltX: 70, tiltY: -40, duration: 35, direction: 'ccw' },
   ];
-  // Social icon mapping
-  const socialIconMap: Record<string, React.ComponentType<{ className?: string }>> = {
-    github: Github, linkedin: Linkedin, twitter: Twitter,
-  };
-  const getSocialIcon = (platform: string) => socialIconMap[platform.toLowerCase()] || Globe;
+
 
   // Build social links from API data or fallback to personalInfo.social
   const displaySocials = socialLinks.length > 0
@@ -203,9 +241,9 @@ export default function AboutSection() {
           transition={{ duration: 0.6 }}
           className="text-center mb-16"
         >
-          <h2 className="text-4xl md:text-5xl font-bold mb-4">
+          <h1 className="text-4xl md:text-5xl font-bold mb-4">
             About <span className="gradient-text">Me</span>
-          </h2>
+          </h1>
           <div className="w-24 h-1 bg-gradient-to-r from-purple-500 via-cyan-500 to-pink-500 mx-auto rounded-full" />
           <p className="text-muted-foreground mt-4 max-w-2xl mx-auto text-lg">
             Get to know the person behind the code
@@ -243,12 +281,14 @@ export default function AboutSection() {
                 >
                   {profilePhoto ? (
                     <div className="relative w-28 h-28 sm:w-40 sm:h-40 md:w-48 md:h-48 lg:w-56 lg:h-56 rounded-full p-1 bg-gradient-to-br from-purple-500 to-cyan-500 shadow-xl shadow-purple-500/20">
-                      <div className="w-full h-full rounded-full overflow-hidden border-4 border-background bg-background">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img 
+                      <div className="relative w-full h-full rounded-full overflow-hidden border-4 border-background bg-background">
+                        <Image 
                           src={profilePhoto} 
                           alt={personalInfo.name}
-                          className="w-full h-full object-cover"
+                          fill
+                          className="object-cover"
+                          sizes="(max-width: 640px) 112px, (max-width: 768px) 160px, (max-width: 1024px) 192px, 224px"
+                          priority
                         />
                       </div>
                     </div>
@@ -345,7 +385,7 @@ export default function AboutSection() {
 
               {/* Name & Title */}
               <div className="text-center mb-4">
-                <FormattedName name={personalInfo.name} size="lg" variant="gradient" className="!text-2xl" as="h3" />
+                <FormattedName name={personalInfo.name} size="lg" variant="gradient" className="!text-2xl" as="h2" />
                 <p className="gradient-text font-semibold text-base sm:text-lg">{personalInfo.title}</p>
               </div>
 
@@ -396,19 +436,20 @@ export default function AboutSection() {
               {/* Download Resume Button */}
               <div className="flex justify-center">
                 {resumeUrl ? (
-                  <a
-                    href={resumeUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                  <Button
+                    asChild
+                    size="lg"
+                    className="bg-gradient-to-r from-purple-600 to-cyan-600 hover:from-purple-700 hover:to-cyan-700 text-white shadow-lg hover:shadow-xl hover:shadow-purple-500/25 transition-all duration-300 group"
                   >
-                    <Button
-                      size="lg"
-                      className="bg-gradient-to-r from-purple-600 to-cyan-600 hover:from-purple-700 hover:to-cyan-700 text-white shadow-lg hover:shadow-xl hover:shadow-purple-500/25 transition-all duration-300 group"
+                    <a
+                      href={resumeUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
                     >
                       <Download className="w-4 h-4 mr-2 group-hover:animate-bounce" />
                       Download Resume
-                    </Button>
-                  </a>
+                    </a>
+                  </Button>
                 ) : (
                   <Button
                     size="lg"
@@ -444,33 +485,99 @@ export default function AboutSection() {
                 animate="visible"
                 className="space-y-8"
               >
-                {timelineData.map((item) => (
-                  <motion.div
-                    key={item.year}
-                    variants={timelineItemVariants}
-                    className="relative flex gap-6 group"
-                  >
-                    {/* Timeline dot */}
-                    <div className="relative z-10 flex-shrink-0">
-                      <div className="w-11 h-11 rounded-full bg-gradient-to-br from-purple-500/20 to-cyan-500/20 border-2 border-purple-500/40 flex items-center justify-center group-hover:border-purple-500 transition-colors duration-300">
-                        <div className="w-3 h-3 rounded-full bg-purple-500 group-hover:shadow-[0_0_12px_rgba(139,92,246,0.6)] transition-shadow duration-300" />
+                {timelineData.map((item) => {
+                  const details = timelineDetails[item.year];
+                  const isExpanded = expandedYear === item.year;
+                  return (
+                    <motion.div
+                      key={item.year}
+                      variants={timelineItemVariants}
+                      className="relative flex gap-6 group"
+                    >
+                      {/* Timeline dot */}
+                      <div className="relative z-10 flex-shrink-0">
+                        <button
+                          onClick={() => setExpandedYear(isExpanded ? null : item.year)}
+                          className={`w-11 h-11 rounded-full flex items-center justify-center cursor-pointer transition-all duration-500 outline-none ${
+                            isExpanded
+                              ? 'bg-gradient-to-br from-violet-500 to-cyan-500 scale-110 shadow-[0_0_15px_rgba(var(--theme-primary-rgb),0.6)] border-2 border-transparent'
+                              : 'bg-gradient-to-br from-violet-500/20 to-cyan-500/20 border-2 border-violet-500/40 group-hover:border-violet-500 hover:scale-105'
+                          }`}
+                          aria-label={`Toggle achievements for ${item.year}`}
+                        >
+                          <div className={`w-3 h-3 rounded-full transition-all duration-500 ${
+                            isExpanded ? 'bg-white scale-110' : 'bg-violet-500 group-hover:shadow-[0_0_12px_rgba(var(--theme-primary-rgb),0.6)]'
+                          }`} />
+                        </button>
                       </div>
-                    </div>
 
-                    {/* Content card */}
-                    <div className="glass-card rounded-xl p-5 flex-1 group-hover:border-purple-500/30">
-                      <div className="flex items-center gap-3 mb-2 flex-wrap">
-                        <Badge className="bg-gradient-to-r from-purple-600 to-cyan-600 text-white border-0 text-xs font-bold px-3 py-1">
-                          {item.year}
-                        </Badge>
-                        <h4 className="font-semibold text-foreground">{item.title}</h4>
+                      {/* Content card */}
+                      <div
+                        onClick={() => setExpandedYear(isExpanded ? null : item.year)}
+                        className={`glass-card rounded-xl p-5 flex-1 cursor-pointer transition-all duration-300 border ${
+                          isExpanded
+                            ? 'border-violet-500 bg-violet-500/[0.04] shadow-md shadow-violet-500/5'
+                            : 'hover:border-violet-500/30 hover:bg-violet-500/[0.01]'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-3 mb-2 flex-wrap">
+                          <div className="flex items-center gap-3">
+                            <Badge className="bg-gradient-to-r from-violet-600 to-cyan-600 text-white border-0 text-xs font-bold px-3 py-1">
+                              {item.year}
+                            </Badge>
+                            <h4 className="font-semibold text-foreground group-hover:text-violet-500 dark:group-hover:text-violet-400 transition-colors">{item.title}</h4>
+                          </div>
+                          <div className="text-muted-foreground hover:text-foreground transition-colors p-1">
+                            {isExpanded ? (
+                              <ChevronUp className="w-4 h-4 text-violet-500" />
+                            ) : (
+                              <ChevronDown className="w-4 h-4" />
+                            )}
+                          </div>
+                        </div>
+                        <p className="text-muted-foreground text-sm leading-relaxed mb-1">
+                          {item.description}
+                        </p>
+
+                        {/* Collapsible achievements & skills details */}
+                        <AnimatePresence initial={false}>
+                          {isExpanded && details && (
+                            <motion.div
+                              initial={{ height: 0, opacity: 0 }}
+                              animate={{ height: 'auto', opacity: 1 }}
+                              exit={{ height: 0, opacity: 0 }}
+                              transition={{ duration: 0.3, ease: 'easeInOut' }}
+                              className="overflow-hidden mt-4 pt-4 border-t border-border/50"
+                            >
+                              <h5 className="text-xs font-semibold text-foreground uppercase tracking-wider mb-2.5">Key Contributions:</h5>
+                              <ul className="space-y-2 mb-4">
+                                {details.achievements.map((ach, idx) => (
+                                  <li key={idx} className="flex gap-2.5 items-start text-xs text-muted-foreground leading-relaxed">
+                                    <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+                                    <span>{ach}</span>
+                                  </li>
+                                ))}
+                              </ul>
+
+                              <h5 className="text-xs font-semibold text-foreground uppercase tracking-wider mb-2">Technologies Used:</h5>
+                              <div className="flex flex-wrap gap-1.5">
+                                {details.skills.map((skill) => (
+                                  <Badge
+                                    key={skill}
+                                    variant="secondary"
+                                    className="bg-violet-500/10 text-violet-600 dark:text-violet-400 border border-violet-500/20 text-[10px] px-2 py-0.5"
+                                  >
+                                    {skill}
+                                  </Badge>
+                                ))}
+                              </div>
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
                       </div>
-                      <p className="text-muted-foreground text-sm leading-relaxed">
-                        {item.description}
-                      </p>
-                    </div>
-                  </motion.div>
-                ))}
+                    </motion.div>
+                  );
+                })}
               </motion.div>
             </div>
           </div>

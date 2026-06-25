@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Award, Calendar, CheckCircle2, ShieldCheck, ArrowLeft, ZoomIn, X } from 'lucide-react';
+import Image from 'next/image';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
@@ -39,15 +40,18 @@ export default function CertificateDetailClient({ cert }: CertificateDetailClien
           className="glass-card rounded-2xl overflow-hidden border border-border/60 p-4 relative group bg-muted/5 shadow-2xl transition-all duration-500 hover:border-violet-500/30 cursor-zoom-in"
         >
           {cert.image ? (
-            <div className="relative overflow-hidden rounded-xl">
-              <img 
+            <div className="relative overflow-hidden rounded-xl aspect-[1.414/1] w-full">
+              <Image 
                 src={cert.image} 
                 alt={cert.title} 
-                className="w-full h-auto object-contain rounded-xl border border-border/50 group-hover:scale-[1.02] transition-transform duration-500" 
+                fill
+                className="object-contain rounded-xl border border-border/50 group-hover:scale-[1.02] transition-transform duration-500" 
+                sizes="(max-width: 768px) 100vw, 50vw"
+                priority
               />
               
               {/* Zoom hint overlay */}
-              <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors flex items-center justify-center">
+              <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors flex items-center justify-center z-10">
                 <div className="bg-black/50 backdrop-blur-sm rounded-full p-3 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
                   <ZoomIn className="size-6 text-white" />
                 </div>
@@ -99,12 +103,12 @@ export default function CertificateDetailClient({ cert }: CertificateDetailClien
             </div>
 
             {cert.verifyUrl && (
-              <a href={cert.verifyUrl} target="_blank" rel="noopener noreferrer" className="block pt-2 group">
-                <Button className="w-full gap-2 bg-gradient-to-r from-violet-600 to-cyan-500 text-white border-0 hover:shadow-lg hover:shadow-violet-500/25 h-11 rounded-xl transition-all">
+              <Button asChild className="w-full gap-2 bg-gradient-to-r from-violet-600 to-cyan-500 text-white border-0 hover:shadow-lg hover:shadow-violet-500/25 h-11 rounded-xl transition-all pt-2 group">
+                <a href={cert.verifyUrl} target="_blank" rel="noopener noreferrer" className="block">
                   Verify Credential Online
                   <ArrowLeft className="w-4 h-4 rotate-180 transition-transform group-hover:translate-x-1" />
-                </Button>
-              </a>
+                </a>
+              </Button>
             )}
           </div>
 
@@ -142,11 +146,15 @@ export default function CertificateDetailClient({ cert }: CertificateDetailClien
                   <X className="size-5" />
                 </button>
                 <div className="flex items-center justify-center p-4 min-h-[50vh] pt-14">
-                  <img
-                    src={cert.image}
-                    alt={cert.title}
-                    className="max-w-full max-h-[85vh] object-contain rounded-lg"
-                  />
+                  <div className="relative w-full h-[80vh]">
+                    <Image
+                      src={cert.image}
+                      alt={cert.title}
+                      fill
+                      className="object-contain rounded-lg"
+                      sizes="100vw"
+                    />
+                  </div>
                 </div>
               </div>
             </DialogContent>

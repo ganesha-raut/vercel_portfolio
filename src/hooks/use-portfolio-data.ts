@@ -175,21 +175,27 @@ export function usePortfolioData(initialData?: any): PortfolioData {
       fetchData();
     };
 
-    // Setup polling - refetch every 60 seconds to catch admin updates
-    pollIntervalRef.current = setInterval(() => {
-      fetchData();
-    }, 60000);
+    // Only set up polling and focus listeners for the admin dashboard
+    const isAdminRoute = typeof window !== 'undefined' && window.location.pathname.startsWith('/admin');
+    let handleFocus: (() => void) | undefined = undefined;
 
-    // Setup focus listener - refetch when user returns to tab (with a 45-second cooldown to prevent page-wide render thrashing)
-    const handleFocus = () => {
-      const now = Date.now();
-      if (now - lastFetchRef.current > 45000) {
+    if (isAdminRoute) {
+      // Setup polling - refetch every 60 seconds to catch admin updates
+      pollIntervalRef.current = setInterval(() => {
         fetchData();
-      }
-    };
+      }, 60000);
 
-    if (typeof window !== 'undefined') {
-      window.addEventListener('focus', handleFocus);
+      // Setup focus listener - refetch when user returns to tab (with a 45-second cooldown to prevent page-wide render thrashing)
+      handleFocus = () => {
+        const now = Date.now();
+        if (now - lastFetchRef.current > 45000) {
+          fetchData();
+        }
+      };
+
+      if (typeof window !== 'undefined') {
+        window.addEventListener('focus', handleFocus);
+      }
     }
 
     return () => {
@@ -197,7 +203,7 @@ export function usePortfolioData(initialData?: any): PortfolioData {
       if (pollIntervalRef.current) {
         clearInterval(pollIntervalRef.current);
       }
-      if (typeof window !== 'undefined') {
+      if (typeof window !== 'undefined' && handleFocus) {
         window.removeEventListener('focus', handleFocus);
       }
     };

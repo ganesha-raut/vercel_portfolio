@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Link from 'next/link';
 import {
   Github,
   Linkedin,
@@ -22,6 +23,7 @@ import {
 } from '@/lib/portfolio-data';
 import { usePortfolio } from '@/components/portfolio/PortfolioDataProvider';
 import { Button } from '@/components/ui/button';
+import { WhatsApp } from '@/lib/social-icons';
 import { Input } from '@/components/ui/input';
 import { API } from '@/lib/api-config';
 import { useToast } from '@/hooks/use-toast';
@@ -74,6 +76,13 @@ const socialIconMap: Record<
     hoverText: 'hover:text-pink-600 dark:hover:text-pink-400',
     hoverBg: 'hover:bg-pink-500/10',
     shadow: 'hover:shadow-[0_0_20px_rgba(236,72,153,0.25)]',
+  },
+  whatsapp: {
+    icon: WhatsApp,
+    hoverBorder: 'hover:border-emerald-500/60',
+    hoverText: 'hover:text-emerald-600 dark:hover:text-emerald-400',
+    hoverBg: 'hover:bg-emerald-500/10',
+    shadow: 'hover:shadow-[0_0_20px_rgba(16,185,129,0.25)]',
   },
 };
 
@@ -237,54 +246,62 @@ export default function Footer() {
 
             {/* ═══════ Column 2 – Quick Links ═══════ */}
             <div>
-              <h4 className="text-sm font-semibold text-foreground mb-1 flex items-center gap-2">
+              <h3 className="text-sm font-semibold text-foreground mb-1 flex items-center gap-2">
                 <span className="h-1.5 w-1.5 rounded-full bg-gradient-to-r from-violet-500 to-cyan-500" />
                 Quick Links
-              </h4>
+              </h3>
               <div className="h-0.5 w-10 bg-gradient-to-r from-violet-500 to-cyan-500 rounded-full mb-5" />
               <nav className="flex flex-col gap-1">
-                {navItems.map((item) => (
-                  <a
-                    key={item.href}
-                    href={item.href}
-                    onClick={handleNavClick(item.href)}
-                    className="group flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm text-muted-foreground transition-all duration-200 hover:text-foreground hover:bg-violet-500/5 dark:hover:bg-violet-500/10"
-                  >
-                    <span className="h-1 w-1 rounded-full bg-muted-foreground/30 group-hover:bg-violet-500 group-hover:w-1.5 transition-all duration-200" />
-                    <span className="transition-transform duration-200 group-hover:translate-x-0.5">{item.label}</span>
-                  </a>
-                ))}
+                {navItems.map((item) => {
+                  const sectionId = item.href.replace('#', '');
+                  const href = sectionId === 'home' ? '/' : `/${sectionId}`;
+                  return (
+                    <Link
+                      key={item.href}
+                      href={href}
+                      onClick={() => {
+                        window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+                      }}
+                      className="group flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm text-muted-foreground transition-all duration-200 hover:text-foreground hover:bg-violet-500/5 dark:hover:bg-violet-500/10"
+                    >
+                      <span className="h-1 w-1 rounded-full bg-muted-foreground/30 group-hover:bg-violet-500 group-hover:w-1.5 transition-all duration-200" />
+                      <span className="transition-transform duration-200 group-hover:translate-x-0.5">{item.label}</span>
+                    </Link>
+                  );
+                })}
               </nav>
             </div>
 
             {/* ═══════ Column 3 – Services ═══════ */}
             <div>
-              <h4 className="text-sm font-semibold text-foreground mb-1 flex items-center gap-2">
+              <h3 className="text-sm font-semibold text-foreground mb-1 flex items-center gap-2">
                 <span className="h-1.5 w-1.5 rounded-full bg-gradient-to-r from-cyan-500 to-pink-500" />
                 Services
-              </h4>
+              </h3>
               <div className="h-0.5 w-10 bg-gradient-to-r from-cyan-500 to-pink-500 rounded-full mb-5" />
               <nav className="flex flex-col gap-1">
                 {servicesData.slice(0, 6).map((service) => (
-                  <a
+                  <Link
                     key={service.id}
-                    href="#services"
-                    onClick={handleServiceClick}
+                    href={`/service/${service.slug}`}
+                    onClick={() => {
+                      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+                    }}
                     className="group flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm text-muted-foreground transition-all duration-200 hover:text-foreground hover:bg-cyan-500/5 dark:hover:bg-cyan-500/10"
                   >
                     <span className="text-xs">{service.icon}</span>
                     <span className="transition-transform duration-200 group-hover:translate-x-0.5">{service.title}</span>
-                  </a>
+                  </Link>
                 ))}
               </nav>
             </div>
 
             {/* ═══════ Column 4 – Contact Info ═══════ */}
             <div>
-              <h4 className="text-sm font-semibold text-foreground mb-1 flex items-center gap-2">
+              <h3 className="text-sm font-semibold text-foreground mb-1 flex items-center gap-2">
                 <span className="h-1.5 w-1.5 rounded-full bg-gradient-to-r from-pink-500 to-violet-500" />
                 Contact
-              </h4>
+              </h3>
               <div className="h-0.5 w-10 bg-gradient-to-r from-pink-500 to-violet-500 rounded-full mb-5" />
               <div className="flex flex-col gap-3">
                 {/* Email */}
@@ -323,10 +340,10 @@ export default function Footer() {
 
             {/* ═══════ Column 5 – Social + Newsletter ═══════ */}
             <div>
-              <h4 className="text-sm font-semibold text-foreground mb-1 flex items-center gap-2">
+              <h3 className="text-sm font-semibold text-foreground mb-1 flex items-center gap-2">
                 <span className="h-1.5 w-1.5 rounded-full bg-gradient-to-r from-violet-500 via-cyan-500 to-pink-500" />
                 Connect
-              </h4>
+              </h3>
               <div className="h-0.5 w-10 bg-gradient-to-r from-violet-500 via-cyan-500 to-pink-500 rounded-full mb-5" />
 
               {/* Social icons */}
@@ -356,6 +373,8 @@ export default function Footer() {
                 </p>
                 <form onSubmit={handleSubscribe} className="flex gap-2">
                   <Input
+                    id="footer-newsletter-email"
+                    aria-label="Email address for newsletter"
                     type="email"
                     placeholder="your@email.com"
                     value={email}

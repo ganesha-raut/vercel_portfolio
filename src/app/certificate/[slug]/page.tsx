@@ -7,8 +7,6 @@ import { Button } from '@/components/ui/button';
 import { ThemeToggle } from '@/components/portfolio/ThemeToggle';
 import CertificateDetailClient from '@/components/portfolio/CertificateDetailClient';
 import { getPortfolioData } from '@/lib/portfolio-fetcher';
-import { PortfolioProvider } from '@/components/portfolio/PortfolioDataProvider';
-import AIChatbot from '@/components/portfolio/AIChatbot';
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -32,26 +30,42 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   if (!cert) {
     return {
-      title: 'Certificate Not Found | Ganesha Raut Credentials',
-      description: 'The requested Ganesha Raut certificate credential was not found.',
+      title: 'Certificate Not Found',
+      description: 'The requested certificate was not found.',
     };
   }
 
-  const title = cert.seoTitle || `${cert.title} | Verified Ganesh Raut Credential`;
+  const title = cert.seoTitle || cert.title;
   const description = cert.seoDescription || `Verified certificate for ${cert.title} issued by ${cert.organization} to Ganesh Raut.`;
   const keywords = cert.seoKeywords 
     ? cert.seoKeywords.split(',').map((k) => k.trim())
     : [cert.title, cert.organization, 'Verified Certification', 'Ganesh Raut Certificate', 'Full Stack AI Developer Credentials'];
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://ganeshraut.vercel.app';
+  const canonical = `${baseUrl}/certificate/${slug}`;
 
   return {
     title,
     description,
     keywords,
+    alternates: {
+      canonical,
+    },
+    robots: {
+      index: true,
+      follow: true,
+    },
     openGraph: {
-      title,
+      title: `${title} | Ganesh Raut Certificate`,
       description,
       type: 'website',
+      url: canonical,
       images: [{ url: cert.image || '/favicon.png', width: 800, height: 600, alt: cert.title }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: `${title} | Ganesh Raut Certificate`,
+      description,
+      images: [cert.image || '/favicon.png'],
     },
   };
 }
@@ -82,8 +96,7 @@ export default async function CertificatePage({ params }: PageProps) {
   };
 
   return (
-    <PortfolioProvider initialData={initialData}>
-      <div className="min-h-screen bg-background text-foreground selection:bg-violet-500/30 selection:text-white relative overflow-hidden">
+    <div className="min-h-screen bg-background text-foreground selection:bg-violet-500/30 selection:text-white relative overflow-hidden">
         {/* JSON-LD Schema */}
         <script
           type="application/ld+json"
@@ -127,10 +140,7 @@ export default async function CertificatePage({ params }: PageProps) {
           </div>
         </footer>
 
-        {/* AI Chatbot Secretary */}
-        <AIChatbot />
       </div>
-    </PortfolioProvider>
   );
 }
 

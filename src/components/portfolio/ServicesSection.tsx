@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
+import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { usePortfolio } from '@/components/portfolio/PortfolioDataProvider';
@@ -63,11 +64,12 @@ function ServiceCard({ service, index, onNavigate }: { service: Service; index: 
         {/* Poster Image */}
         {hasPoster && (
           <Link href={`/service/${service.slug}`} className="relative -mx-4 sm:-mx-6 -mt-4 sm:-mt-6 mb-4 rounded-t-2xl overflow-hidden h-36 sm:h-48 block cursor-pointer">
-            <img
-              src={service.posterImage}
+            <Image
+              src={service.posterImage!}
               alt={service.title}
-              className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-              loading="lazy"
+              fill
+              className="object-cover transition-transform duration-500 group-hover:scale-105"
+              sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
               onError={() => setImgError(true)}
             />
             <div className="absolute inset-0 bg-gradient-to-t from-background/90 via-background/30 to-transparent" />
@@ -179,10 +181,10 @@ export default function ServicesSection({ onNavigate, limit, hideHeader, hideCta
               <Sparkles className="size-4" />
               Services
             </div>
-            <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold mb-4">
+            <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold mb-4">
               What I{' '}
               <span className="gradient-text">Offer</span>
-            </h2>
+            </h1>
             <p className="text-muted-foreground max-w-2xl mx-auto text-base md:text-lg">
               Professional development services tailored to your needs. From concept to deployment, I deliver high-quality solutions.
             </p>
@@ -218,19 +220,14 @@ export default function ServicesSection({ onNavigate, limit, hideHeader, hideCta
                   Let&apos;s discuss how I can help bring your ideas to life. I&apos;m always open to new challenges and collaborations.
                 </p>
                 <Button
+                  asChild
                   size="lg"
                   className="bg-gradient-to-r from-violet-600 to-cyan-500 text-white hover:shadow-lg hover:shadow-violet-500/25 hover:scale-105 active:scale-95 transition-all duration-300 rounded-xl px-8"
-                  onClick={() => {
-                    if (onNavigate) {
-                      onNavigate('contact');
-                    } else {
-                      const el = document.getElementById('contact');
-                      if (el) el.scrollIntoView({ behavior: 'smooth' });
-                    }
-                  }}
                 >
-                  <MessageSquare className="size-5 mr-2" />
-                  Start a Conversation
+                  <Link href="/contact" onClick={() => window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior })}>
+                    <MessageSquare className="size-5 mr-2" />
+                    Start a Conversation
+                  </Link>
                 </Button>
               </div>
             </div>
@@ -241,10 +238,12 @@ export default function ServicesSection({ onNavigate, limit, hideHeader, hideCta
         {limit && onNavigate && (
           <div className="mt-12 text-center">
             <Button 
-              onClick={() => onNavigate('services')}
+              asChild
               className="bg-violet-600 hover:bg-violet-700 text-white rounded-full px-8 py-6 text-lg transition-transform hover:scale-105"
             >
-              View All Services
+              <Link href="/services" onClick={() => window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior })}>
+                View All Services
+              </Link>
             </Button>
           </div>
         )}

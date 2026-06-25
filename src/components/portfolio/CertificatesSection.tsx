@@ -3,6 +3,7 @@
 import { usePortfolio } from '@/components/portfolio/PortfolioDataProvider';
 import { CertificatesSkeleton } from '@/components/portfolio/SkeletonLoaders';
 import Link from 'next/link';
+import Image from 'next/image';
 import { Eye } from 'lucide-react';
 
 interface CertificateCardProps {
@@ -26,11 +27,12 @@ function CertificateCard({ certificate }: CertificateCardProps) {
       aria-label={`View certificate: ${certificate.title}`}
     >
       {/* Certificate Image */}
-      <img
+      <Image
         src={certificate.image}
         alt={certificate.title}
-        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-        loading="lazy"
+        fill
+        className="object-cover transition-transform duration-500 group-hover:scale-105"
+        sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
       />
 
       {/* Gradient Overlay */}
@@ -74,9 +76,9 @@ export default function CertificatesSection() {
       <div className="container mx-auto">
         {/* Section Title */}
         <div className="text-center mb-16">
-          <h2 className="text-3xl md:text-4xl font-bold mb-4">
+          <h1 className="text-3xl md:text-4xl font-bold mb-4">
             <span className="gradient-text">Certificates & Credentials</span>
-          </h2>
+          </h1>
           <p className="text-muted-foreground max-w-2xl mx-auto">
             Professional certifications that validate my expertise and commitment to continuous learning
           </p>

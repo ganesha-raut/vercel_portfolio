@@ -6,36 +6,41 @@ import ServicesSection from '@/components/portfolio/ServicesSection';
 import Footer from '@/components/portfolio/Footer';
 import AIChatbot from '@/components/portfolio/AIChatbot';
 
-export const dynamic = 'force-dynamic';
-
 export async function generateMetadata(): Promise<Metadata> {
   const data = await getPortfolioData();
   const info = data?.siteConfig?.personalInfo as any;
   const name = info?.name || 'Ganesh Raut';
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://ganeshraut.vercel.app';
+  const canonical = `${baseUrl}/services`;
+
   return {
-    title: `Freelance Services Offered | ${name}`,
-    description: `Explore professional freelance services offered by ${name}, including AI integrations, full stack web development, and consultation.`,
+    title: `Services`,
+    description: `Professional development services tailored to your needs. From concept to deployment, I deliver high-quality solutions.`,
+    alternates: {
+      canonical,
+    },
+    robots: {
+      index: true,
+      follow: true,
+    },
     openGraph: {
-      title: `Freelance Services Offered | ${name}`,
-      description: `Explore professional freelance services offered by ${name}, including AI integrations, full stack web development, and consultation.`,
+      title: `Services | ${name}`,
+      description: `Professional development services tailored to your needs. From concept to deployment, I deliver high-quality solutions.`,
       type: 'website',
+      url: canonical,
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: `Services | ${name}`,
+      description: `Professional development services tailored to your needs. From concept to deployment, I deliver high-quality solutions.`,
     },
   };
 }
 
-export default async function ServicesPage() {
-  const initialData = await getPortfolioData();
-
+export default function ServicesPage() {
   return (
-    <PortfolioProvider initialData={initialData}>
-      <div className="min-h-screen flex flex-col">
-        <Navigation activeSection="services" />
-        <main className="flex-1 pt-16">
-          <ServicesSection />
-        </main>
-        <Footer />
-        <AIChatbot />
-      </div>
-    </PortfolioProvider>
+    <div className="pt-16">
+      <ServicesSection />
+    </div>
   );
 }

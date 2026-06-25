@@ -3,8 +3,6 @@ import { notFound } from 'next/navigation';
 import { db } from '@/lib/db';
 import ProjectDetailClientWrapper from '@/components/portfolio/ProjectDetailClientWrapper';
 import { getPortfolioData } from '@/lib/portfolio-fetcher';
-import { PortfolioProvider } from '@/components/portfolio/PortfolioDataProvider';
-import AIChatbot from '@/components/portfolio/AIChatbot';
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -26,26 +24,42 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   if (!project) {
     return {
-      title: 'Project Not Found | Ganesh Raut Portfolio',
+      title: 'Project Not Found',
       description: 'The requested project was not found.',
     };
   }
 
-  const title = project.seoTitle || `${project.title} | Ganesh Raut Project`;
+  const title = project.seoTitle || project.title;
   const description = project.seoDescription || project.description;
   const keywords = project.seoKeywords 
     ? project.seoKeywords.split(',').map((k) => k.trim())
     : [project.title, 'Ganesh Raut Project', 'AI Portfolio', 'Full Stack AI Developer'];
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://ganeshraut.vercel.app';
+  const canonical = `${baseUrl}/project/${slug}`;
 
   return {
     title,
     description,
     keywords,
+    alternates: {
+      canonical,
+    },
+    robots: {
+      index: true,
+      follow: true,
+    },
     openGraph: {
-      title,
+      title: `${title} | Ganesh Raut Project`,
       description,
       type: 'website',
+      url: canonical,
       images: [{ url: project.image || '/favicon.png', alt: project.title }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: `${title} | Ganesh Raut Project`,
+      description,
+      images: [project.image || '/favicon.png'],
     },
   };
 }
@@ -83,16 +97,13 @@ export default async function ProjectPage({ params }: PageProps) {
   };
 
   return (
-    <PortfolioProvider initialData={initialData}>
-      <div className="min-h-screen bg-background text-foreground">
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-        />
-        <ProjectDetailClientWrapper project={parsedProject} />
-        <AIChatbot />
-      </div>
-    </PortfolioProvider>
+    <div className="min-h-screen bg-background text-foreground">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+      <ProjectDetailClientWrapper project={parsedProject} />
+    </div>
   );
 }
 

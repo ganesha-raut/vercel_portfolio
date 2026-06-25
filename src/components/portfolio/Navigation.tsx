@@ -2,6 +2,8 @@
 
 import { useState, useCallback, useSyncExternalStore } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import Image from 'next/image';
+import Link from 'next/link';
 import { Menu, Sun, Moon, Terminal, ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from '@/components/ui/sheet';
@@ -9,6 +11,7 @@ import { useTheme } from 'next-themes';
 import { navItems } from '@/lib/portfolio-data';
 import { usePortfolio } from '@/components/portfolio/PortfolioDataProvider';
 import { cn } from '@/lib/utils';
+import ThemeColorCustomizer from '@/components/portfolio/ThemeColorCustomizer';
 
 import { useRouter } from 'next/navigation';
 
@@ -68,14 +71,17 @@ export default function Navigation({ activeSection, onSectionChange, selectedPro
         <div className="flex items-center justify-between h-16 md:h-18">
           {isProjectDetailMode ? (
             <>
-              {/* Back to Projects Button */}
-              <button
-                onClick={() => handleNavClick('projects')}
+              {/* Back to Projects Link */}
+              <Link
+                href="/projects"
+                onClick={() => {
+                  window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+                }}
                 className="flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-border/80 bg-background/50 hover:border-violet-500/40 hover:bg-violet-500/5 transition-all text-xs font-semibold text-muted-foreground hover:text-foreground group cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-1" />
                 <span>Back to Projects</span>
-              </button>
+              </Link>
 
               {/* Center Project Title */}
               <span className="text-sm font-bold gradient-text tracking-tight max-w-[150px] sm:max-w-xs md:max-w-md truncate">
@@ -83,34 +89,40 @@ export default function Navigation({ activeSection, onSectionChange, selectedPro
               </span>
 
               {/* Theme Toggle */}
-              <div className="flex items-center">
+              <div className="flex items-center gap-1">
                 {mounted && (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={toggleTheme}
-                    className="text-muted-foreground hover:text-foreground hover:bg-foreground/10 rounded-lg h-9 w-9"
-                    aria-label="Toggle theme"
-                  >
-                    {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-                  </Button>
+                  <>
+                    <ThemeColorCustomizer />
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={toggleTheme}
+                      className="text-muted-foreground hover:text-foreground hover:bg-foreground/10 rounded-lg h-9 w-9"
+                      aria-label="Toggle theme"
+                    >
+                      {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+                    </Button>
+                  </>
                 )}
               </div>
             </>
           ) : (
             <>
               {/* Logo */}
-              <button
-                onClick={() => handleNavClick('home')}
+              <Link
+                href="/"
+                onClick={() => {
+                  window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+                }}
                 className="flex items-center gap-2 group"
               >
                 <div className="relative w-9 h-9 rounded-lg overflow-hidden flex items-center justify-center shadow-lg group-hover:shadow-violet-500/30 transition-shadow duration-300">
-                  <img src="/favicon.png" alt="Logo" className="w-full h-full object-cover" />
+                  <Image src="/favicon.png" alt="Logo" fill className="object-cover" sizes="36px" />
                 </div>
                 <span className="text-xl font-bold gradient-text tracking-tight">
                   {personalInfo.name}
                 </span>
-              </button>
+              </Link>
 
               {/* Desktop Navigation */}
               <div className="hidden md:flex items-center gap-1">
@@ -119,9 +131,12 @@ export default function Navigation({ activeSection, onSectionChange, selectedPro
                   const isActive = mounted && activeSection === sectionId;
 
                   return (
-                    <button
+                    <Link
                       key={item.href}
-                      onClick={() => handleNavClick(sectionId)}
+                      href={sectionId === 'home' ? '/' : `/${sectionId}`}
+                      onClick={() => {
+                        window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+                      }}
                       className={cn(
                         'relative px-4 py-2 text-sm font-medium transition-colors duration-300 rounded-lg',
                         isActive
@@ -133,62 +148,68 @@ export default function Navigation({ activeSection, onSectionChange, selectedPro
                       {isActive && (
                         <div className="absolute inset-0 rounded-lg bg-primary/10" />
                       )}
-                    </button>
+                    </Link>
                   );
                 })}
 
                 {/* Theme Toggle */}
                 {mounted && (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={toggleTheme}
-                    className="ml-2 text-muted-foreground hover:text-foreground hover:bg-foreground/10 rounded-lg"
-                    aria-label="Toggle theme"
-                  >
-                    <AnimatePresence mode="wait" initial={false}>
-                      {theme === 'dark' ? (
-                        <motion.div
-                          key="sun"
-                          initial={{ rotate: -90, scale: 0 }}
-                          animate={{ rotate: 0, scale: 1 }}
-                          exit={{ rotate: 90, scale: 0 }}
-                          transition={{ duration: 0.2 }}
-                        >
-                          <Sun className="h-5 w-5" />
-                        </motion.div>
-                      ) : (
-                        <motion.div
-                          key="moon"
-                          initial={{ rotate: 90, scale: 0 }}
-                          animate={{ rotate: 0, scale: 1 }}
-                          exit={{ rotate: -90, scale: 0 }}
-                          transition={{ duration: 0.2 }}
-                        >
-                          <Moon className="h-5 w-5" />
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-                  </Button>
+                  <div className="flex items-center gap-1 ml-2">
+                    <ThemeColorCustomizer />
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={toggleTheme}
+                      className="text-muted-foreground hover:text-foreground hover:bg-foreground/10 rounded-lg"
+                      aria-label="Toggle theme"
+                    >
+                      <AnimatePresence mode="wait" initial={false}>
+                        {theme === 'dark' ? (
+                          <motion.div
+                            key="sun"
+                            initial={{ rotate: -90, scale: 0 }}
+                            animate={{ rotate: 0, scale: 1 }}
+                            exit={{ rotate: 90, scale: 0 }}
+                            transition={{ duration: 0.2 }}
+                          >
+                            <Sun className="h-5 w-5" />
+                          </motion.div>
+                        ) : (
+                          <motion.div
+                            key="moon"
+                            initial={{ rotate: 90, scale: 0 }}
+                            animate={{ rotate: 0, scale: 1 }}
+                            exit={{ rotate: -90, scale: 0 }}
+                            transition={{ duration: 0.2 }}
+                          >
+                            <Moon className="h-5 w-5" />
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </Button>
+                  </div>
                 )}
               </div>
 
               {/* Mobile Menu */}
-              <div className="flex items-center gap-2 md:hidden">
+              <div className="flex items-center gap-1.5 md:hidden">
                 {mounted && (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={toggleTheme}
-                    className="text-muted-foreground hover:text-foreground hover:bg-foreground/10 rounded-lg"
-                    aria-label="Toggle theme"
-                  >
-                    {theme === 'dark' ? (
-                      <Sun className="h-5 w-5" />
-                    ) : (
-                      <Moon className="h-5 w-5" />
-                    )}
-                  </Button>
+                  <>
+                    <ThemeColorCustomizer />
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={toggleTheme}
+                      className="text-muted-foreground hover:text-foreground hover:bg-foreground/10 rounded-lg"
+                      aria-label="Toggle theme"
+                    >
+                      {theme === 'dark' ? (
+                        <Sun className="h-5 w-5" />
+                      ) : (
+                        <Moon className="h-5 w-5" />
+                      )}
+                    </Button>
+                  </>
                 )}
 
                 <Sheet open={isOpen} onOpenChange={setIsOpen}>
@@ -209,14 +230,18 @@ export default function Navigation({ activeSection, onSectionChange, selectedPro
                     <SheetTitle className="sr-only">Navigation Menu</SheetTitle>
                     <div className="flex flex-col gap-2 mt-8">
                       {/* Logo in mobile menu */}
-                      <div className="flex items-center gap-2 mb-6 px-2">
-                        <div className="w-9 h-9 rounded-lg overflow-hidden flex items-center justify-center">
-                          <img src="/favicon.png" alt="Logo" className="w-full h-full object-cover" />
+                      <Link
+                        href="/"
+                        onClick={() => setIsOpen(false)}
+                        className="flex items-center gap-2 mb-6 px-2 group"
+                      >
+                        <div className="relative w-9 h-9 rounded-lg overflow-hidden flex items-center justify-center">
+                          <Image src="/favicon.png" alt="Logo" fill className="object-cover" sizes="36px" />
                         </div>
                         <span className="text-xl font-bold gradient-text">
                           {personalInfo.name}
                         </span>
-                      </div>
+                      </Link>
 
                       {/* Nav items */}
                       {navItems.map((item, index) => {
@@ -224,27 +249,34 @@ export default function Navigation({ activeSection, onSectionChange, selectedPro
                         const isActive = mounted && activeSection === sectionId;
 
                         return (
-                          <motion.button
+                          <motion.div
                             key={item.href}
-                            onClick={() => handleNavClick(sectionId)}
                             initial={{ opacity: 0, x: 20 }}
                             animate={{ opacity: 1, x: 0 }}
                             transition={{ delay: index * 0.05 }}
-                            className={cn(
-                              'flex items-center gap-3 px-4 py-3 rounded-xl text-base font-medium transition-all duration-300 w-full text-left',
-                              isActive
-                                ? 'bg-primary/10 text-foreground'
-                                : 'text-muted-foreground hover:text-foreground hover:bg-foreground/5'
-                            )}
                           >
-                            <div
+                            <Link
+                              href={sectionId === 'home' ? '/' : `/${sectionId}`}
+                              onClick={() => {
+                                setIsOpen(false);
+                                window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+                              }}
                               className={cn(
-                                'w-1.5 h-1.5 rounded-full transition-colors',
-                                isActive ? 'bg-cyan-600 dark:bg-cyan-400' : 'bg-muted-foreground/30'
+                                'flex items-center gap-3 px-4 py-3 rounded-xl text-base font-medium transition-all duration-300 w-full text-left',
+                                isActive
+                                  ? 'bg-primary/10 text-foreground'
+                                  : 'text-muted-foreground hover:text-foreground hover:bg-foreground/5'
                               )}
-                            />
-                            {item.label}
-                          </motion.button>
+                            >
+                              <div
+                                className={cn(
+                                  'w-1.5 h-1.5 rounded-full transition-colors',
+                                  isActive ? 'bg-cyan-600 dark:bg-cyan-400' : 'bg-muted-foreground/30'
+                                )}
+                              />
+                              {item.label}
+                            </Link>
+                          </motion.div>
                         );
                       })}
                     </div>

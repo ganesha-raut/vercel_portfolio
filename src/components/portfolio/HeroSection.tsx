@@ -2,12 +2,13 @@
 
 import { useState, useEffect, useRef, useCallback, useSyncExternalStore } from 'react';
 import { LazyMotion, domAnimation, m, useInView } from 'framer-motion';
-import { ArrowDown, Mail, ChevronRight } from 'lucide-react';
+import { ArrowDown, Mail, ChevronRight, Calendar } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { usePortfolio } from '@/components/portfolio/PortfolioDataProvider';
 import { TechIcon } from '@/components/portfolio/TechIcons';
 import { FormattedNameSplit } from '@/components/FormattedName';
 import dynamic from 'next/dynamic';
+import Link from 'next/link';
 
 // Lazy-load Lottie (559ms bootup saved)
 const DotLottieReact = dynamic(
@@ -246,26 +247,42 @@ export default function HeroSection({ onNavigate }: HeroSectionProps) {
               {/* CTA Buttons */}
               <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 mb-12 hero-fade-in" style={{ animationDelay: '0.3s' }}>
                 <Button
-                  onClick={() => onNavigate('projects')}
+                  asChild
                   size="lg"
-                  className="group relative px-8 py-6 text-base font-semibold bg-gradient-to-r from-violet-600 to-cyan-600 hover:from-violet-500 hover:to-cyan-500 text-white rounded-xl shadow-lg shadow-violet-500/25 hover:shadow-violet-500/40 transition-all duration-300 hover:scale-105 neon-border overflow-hidden"
+                  className="group relative px-8 py-6 text-base font-semibold bg-gradient-to-r from-violet-600 to-cyan-600 hover:from-violet-500 hover:to-cyan-500 text-white rounded-xl shadow-lg shadow-violet-500/25 hover:shadow-violet-500/40 transition-all duration-300 hover:scale-105 neon-border overflow-hidden w-full sm:w-auto cursor-pointer"
                 >
-                  <span className="relative z-10 flex items-center gap-2">
+                  <Link href="/projects" onClick={() => window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior })}>
                     View My Work
                     <ArrowDown className="w-4 h-4 transition-transform group-hover:translate-y-0.5" />
+                  </Link>
+                </Button>
+
+                <Button
+                  onClick={() => {
+                    const event = new CustomEvent('trigger-booking', {
+                      detail: { serviceId: '', serviceName: 'General Consultation' }
+                    });
+                    window.dispatchEvent(event);
+                  }}
+                  size="lg"
+                  className="group relative px-8 py-6 text-base font-semibold bg-gradient-to-r from-emerald-600 to-cyan-600 hover:from-emerald-500 hover:to-cyan-500 text-white rounded-xl shadow-lg shadow-emerald-500/25 hover:shadow-emerald-500/40 transition-all duration-300 hover:scale-105 neon-border overflow-hidden w-full sm:w-auto cursor-pointer"
+                >
+                  <span className="relative z-10 flex items-center gap-2">
+                    <Calendar className="w-4 h-4" />
+                    Book Appointment
                   </span>
                 </Button>
 
                 <Button
-                  onClick={() => onNavigate('contact')}
+                  asChild
                   size="lg"
                   variant="outline"
-                  className="group px-8 py-6 text-base font-semibold glass-card text-foreground border-border hover:border-foreground/30 rounded-xl transition-all duration-300 hover:scale-105"
+                  className="group px-8 py-6 text-base font-semibold glass-card text-foreground border-border hover:border-foreground/30 rounded-xl transition-all duration-300 hover:scale-105 w-full sm:w-auto cursor-pointer"
                 >
-                  <span className="flex items-center gap-2">
+                  <Link href="/contact" onClick={() => window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior })}>
                     <Mail className="w-4 h-4" />
                     Get In Touch
-                  </span>
+                  </Link>
                 </Button>
               </div>
 
@@ -317,16 +334,18 @@ export default function HeroSection({ onNavigate }: HeroSectionProps) {
         <FloatingTechIcons techStack={techStack} />
 
         {/* Scroll indicator */}
-        <div
+        <Link
+          href="/about"
+          onClick={() => window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior })}
           className="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 text-muted-foreground/60 hover:text-muted-foreground transition-colors cursor-pointer hero-fade-in"
           style={{ animationDelay: '1s' }}
-          onClick={() => onNavigate('about')}
+          aria-label="Scroll to About section"
         >
           <span className="text-xs tracking-widest uppercase">Scroll</span>
           <div className="scroll-bounce">
             <ArrowDown className="w-4 h-4" />
           </div>
-        </div>
+        </Link>
       </section>
     </LazyMotion>
   );

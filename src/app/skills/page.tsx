@@ -8,38 +8,43 @@ import CareerBanner from '@/components/portfolio/CareerBanner';
 import Footer from '@/components/portfolio/Footer';
 import AIChatbot from '@/components/portfolio/AIChatbot';
 
-export const dynamic = 'force-dynamic';
-
 export async function generateMetadata(): Promise<Metadata> {
   const data = await getPortfolioData();
   const info = data?.siteConfig?.personalInfo as any;
   const name = info?.name || 'Ganesh Raut';
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://ganeshraut.vercel.app';
+  const canonical = `${baseUrl}/skills`;
+
   return {
-    title: `Skills & Expertise | ${name}`,
+    title: `Skills & Expertise`,
     description: `Explore the technical skills, frameworks, and programming languages that ${name} specializes in.`,
+    alternates: {
+      canonical,
+    },
+    robots: {
+      index: true,
+      follow: true,
+    },
     openGraph: {
       title: `Skills & Expertise | ${name}`,
       description: `Explore the technical skills, frameworks, and programming languages that ${name} specializes in.`,
       type: 'website',
+      url: canonical,
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: `Skills & Expertise | ${name}`,
+      description: `Explore the technical skills, frameworks, and programming languages that ${name} specializes in.`,
     },
   };
 }
 
-export default async function SkillsPage() {
-  const initialData = await getPortfolioData();
-
+export default function SkillsPage() {
   return (
-    <PortfolioProvider initialData={initialData}>
-      <div className="min-h-screen flex flex-col">
-        <Navigation activeSection="skills" />
-        <main className="flex-1 pt-16">
-          <SkillsSection />
-          <TechStackSlider />
-          <CareerBanner />
-        </main>
-        <Footer />
-        <AIChatbot />
-      </div>
-    </PortfolioProvider>
+    <div className="pt-16">
+      <SkillsSection />
+      <TechStackSlider />
+      <CareerBanner />
+    </div>
   );
 }

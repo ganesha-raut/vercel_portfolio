@@ -2,6 +2,7 @@
 
 import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
+import Link from 'next/link';
 
 import { usePortfolio } from '@/components/portfolio/PortfolioDataProvider';
 import { Briefcase, ArrowRight, Sparkles } from 'lucide-react';
@@ -54,34 +55,24 @@ export default function CareerBanner({ onNavigate }: CareerBannerProps) {
 
             <div className="flex flex-col sm:flex-row gap-3">
               <Button
+                asChild
                 size="lg"
                 className="bg-white text-violet-700 hover:bg-white/90 font-semibold rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 group"
-                onClick={() => {
-                  if (onNavigate) {
-                    onNavigate('contact');
-                  } else {
-                    const el = document.getElementById('contact');
-                    if (el) el.scrollIntoView({ behavior: 'smooth' });
-                  }
-                }}
               >
-                Hire Me
-                <ArrowRight className="w-4 h-4 ml-2 transition-transform group-hover:translate-x-1" />
+                <Link href="/contact" onClick={() => window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior })}>
+                  Hire Me
+                  <ArrowRight className="w-4 h-4 ml-2 transition-transform group-hover:translate-x-1" />
+                </Link>
               </Button>
               <Button
+                asChild
                 size="lg"
                 variant="outline"
                 className="border-white/30 text-white hover:bg-white/10 hover:border-white/50 rounded-xl transition-all duration-300"
-                onClick={() => {
-                  if (onNavigate) {
-                    onNavigate('projects');
-                  } else {
-                    const el = document.getElementById('projects');
-                    if (el) el.scrollIntoView({ behavior: 'smooth' });
-                  }
-                }}
               >
-                View My Work
+                <Link href="/projects" onClick={() => window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior })}>
+                  View My Work
+                </Link>
               </Button>
             </div>
           </div>
