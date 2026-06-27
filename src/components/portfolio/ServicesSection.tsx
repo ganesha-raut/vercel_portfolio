@@ -63,7 +63,7 @@ function ServiceCard({ service, index, onNavigate }: { service: Service; index: 
       >
         {/* Poster Image */}
         {hasPoster && (
-          <Link href={`/service/${service.slug}`} className="relative -mx-4 sm:-mx-6 -mt-4 sm:-mt-6 mb-4 rounded-t-2xl overflow-hidden h-36 sm:h-48 block cursor-pointer">
+          <Link href={`/services/${service.slug}`} className="relative -mx-4 sm:-mx-6 -mt-4 sm:-mt-6 mb-4 rounded-t-2xl overflow-hidden h-36 sm:h-48 block cursor-pointer">
             <Image
               src={service.posterImage!}
               alt={service.title}
@@ -95,7 +95,7 @@ function ServiceCard({ service, index, onNavigate }: { service: Service; index: 
 
         {/* Title */}
         <h3 className="text-lg sm:text-xl font-bold text-foreground mb-2 group-hover:text-violet-600 dark:group-hover:text-violet-400 transition-colors">
-          <Link href={`/service/${service.slug}`}>
+          <Link href={`/services/${service.slug}`}>
             {service.title}
           </Link>
         </h3>
@@ -114,12 +114,16 @@ function ServiceCard({ service, index, onNavigate }: { service: Service; index: 
 
         {/* Features list */}
         <ul className="space-y-2.5 mb-6 flex-1">
-          {service.features.slice(0, 4).map((feature) => (
-            <li key={feature} className="flex items-start gap-2.5 text-sm">
-              <CheckCircle className="size-4 dark:text-emerald-400 text-emerald-600 mt-0.5 shrink-0" />
-              <span className="text-muted-foreground">{feature}</span>
-            </li>
-          ))}
+          {(service.features || []).slice(0, 4).map((feature: any, fIdx: number) => {
+            const featureText = typeof feature === 'string' ? feature : (feature?.title || '');
+            if (!featureText) return null;
+            return (
+              <li key={fIdx} className="flex items-start gap-2.5 text-sm">
+                <CheckCircle className="size-4 dark:text-emerald-400 text-emerald-600 mt-0.5 shrink-0" />
+                <span className="text-muted-foreground">{featureText}</span>
+              </li>
+            );
+          })}
         </ul>
 
         {/* CTA Button */}
@@ -132,7 +136,7 @@ function ServiceCard({ service, index, onNavigate }: { service: Service; index: 
             className="w-full rounded-xl transition-all duration-300 bg-gradient-to-r from-violet-600 to-cyan-500 text-white hover:shadow-lg hover:shadow-violet-500/25 hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
           />
         ) : (
-          <Link href={`/service/${service.slug}`} className="w-full">
+          <Link href={`/services/${service.slug}`} className="w-full">
             <Button
               className="w-full rounded-xl transition-all duration-300 bg-foreground/5 border border-border hover:bg-violet-500/10 hover:border-violet-500/30 dark:hover:text-violet-300 hover:text-violet-600"
             >

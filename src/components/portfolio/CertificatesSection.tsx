@@ -9,7 +9,7 @@ import { Eye } from 'lucide-react';
 interface CertificateCardProps {
   certificate: {
     id: string;
-    slug: string;
+    slug?: string;
     title: string;
     organization: string;
     issueDate: string;
@@ -20,9 +20,10 @@ interface CertificateCardProps {
 }
 
 function CertificateCard({ certificate }: CertificateCardProps) {
+  const finalSlug = certificate.slug || certificate.id;
   return (
     <Link
-      href={`/certificate/${certificate.slug}`}
+      href={`/certificate/${finalSlug}`}
       className="relative block rounded-xl overflow-hidden h-56 sm:h-64 md:h-72 group cursor-pointer transition-all duration-300 hover:scale-[1.02] hover:shadow-xl hover:shadow-violet-500/10"
       aria-label={`View certificate: ${certificate.title}`}
     >

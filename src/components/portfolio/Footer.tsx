@@ -283,7 +283,7 @@ export default function Footer() {
                 {servicesData.slice(0, 6).map((service) => (
                   <Link
                     key={service.id}
-                    href={`/service/${service.slug}`}
+                    href={`/services/${service.slug}`}
                     onClick={() => {
                       window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
                     }}

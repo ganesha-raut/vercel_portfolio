@@ -176,7 +176,7 @@ export function usePortfolioData(initialData?: any): PortfolioData {
     };
 
     // Only set up polling and focus listeners for the admin dashboard
-    const isAdminRoute = typeof window !== 'undefined' && window.location.pathname.startsWith('/admin');
+    const isAdminRoute = typeof window !== 'undefined' && window.location.pathname.startsWith('/lordthongs');
     let handleFocus: (() => void) | undefined = undefined;
 
     if (isAdminRoute) {

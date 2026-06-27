@@ -13,6 +13,18 @@ import {
 
 const prisma = new PrismaClient();
 
+function slugify(text: string): string {
+  return text
+    .toString()
+    .toLowerCase()
+    .trim()
+    .replace(/\s+/g, '-')
+    .replace(/[^\w\-]+/g, '')
+    .replace(/\-\-+/g, '-')
+    .replace(/^-+/, '')
+    .replace(/-+$/, '');
+}
+
 async function main() {
   console.log('🌱 Seeding database...\n');
 
@@ -33,6 +45,7 @@ async function main() {
     const project = await prisma.project.create({
       data: {
         title: p.title,
+        slug: (p as any).slug || slugify(p.title),
         description: p.description,
         category: p.category,
         image: p.image,
@@ -74,6 +87,7 @@ async function main() {
     const cert = await prisma.certificate.create({
       data: {
         title: c.title,
+        slug: (c as any).slug || slugify(c.title),
         organization: c.organization,
         issueDate: c.issueDate,
         image: c.image,
@@ -91,6 +105,7 @@ async function main() {
     const service = await prisma.service.create({
       data: {
         title: s.title,
+        slug: (s as any).slug || slugify(s.title),
         description: s.description,
         icon: s.icon,
         posterImage: (s as any).posterImage || '',

@@ -32,7 +32,7 @@ import {
 export interface Project {
   id: string;
   title: string;
-  slug: string;
+  slug?: string;
   description: string;
   category: string;
   image: string;
@@ -428,7 +428,7 @@ export default function ProjectsSection({ onNavigate, limit, hideHeader, hideFil
     } catch {
       // Silently fail - view increment is non-critical
     }
-    router.push(`/project/${project.slug}`);
+    router.push(`/project/${project.slug || project.id}`);
   }, [router]);
 
   // Show skeleton while loading AND no data yet

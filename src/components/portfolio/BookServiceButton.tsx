@@ -10,6 +10,7 @@ interface BookServiceButtonProps {
   label?: string;
   variant?: 'default' | 'outline' | 'ghost' | 'link' | 'destructive' | 'secondary';
   icon?: React.ReactNode;
+  description?: string;
   onClick?: () => void;
 }
 
@@ -20,11 +21,12 @@ export default function BookServiceButton({
   label = 'Book Ganesh',
   variant = 'default',
   icon,
+  description,
   onClick
 }: BookServiceButtonProps) {
   const handleClick = () => {
     const event = new CustomEvent('trigger-booking', {
-      detail: { serviceId, serviceName }
+      detail: { serviceId, serviceName, description }
     });
     window.dispatchEvent(event);
     if (onClick) {

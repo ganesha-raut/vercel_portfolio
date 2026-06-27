@@ -485,8 +485,39 @@ export default function AboutSection() {
                 animate="visible"
                 className="space-y-8"
               >
-                {timelineData.map((item) => {
-                  const details = timelineDetails[item.year];
+                {timelineData.map((item: any) => {
+                  let achievements: string[] = [];
+                  let skills: string[] = [];
+
+                  if (item.achievements) {
+                    try {
+                      if (item.achievements.trim().startsWith('[')) {
+                        achievements = JSON.parse(item.achievements);
+                      } else {
+                        achievements = item.achievements.split('\n').map((a: string) => a.trim()).filter(Boolean);
+                      }
+                    } catch {}
+                  }
+                  if (item.skills) {
+                    try {
+                      if (item.skills.trim().startsWith('[')) {
+                        skills = JSON.parse(item.skills);
+                      } else {
+                        skills = item.skills.split(',').map((s: string) => s.trim()).filter(Boolean);
+                      }
+                    } catch {}
+                  }
+
+                  // Fallback to static legacy details if empty
+                  const legacy = timelineDetails[item.year];
+                  if (achievements.length === 0 && legacy?.achievements) {
+                    achievements = legacy.achievements;
+                  }
+                  if (skills.length === 0 && legacy?.skills) {
+                    skills = legacy.skills;
+                  }
+
+                  const hasDetails = achievements.length > 0 || skills.length > 0;
                   const isExpanded = expandedYear === item.year;
                   return (
                     <motion.div
@@ -541,7 +572,7 @@ export default function AboutSection() {
 
                         {/* Collapsible achievements & skills details */}
                         <AnimatePresence initial={false}>
-                          {isExpanded && details && (
+                          {isExpanded && hasDetails && (
                             <motion.div
                               initial={{ height: 0, opacity: 0 }}
                               animate={{ height: 'auto', opacity: 1 }}
@@ -549,28 +580,36 @@ export default function AboutSection() {
                               transition={{ duration: 0.3, ease: 'easeInOut' }}
                               className="overflow-hidden mt-4 pt-4 border-t border-border/50"
                             >
-                              <h5 className="text-xs font-semibold text-foreground uppercase tracking-wider mb-2.5">Key Contributions:</h5>
-                              <ul className="space-y-2 mb-4">
-                                {details.achievements.map((ach, idx) => (
-                                  <li key={idx} className="flex gap-2.5 items-start text-xs text-muted-foreground leading-relaxed">
-                                    <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
-                                    <span>{ach}</span>
-                                  </li>
-                                ))}
-                              </ul>
+                              {achievements.length > 0 && (
+                                <>
+                                  <h5 className="text-xs font-semibold text-foreground uppercase tracking-wider mb-2.5">Key Contributions:</h5>
+                                  <ul className="space-y-2 mb-4">
+                                    {achievements.map((ach, idx) => (
+                                      <li key={idx} className="flex gap-2.5 items-start text-xs text-muted-foreground leading-relaxed">
+                                        <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+                                        <span>{ach}</span>
+                                      </li>
+                                    ))}
+                                  </ul>
+                                </>
+                              )}
 
-                              <h5 className="text-xs font-semibold text-foreground uppercase tracking-wider mb-2">Technologies Used:</h5>
-                              <div className="flex flex-wrap gap-1.5">
-                                {details.skills.map((skill) => (
-                                  <Badge
-                                    key={skill}
-                                    variant="secondary"
-                                    className="bg-violet-500/10 text-violet-600 dark:text-violet-400 border border-violet-500/20 text-[10px] px-2 py-0.5"
-                                  >
-                                    {skill}
-                                  </Badge>
-                                ))}
-                              </div>
+                              {skills.length > 0 && (
+                                <>
+                                  <h5 className="text-xs font-semibold text-foreground uppercase tracking-wider mb-2">Technologies Used:</h5>
+                                  <div className="flex flex-wrap gap-1.5">
+                                    {skills.map((skill) => (
+                                      <Badge
+                                        key={skill}
+                                        variant="secondary"
+                                        className="bg-violet-500/10 text-violet-600 dark:text-violet-400 border border-violet-500/20 text-[10px] px-2 py-0.5"
+                                      >
+                                        {skill}
+                                      </Badge>
+                                    ))}
+                                  </div>
+                                </>
+                              )}
                             </motion.div>
                           )}
                         </AnimatePresence>

@@ -121,6 +121,57 @@ export async function POST(request: Request) {
       console.error('Failed to send admin appointment email:', err)
     );
 
+    // Send pending email to client
+    const userEmailSubject = `⏳ Appointment Request Received: ${appointment.serviceName}`;
+    const userEmailHtml = `
+      <!DOCTYPE html>
+      <html>
+      <head><meta charset="utf-8"></head>
+      <body style="font-family: sans-serif; background: #f9fafb; padding: 20px; margin: 0;">
+        <div style="max-width: 600px; margin: 20px auto; background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.05); border: 1px solid #e5e7eb;">
+          <div style="background: linear-gradient(135deg, #7c3aed, #a855f7); padding: 30px; text-align: center; color: white;">
+            <h1 style="margin: 0; font-size: 24px;">Booking Request Received ⏳</h1>
+          </div>
+          
+          <div style="padding: 30px;">
+            <p style="font-size: 16px; color: #1f2937;">Hi ${appointment.clientName},</p>
+            <p style="font-size: 14px; color: #4b5563; line-height: 1.6;">
+              Thank you for requesting an appointment for <strong>${appointment.serviceName}</strong>. Ganesha Raut has received your request and is currently reviewing it.
+            </p>
+
+            <div style="background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 20px; margin: 20px 0;">
+              <h3 style="margin-top: 0; color: #1f2937; font-size: 15px;">Your Booking Request Details</h3>
+              <p style="margin: 5px 0; font-size: 14px; color: #4b5563;"><strong>Service:</strong> ${appointment.serviceName}</p>
+              <p style="margin: 5px 0; font-size: 14px; color: #4b5563;"><strong>Date & Time:</strong> <span style="color: #7c3aed; font-weight: bold;">${appointment.dateTime}</span></p>
+              <p style="margin: 5px 0; font-size: 14px; color: #4b5563;"><strong>Status:</strong> <span style="text-transform: capitalize; font-weight: bold; color: #d97706;">Pending Confirmation</span></p>
+              ${appointment.description ? `
+              <p style="margin: 15px 0 5px 0; font-size: 14px; color: #1f2937;"><strong>Your Custom Configurations / Requirements:</strong></p>
+              <div style="background: white; border: 1px solid #e5e7eb; border-radius: 6px; padding: 12px; font-size: 13px; color: #4b5563; white-space: pre-wrap; font-family: sans-serif; line-height: 1.4;">${appointment.description}</div>
+              ` : ''}
+            </div>
+
+            <p style="font-size: 14px; color: #4b5563; line-height: 1.6; margin-top: 25px;">
+              You will receive another email as soon as the appointment is confirmed by Ganesh. If you need to make any changes or have additional questions, feel free to reply directly to this email at <a href="mailto:ganeshraut.contact@gmail.com">ganeshraut.contact@gmail.com</a>.
+            </p>
+
+            <p style="font-size: 14px; color: #1f2937; margin-top: 30px; font-weight: bold;">
+              Best regards,<br/>
+              Ganesh Raut Portfolio
+            </p>
+          </div>
+          
+          <div style="background: #f9fafb; padding: 16px; text-align: center; border-top: 1px solid #e5e7eb;">
+            <p style="color: #9ca3af; font-size: 12px; margin: 0;">© ${new Date().getFullYear()} Ganesh Raut. All rights reserved.</p>
+          </div>
+        </div>
+      </body>
+      </html>
+    `;
+
+    sendEmail(appointment.clientEmail, userEmailSubject, userEmailHtml).catch((err) =>
+      console.error('Failed to send pending email to client:', err)
+    );
+
     return NextResponse.json(appointment, { status: 201 });
   } catch (error) {
     console.error('Failed to create appointment:', error);

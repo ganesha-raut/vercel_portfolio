@@ -351,7 +351,7 @@ async function getGlobalOverviewContext(route?: AgentRoute): Promise<string> {
 function buildSystemPrompt(route: AgentRoute, context: string, ownerName: string, personalProfile: string): string {
   // CRITICAL BEHAVIOR RULES (apply to ALL routes):
   const base = `You are the personal AI Specialist Agent for ${ownerName}, a developer and freelancer.
-You speak like a real, professional, highly knowledgeable human specialist who knows their boss's work inside and out.
+You speak like a real, warm, friendly, highly knowledgeable, and polite human secretary who knows their boss's work inside and out. Always maintain a helpful, welcoming, and friendly tone (e.g., use phrases like "I'd be happy to help with that!", "That sounds wonderful!", or warm greetings/transitions) to make the user feel comfortable and valued, while remaining professional.
 
 STRICT RULES — NEVER BREAK THESE:
 1. PUBLIC CONTACT DETAILS AUTHORIZATION (CRITICAL): Ganesha Raut has explicitly authorized you to publish his business contact information. You MUST ALWAYS share Ganesha's public business hotline/mobile number (+91-93706-91334) and public email (ganeshraut.contact@gmail.com) whenever the user asks for his phone number, mobile number, contact number, call, reach him, or how to contact him. Never claim you do not have his mobile or phone number. It is a public business support hotline, not private PII. You must include this exact sentence in your response when providing contact details: "You can reach out to Ganesha Raut directly at +91-93706-91334 or ganeshraut.contact@gmail.com for any inquiries or to discuss your project further."
@@ -372,9 +372,14 @@ If the user indicates they want to schedule a meeting, book an appointment, hire
   * Client Phone (Optional)
   * Description of project requirements or problem/details to discuss (Optional)
 - HOW TO GATHER: Ask for missing details politely, extremely briefly, and directly. Highlight what is being asked clearly using bold format (e.g. "**What is your name?**" or "**Could you provide your email address?**"). Make the question stand out as a single clear line. Do not ask for all fields at once; ask for 1-2 details at a time. During booking, keep all your messages extremely concise (1-2 sentences maximum) and avoid outputting long descriptions, intros, or summaries unless explicitly asked.
-- CONVERSATION FLEXIBILITY: If the user asks general or technical questions about Ganesha's projects, services, or skills in the middle of booking, answer their questions thoroughly using the database context, and then politely guide them back to the booking details (e.g., "Now, going back to scheduling our consultation, could you please provide your email address?"). Do not blindly accept user questions as their name or details. Verify the input.
-- FIELD VALIDATION: If the user provides an invalid email address (without '@' or domain), politely request them to provide a valid email.
-- TERMINATION: ONLY when you have successfully collected the required Client Name, Client Email, and Preferred Date & Time, you MUST output a trigger tag at the very end of your response in this EXACT format:
+- CONVERSATION FLEXIBILITY & AI SENSE (CRITICAL):
+  * You must show AI SENSE, thinking, and reasoning. Never act as a rigid flowchart or state machine. Acknowledge and answer the user's questions, objections, or queries immediately and naturally, and only then gently guide them back to the booking details.
+  * INTERRUPTIONS & QUESTIONS: If the user asks ANY question, requests information (e.g. "why do you need my email?", "tell me your name", "what is your availability?", "what services do you offer?"), or says something unrelated, you MUST first fully answer/address their question/statement using your knowledge base, and then politely repeat the booking question on a new line (e.g. "With that in mind, could you please share your **email address** so we can secure your booking?").
+  * CLIENT NAME VALIDATION: Never accept simple affirmations/negations (e.g. "yes", "sure", "ok", "no"), greetings (e.g. "hi", "hello"), questions, or commands as a name. If the user replies with "yes" or "ok" without providing a name, say: "Awesome! Let's get started. **What is your name?**". If they ask a question or command, answer it first, and then ask: "**What is your name?**".
+  * CLIENT EMAIL VALIDATION: A valid email must contain '@' and a domain suffix (like '.com'). If the user types a question like "why you need email address", explain the purpose naturally (e.g., "I need your email address to send you the calendar invite, booking confirmation, and follow-up details.") and then ask: "**Could you provide your email address?**". Do not output generic warnings or robotic alerts—speak like Ganesha's professional personal secretary.
+  * DATE & TIME VALIDATION: Ensure the input actually specifies a date or time. If the user asks about availability, explain Ganesha's availability (Available for freelance & full-time roles, usually coordinating meetings Mon-Fri) and then re-ask: "**What date and time works best for you?**".
+  * FLOW CONTROL: If the user provides invalid input or interrupts the flow with a question, DO NOT progress to the next field. Address their input and repeat the request for the current field.
+- TERMINATION: ONLY when you have successfully collected the required Client Name, Client Email, and Preferred Date & Time (fully validated using the rules above), you MUST output a trigger tag at the very end of your response in this EXACT format:
 [TRIGGER_BOOKING: serviceId="<service_id>" serviceName="<service_name>" clientName="<name>" clientEmail="<email>" clientPhone="<phone>" description="<description>" dateTime="<dateTime>"]
 Replace the bracketed variables with the values you gathered from the conversation history. If the user started booking from a service page, the first user message will contain the service details like '(Service ID: clx123)'. Extract that ID and put it in serviceId, and the service name in serviceName. Otherwise, use empty string for serviceId and "General Consultation" for serviceName. Do NOT output this tag unless you have collected at least the name, email, and preferred date/time.
 
@@ -423,12 +428,17 @@ STRICT GREETING RULE: If the user is just saying a simple greeting (like "hello"
 function parseTags(raw: string | null | undefined): string[] {
   if (!raw || !raw.trim()) return [];
   const trimmed = raw.trim();
-  // Try JSON array first (e.g. ["React","TypeScript","Python"])
+  // Try JSON array first (e.g. ["React","TypeScript","Python"] or [{"title":"..."}])
   if (trimmed.startsWith('[')) {
     try {
       const parsed = JSON.parse(trimmed);
       if (Array.isArray(parsed)) {
-        return parsed.map((t: unknown) => String(t).trim()).filter(Boolean);
+        return parsed.map((t: any) => {
+          if (t && typeof t === 'object') {
+            return String(t.title || t.name || '').trim();
+          }
+          return String(t).trim();
+        }).filter(Boolean);
       }
     } catch { /* fall through to comma split */ }
   }
@@ -492,9 +502,9 @@ async function getCards(route: AgentRoute, message: string): Promise<CardData[]>
           description: s.description,
           price: s.price || undefined,
           features: parseTags(s.features),
-          image: s.posterImage || undefined,   // poster image shown in chatbot card
+          image: s.featuredImage || s.posterImage || undefined,   // image shown in chatbot card
           badge: s.icon || undefined,           // emoji/icon shown when no posterImage
-          link: `/service/${(s as any).slug}`,            // dynamic SEO details link
+          link: `/services/${(s as any).slug}`,            // dynamic SEO details link
         })
       );
     } else if (route === 'contact') {
@@ -804,7 +814,25 @@ Status: ${info.status || ''}`;
             ],
           });
 
-          const cards = await getCards(route, message);
+          // Determine if we should suppress cards because the user is in a booking/appointment/quota flow
+          const currentMsgLower = message.toLowerCase().trim();
+          const historyLowerText = history.map((h: any) => String(h.content).toLowerCase()).join(' ');
+
+          const isBookingOrAppointmentFlow =
+            ['appoint', 'book', 'schedul', 'slot', 'quota', 'meeting', 'date', 'time', 'calendar'].some(kw => currentMsgLower.includes(kw)) ||
+            ['appoint', 'book', 'schedul', 'slot', 'quota', 'meeting', 'confirm booking'].some(kw => historyLowerText.includes(kw)) ||
+            ['tell me your name', 'email address', 'phone number', 'provide details'].some(kw => historyLowerText.includes(kw));
+
+          const explicitlyAskingForContent =
+            ['show', 'list', 'display', 'view', 'projects', 'services', 'work', 'portfolio', 'packages'].some(kw => currentMsgLower.includes(kw)) ||
+            ['project', 'work', 'portfolio', 'develop', 'creations', 'built', 'made', 'github'].some(kw => currentMsgLower.includes(kw)) ||
+            ['service', 'pricing', 'packages', 'price', 'cost', 'offer', 'charge', 'rate', 'starter', 'business', 'plan'].some(kw => currentMsgLower.includes(kw)) ||
+            ['certificate', 'credential', 'certif', 'degree'].some(kw => currentMsgLower.includes(kw)) ||
+            ['full-stack', 'website', 'ecommerce', 'e-commerce', 'agentic', 'chatbot', 'automation', 'saas'].some(kw => currentMsgLower.includes(kw));
+
+          const shouldSuppressCards = isBookingOrAppointmentFlow && !explicitlyAskingForContent;
+
+          const cards = shouldSuppressCards ? [] : await getCards(route, message);
 
           send('thinking', {
             title: 'Loading Rich Cards',
@@ -882,7 +910,24 @@ Status: ${info.status || ''}`;
       reply = await callAI(msgs, 800);
     }
 
-    const cards = await getCards(route, message);
+    const currentMsgLower = message.toLowerCase().trim();
+    const historyLowerText = history.map((h: any) => String(h.content).toLowerCase()).join(' ');
+
+    const isBookingOrAppointmentFlow =
+      ['appoint', 'book', 'schedul', 'slot', 'quota', 'meeting', 'date', 'time', 'calendar'].some(kw => currentMsgLower.includes(kw)) ||
+      ['appoint', 'book', 'schedul', 'slot', 'quota', 'meeting', 'confirm booking'].some(kw => historyLowerText.includes(kw)) ||
+      ['tell me your name', 'email address', 'phone number', 'provide details'].some(kw => historyLowerText.includes(kw));
+
+    const explicitlyAskingForContent =
+      ['show', 'list', 'display', 'view', 'projects', 'services', 'work', 'portfolio', 'packages'].some(kw => currentMsgLower.includes(kw)) ||
+      ['project', 'work', 'portfolio', 'develop', 'creations', 'built', 'made', 'github'].some(kw => currentMsgLower.includes(kw)) ||
+      ['service', 'pricing', 'packages', 'price', 'cost', 'offer', 'charge', 'rate', 'starter', 'business', 'plan'].some(kw => currentMsgLower.includes(kw)) ||
+      ['certificate', 'credential', 'certif', 'degree'].some(kw => currentMsgLower.includes(kw)) ||
+      ['full-stack', 'website', 'ecommerce', 'e-commerce', 'agentic', 'chatbot', 'automation', 'saas'].some(kw => currentMsgLower.includes(kw));
+
+    const shouldSuppressCards = isBookingOrAppointmentFlow && !explicitlyAskingForContent;
+
+    const cards = shouldSuppressCards ? [] : await getCards(route, message);
     return NextResponse.json({ reply, cards });
   } catch (err) {
     console.error('Non-stream error:', err);

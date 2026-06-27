@@ -37,6 +37,15 @@ const nextConfig: any = {
       },
     ],
   },
+  async redirects() {
+    return [
+      {
+        source: '/services/high-performance-full-stack-websites',
+        destination: '/services/full-stack-websites',
+        permanent: true,
+      },
+    ];
+  },
 };
 
 export default nextConfig;

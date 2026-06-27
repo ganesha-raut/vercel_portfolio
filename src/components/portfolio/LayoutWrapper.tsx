@@ -21,9 +21,10 @@ export default function LayoutWrapper({
   initialData: any;
 }) {
   const pathname = usePathname();
-  const isAdminRoute = pathname.startsWith('/admin');
+  const isAdminRoute = pathname.startsWith('/lordthongs');
   const isDetailPage =
     pathname.startsWith('/project/') ||
+    pathname.startsWith('/services/') ||
     pathname.startsWith('/service/') ||
     pathname.startsWith('/certificate/');
 
@@ -67,6 +68,7 @@ export default function LayoutWrapper({
   else if (pathname === '/skills') activeSection = 'skills';
   else if (pathname === '/contact') activeSection = 'contact';
   else if (pathname.startsWith('/project/')) activeSection = 'project-detail';
+  else if (pathname.startsWith('/services/')) activeSection = 'service-detail';
   else if (pathname.startsWith('/service/')) activeSection = 'service-detail';
   else if (pathname.startsWith('/certificate/')) activeSection = 'certificate-detail';
 

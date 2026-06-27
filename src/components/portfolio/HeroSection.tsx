@@ -134,7 +134,7 @@ function FloatingTechIcons({ techStack }: { techStack: Array<{ name: string; ico
 // ─── Main Hero Section ─────────────────────────────────────────────
 
 interface HeroSectionProps {
-  onNavigate: (section: string) => void;
+  onNavigate?: (section: string) => void;
 }
 
 export default function HeroSection({ onNavigate }: HeroSectionProps) {

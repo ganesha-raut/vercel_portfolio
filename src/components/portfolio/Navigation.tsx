@@ -14,6 +14,7 @@ import { cn } from '@/lib/utils';
 import ThemeColorCustomizer from '@/components/portfolio/ThemeColorCustomizer';
 
 import { useRouter } from 'next/navigation';
+import BookServiceButton from '@/components/portfolio/BookServiceButton';
 
 interface NavigationProps {
   activeSection: string;
@@ -189,6 +190,14 @@ export default function Navigation({ activeSection, onSectionChange, selectedPro
                     </Button>
                   </div>
                 )}
+                
+                {/* Book Appointment Button */}
+                <BookServiceButton
+                  serviceId=""
+                  serviceName="General Booking"
+                  label="Book Appointment"
+                  className="bg-gradient-to-r from-violet-600 to-cyan-500 text-white shadow-lg shadow-violet-500/10 hover:shadow-violet-500/25 hover:scale-[1.02] active:scale-[0.98] transition-all rounded-xl ml-3 cursor-pointer text-xs font-semibold px-4 py-2 h-9 shrink-0"
+                />
               </div>
 
               {/* Mobile Menu */}
@@ -262,23 +271,33 @@ export default function Navigation({ activeSection, onSectionChange, selectedPro
                                 window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
                               }}
                               className={cn(
-                                'flex items-center gap-3 px-4 py-3 rounded-xl text-base font-medium transition-all duration-300 w-full text-left',
+                                'flex items-center px-4 py-3 rounded-xl text-base font-medium transition-all duration-300 w-full text-left',
                                 isActive
                                   ? 'bg-primary/10 text-foreground'
                                   : 'text-muted-foreground hover:text-foreground hover:bg-foreground/5'
                               )}
                             >
-                              <div
-                                className={cn(
-                                  'w-1.5 h-1.5 rounded-full transition-colors',
-                                  isActive ? 'bg-cyan-600 dark:bg-cyan-400' : 'bg-muted-foreground/30'
-                                )}
-                              />
                               {item.label}
                             </Link>
                           </motion.div>
                         );
                       })}
+
+                      {/* Book Appointment Button for Mobile */}
+                      <motion.div
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: navItems.length * 0.05 }}
+                        className="mt-4 px-2"
+                      >
+                        <BookServiceButton
+                          serviceId=""
+                          serviceName="General Booking"
+                          label="Book Appointment"
+                          onClick={() => setIsOpen(false)}
+                          className="w-full bg-gradient-to-r from-violet-600 to-cyan-500 text-white shadow-lg shadow-violet-500/10 hover:shadow-violet-500/25 transition-all rounded-xl py-4 text-sm font-semibold cursor-pointer h-11 shrink-0"
+                        />
+                      </motion.div>
                     </div>
                   </SheetContent>
                 </Sheet>

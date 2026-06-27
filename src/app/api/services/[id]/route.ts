@@ -3,26 +3,46 @@ import { db } from '@/lib/db';
 import { safeJsonParse } from '@/lib/json-utils';
 import { getAuthenticatedAdmin, unauthorizedResponse } from '@/lib/admin-auth';
 import { revalidateSection } from '@/lib/cache-utils';
+import { revalidateTag } from 'next/cache';
 
-function parseService(s: {
-  id: string;
-  title: string;
-  description: string;
-  icon: string;
-  posterImage: string;
-  price: string;
-  features: string;
-  popular: boolean;
-  order: number;
-  createdAt: Date;
-  updatedAt: Date;
-}) {
+// ── Helpers ────────────────────────────────────────────────────────────────
+
+function parseService(s: any) {
   return {
     ...s,
-    posterImage: s.posterImage || '',
-    features: safeJsonParse<string[]>(s.features, []),
+    galleryImages: safeJsonParse<string[]>(s.galleryImages, []),
+    heroData: safeJsonParse(s.heroData, {}),
+    features: safeJsonParse(s.features, []),
+    benefits: safeJsonParse(s.benefits, []),
+    process: safeJsonParse(s.process, []),
+    pricingPlans: safeJsonParse(s.pricingPlans, []),
+    techStack: safeJsonParse(s.techStack, []),
+    relatedProjects: safeJsonParse<string[]>(s.relatedProjects, []),
+    serviceTestimonials: safeJsonParse(s.serviceTestimonials, []),
+    faqs: safeJsonParse(s.faqs, []),
+    ctaData: safeJsonParse(s.ctaData, {}),
+    seoJsonLd: safeJsonParse(s.seoJsonLd, {}),
   };
 }
+
+function serializeService(body: any) {
+  const jsonFields = [
+    'galleryImages', 'heroData', 'features', 'benefits', 'process',
+    'pricingPlans', 'techStack', 'relatedProjects', 'serviceTestimonials',
+    'faqs', 'ctaData', 'seoJsonLd',
+  ];
+  const data: any = { ...body };
+  for (const field of jsonFields) {
+    if (field in data) {
+      data[field] = typeof data[field] === 'string'
+        ? data[field]
+        : JSON.stringify(data[field] ?? (field.endsWith('Data') ? {} : []));
+    }
+  }
+  return data;
+}
+
+// ── GET /api/services/[id] ─────────────────────────────────────────────────
 
 export async function GET(
   request: Request,
@@ -31,11 +51,9 @@ export async function GET(
   try {
     const { id } = await params;
     const service = await db.service.findUnique({ where: { id } });
-
     if (!service) {
       return NextResponse.json({ error: 'Service not found' }, { status: 404 });
     }
-
     return NextResponse.json(parseService(service));
   } catch (error) {
     console.error('Failed to fetch service:', error);
@@ -43,17 +61,7 @@ export async function GET(
   }
 }
 
-function slugify(text: string): string {
-  return text
-    .toString()
-    .toLowerCase()
-    .trim()
-    .replace(/\s+/g, '-')
-    .replace(/[^\w\-]+/g, '')
-    .replace(/\-\-+/g, '-')
-    .replace(/^-+/, '')
-    .replace(/-+$/, '');
-}
+// ── PUT /api/services/[id] ─────────────────────────────────────────────────
 
 export async function PUT(
   request: Request,
@@ -65,67 +73,62 @@ export async function PUT(
 
     const { id } = await params;
     const body = await request.json();
+    const serialized = serializeService(body);
 
     const existing = await db.service.findUnique({ where: { id } });
     if (!existing) {
       return NextResponse.json({ error: 'Service not found' }, { status: 404 });
     }
 
-    const updateData: Record<string, unknown> = {};
-    const allowedFields = [
-      'title',
-      'description',
-      'icon',
-      'posterImage',
-      'price',
-      'popular',
-      'order',
-      'seoTitle',
-      'seoDescription',
-      'seoKeywords',
+    const updateData: any = {};
+
+    // Direct scalar fields
+    const directFields = [
+      'title', 'shortDescription', 'longDescription', 'category', 'icon',
+      'featuredImage', 'video', 'badge', 'isPopular', 'order', 'status',
+      'startingPrice', 'currency', 'deliveryTime',
+      'seoTitle', 'seoDescription', 'seoKeywords', 'seoCanonical',
+      'seoOgImage', 'seoTwitterCard', 'seoRobots',
     ];
-
-    for (const field of allowedFields) {
-      if (body[field] !== undefined) {
-        updateData[field] = body[field];
-      }
+    for (const f of directFields) {
+      if (f in serialized) updateData[f] = serialized[f];
     }
 
-    // Handle slug update with uniqueness checks
-    if (body.slug !== undefined) {
-      const cleanSlug = slugify(body.slug || body.title || existing.title);
-      if (!cleanSlug) {
-        return NextResponse.json({ error: 'A valid slug could not be generated' }, { status: 400 });
-      }
-      const duplicate = await db.service.findFirst({
-        where: {
-          slug: cleanSlug,
-          id: { not: id },
-        },
-      });
-      if (duplicate) {
-        return NextResponse.json({ error: 'Slug must be unique. This slug is already in use.' }, { status: 400 });
-      }
-      updateData.slug = cleanSlug;
+    // Sync legacy fields
+    if ('shortDescription' in serialized) updateData.description = serialized.shortDescription;
+    if ('featuredImage' in serialized) updateData.posterImage = serialized.featuredImage;
+    if ('startingPrice' in serialized) updateData.price = serialized.startingPrice;
+    if ('isPopular' in serialized) updateData.popular = serialized.isPopular;
+
+    // JSON fields
+    const jsonFields = [
+      'galleryImages', 'heroData', 'features', 'benefits', 'process',
+      'pricingPlans', 'techStack', 'relatedProjects', 'serviceTestimonials',
+      'faqs', 'ctaData', 'seoJsonLd',
+    ];
+    for (const f of jsonFields) {
+      if (f in serialized) updateData[f] = serialized[f];
     }
 
-    if (body.features !== undefined) {
-      updateData.features = Array.isArray(body.features) ? JSON.stringify(body.features) : body.features;
+    // Handle publishedAt timestamp
+    if (serialized.status === 'published' && !existing.publishedAt) {
+      updateData.publishedAt = new Date();
     }
 
-    const service = await db.service.update({
-      where: { id },
-      data: updateData,
-    });
+    const updated = await db.service.update({ where: { id }, data: updateData });
 
     revalidateSection('SERVICES');
+    // @ts-ignore
+    revalidateTag(`service-${existing.slug}`);
 
-    return NextResponse.json(parseService(service));
+    return NextResponse.json(parseService(updated));
   } catch (error) {
     console.error('Failed to update service:', error);
     return NextResponse.json({ error: 'Failed to update service' }, { status: 500 });
   }
 }
+
+// ── DELETE /api/services/[id] ──────────────────────────────────────────────
 
 export async function DELETE(
   request: Request,
@@ -136,17 +139,17 @@ export async function DELETE(
     if (!admin) return unauthorizedResponse();
 
     const { id } = await params;
-
     const existing = await db.service.findUnique({ where: { id } });
     if (!existing) {
       return NextResponse.json({ error: 'Service not found' }, { status: 404 });
     }
 
     await db.service.delete({ where: { id } });
-
     revalidateSection('SERVICES');
+    // @ts-ignore
+    revalidateTag(`service-${existing.slug}`);
 
-    return NextResponse.json({ message: 'Service deleted successfully' });
+    return NextResponse.json({ success: true });
   } catch (error) {
     console.error('Failed to delete service:', error);
     return NextResponse.json({ error: 'Failed to delete service' }, { status: 500 });

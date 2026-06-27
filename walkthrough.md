@@ -117,10 +117,26 @@ We implemented three critical performance and bug-fixing refinements to address 
 
 ---
 
-## 🚀 Production Deployment Published!
-We pushed all our committed configurations, SSG engines, and performance refactors directly to the main branch on GitHub:
-```bash
-To https://github.com/ganesha-raut/vercel_portfolio.git
-   28724c0..f4b5b42  main -> main
-```
-Vercel is now automatically rebuilding your portfolio. All modifications are active, and both page switches and chatbot submissions react instantly without any lag!
+## 🚀 Appointment Chatbot & Booking System Polish
+
+We have completed the requested improvements for your services page links, direct appointment form, and email notification flows:
+
+### 1. Fixed "Learn More" 404 Links
+- **Problem**: Clicking the "Learn More" button on service cards in the homepage pointed to the legacy `/service/[slug]` route, leading to a 404 error.
+- **Solution**: Changed all occurrences of `/service/[slug]` in card links (including the homepage service card and chatbot's service card generator API) to point to the correct, SEO-optimized `/services/[slug]` route.
+- **Result**: "Learn More" button links resolve instantly without any 404 routing errors.
+
+### 2. Dual Booking Modes (Direct Form vs. Conversational AI)
+- **Problem**: Users clicking "Book Service" or "Get Started" from service detail pages had to undergo a slow, step-by-step chat conversation to input basic data.
+- **Solution**: Created a hybrid flow in the `AIChatbot.tsx` component:
+  - **Direct Form**: If the booking flow is triggered with a specific `serviceId` (e.g. from the pricing section or floating CTA on a service page), the chatbot window instantly displays a beautiful, integrated, glassmorphic **Direct Booking Form** to directly gather their Name, Email, Phone, Preferred Date & Time, and Notes.
+  - **Conversational AI**: If users request a booking generically via chat (e.g. typing "I want to schedule a call"), the chatbot acts as the AI Secretary and converses with them step-by-step to gather their contact information.
+- **Result**: Extremely clean UX that gathers details instantly when a specific service is selected, but keeps conversational flexibility for general consultations.
+
+### 3. Comprehensive User & Admin Email Flows
+- **Problem**: Users did not receive any email verification when booking an appointment, and confirmation alerts were only semi-integrated.
+- **Solution**:
+  - **Creation Email (Pending)**: When an appointment is submitted (either via direct form or conversational AI), `POST /api/appointments` now fires a beautiful **Booking Received** HTML email directly to the client's email address, displaying a `Pending Confirmation` status and review notes.
+  - **Notification to Admin**: Simultaneously, the admin receives a structured request email detailing the service, date/time, and client information.
+  - **Confirmation Email**: Once the admin reviews the request in the admin panel and clicks **Confirm** (or **Reject**), the system triggers a PUT request that sends a dynamic confirmation email containing the admin's reply message directly to the client.
+- **Result**: Transparent, end-to-end communication status for both you and your clients!

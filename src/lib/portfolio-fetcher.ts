@@ -5,7 +5,19 @@ import { CACHE_TAGS } from '@/lib/cache-utils';
 
 const CACHE_TTL = 3600;
 
-export const getCachedProjects = unstable_cache(
+// Helper to bypass cache in development mode to avoid stale/empty cache states
+function cacheWrapper<T extends (...args: any[]) => Promise<any>>(
+  fn: T,
+  keyParts: string[],
+  options: { tags: string[]; revalidate: number }
+): T {
+  if (process.env.NODE_ENV === 'development') {
+    return fn;
+  }
+  return unstable_cache(fn, keyParts, options) as unknown as T;
+}
+
+export const getCachedProjects = cacheWrapper(
   async () => {
     const projects = await db.project.findMany({ orderBy: { order: 'asc' } });
     return projects.map((p) => ({
@@ -19,7 +31,7 @@ export const getCachedProjects = unstable_cache(
   { tags: [CACHE_TAGS.PROJECTS], revalidate: CACHE_TTL }
 );
 
-export const getCachedSkills = unstable_cache(
+export const getCachedSkills = cacheWrapper(
   async () => {
     const skills = await db.skill.findMany({ orderBy: [{ category: 'asc' }, { order: 'asc' }] });
     const skillCategories = skills.reduce((acc: Record<string, any[]>, skill: any) => {
@@ -35,43 +47,74 @@ export const getCachedSkills = unstable_cache(
   { tags: [CACHE_TAGS.SKILLS], revalidate: CACHE_TTL }
 );
 
-export const getCachedCertificates = unstable_cache(
+export const getCachedCertificates = cacheWrapper(
   async () => db.certificate.findMany({ orderBy: { order: 'asc' } }),
   ['portfolio-certificates'],
   { tags: [CACHE_TAGS.CERTIFICATES], revalidate: CACHE_TTL }
 );
 
-export const getCachedServices = unstable_cache(
+function parseService(s: any) {
+  return {
+    ...s,
+    galleryImages: safeJsonParse<string[]>(s.galleryImages, []),
+    heroData: safeJsonParse(s.heroData, {}),
+    features: safeJsonParse(s.features, []),
+    benefits: safeJsonParse(s.benefits, []),
+    process: safeJsonParse(s.process, []),
+    pricingPlans: safeJsonParse(s.pricingPlans, []),
+    techStack: safeJsonParse(s.techStack, []),
+    relatedProjects: safeJsonParse<string[]>(s.relatedProjects, []),
+    serviceTestimonials: safeJsonParse(s.serviceTestimonials, []),
+    faqs: safeJsonParse(s.faqs, []),
+    ctaData: safeJsonParse(s.ctaData, {}),
+    seoJsonLd: safeJsonParse(s.seoJsonLd, {}),
+  };
+}
+
+export const getCachedServices = cacheWrapper(
   async () => {
     const services = await db.service.findMany({ orderBy: { order: 'asc' } });
-    return services.map((s) => ({
-      ...s,
-      features: safeJsonParse<string[]>(s.features, []),
-    }));
+    return services.map(parseService);
   },
   ['portfolio-services'],
   { tags: [CACHE_TAGS.SERVICES], revalidate: CACHE_TTL }
 );
 
-export const getCachedTestimonials = unstable_cache(
+const getCachedServiceBySlugFetcher = cacheWrapper(
+  async (slug: string) => {
+    console.log(`[DEBUG FETCH] Querying DB for service slug: "${slug}"`);
+    const s = await db.service.findUnique({ where: { slug } });
+    console.log(`[DEBUG FETCH] Result for slug "${slug}":`, s ? `Found (ID: ${s.id}, Title: ${s.title})` : 'Not Found');
+    if (!s) return null;
+    return parseService(s);
+  },
+  ['portfolio-service-detail'],
+  { tags: [CACHE_TAGS.SERVICE_DETAIL], revalidate: CACHE_TTL }
+);
+
+export const getCachedServiceBySlug = (slug: string) => {
+  return getCachedServiceBySlugFetcher(slug);
+};
+
+export const getCachedTestimonials = cacheWrapper(
   async () => db.testimonial.findMany({ where: { status: 'approved' }, orderBy: { createdAt: 'desc' } }),
   ['portfolio-testimonials'],
   { tags: [CACHE_TAGS.TESTIMONIALS], revalidate: CACHE_TTL }
 );
 
-export const getCachedSocialLinks = unstable_cache(
+export const getCachedSocialLinks = cacheWrapper(
   async () => db.socialLink.findMany({ where: { visible: true }, orderBy: { order: 'asc' } }),
   ['portfolio-socialLinks'],
   { tags: [CACHE_TAGS.SOCIAL_LINKS], revalidate: CACHE_TTL }
 );
 
-export const getCachedTimeline = unstable_cache(
+export const getCachedTimeline = cacheWrapper(
   async () => db.timeline.findMany({ orderBy: { order: 'asc' } }),
   ['portfolio-timeline'],
   { tags: [CACHE_TAGS.TIMELINE], revalidate: CACHE_TTL }
 );
 
-export const getCachedSiteConfig = unstable_cache(
+export const getCachedSiteConfig = cacheWrapper(
   async () => {
     const siteConfigs = await db.siteConfig.findMany();
     const configMap: Record<string, unknown> = {};

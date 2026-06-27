@@ -38,9 +38,11 @@ export async function generateQRCodeDataURL(uri: string): Promise<string> {
 /**
  * Verify a TOTP token against a secret
  */
-export function verifyTOTP(token: string, secret: string): boolean {
+export function verifyTOTP(token: string | number, secret: string): boolean {
   try {
-    const result = verifySync({ token, secret });
+    const tokenStr = String(token).trim().replace(/\s+/g, '');
+    // @ts-ignore
+    const result = verifySync({ token: tokenStr, secret, window: 2 });
     return !!result?.valid;
   } catch (error) {
     console.error('TOTP verification failed:', error);

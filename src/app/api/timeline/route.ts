@@ -22,7 +22,7 @@ export async function POST(request: Request) {
     if (!admin) return unauthorizedResponse();
 
     const body = await request.json();
-    const { year, title, description, order } = body;
+    const { year, title, description, achievements, skills, order } = body;
 
     if (!year || !title || !description) {
       return NextResponse.json({ error: 'year, title, and description are required' }, { status: 400 });
@@ -33,6 +33,8 @@ export async function POST(request: Request) {
         year,
         title,
         description,
+        achievements: achievements || '[]',
+        skills: skills || '[]',
         order: order ?? 0,
       },
     });

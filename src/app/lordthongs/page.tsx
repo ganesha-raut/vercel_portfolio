@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 
 export async function generateMetadata(): Promise<Metadata> {
   return {
-    title: 'Admin Dashboard | Ganesh Raut Portfolio',
+    title: 'Admin Control Center | Ganesh Raut Portfolio',
     robots: { index: false, follow: false },
   };
 }

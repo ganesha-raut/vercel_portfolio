@@ -22,7 +22,7 @@ export default function HomeClient() {
     const checkHash = () => {
       const hash = window.location.hash.replace('#', '');
       if (hash === 'lordthongs' || hash === 'admin') {
-        router.push('/admin');
+        router.push('/lordthongs');
       }
     };
     checkHash();

@@ -11,6 +11,7 @@ export const CACHE_TAGS = {
   SKILLS: 'skills',
   CERTIFICATES: 'certificates',
   SERVICES: 'services',
+  SERVICE_DETAIL: 'service-detail',
   TESTIMONIALS: 'testimonials',
   TIMELINE: 'timeline',
   SOCIAL_LINKS: 'socialLinks',

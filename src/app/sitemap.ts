@@ -76,7 +76,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
     // Dynamic service URLs
     const serviceUrls: MetadataRoute.Sitemap = services.map((service) => ({
-      url: `${baseUrl}/service/${service.slug}`,
+      url: `${baseUrl}/services/${service.slug}`,
       lastModified: service.updatedAt || new Date(),
       changeFrequency: 'monthly' as const,
       priority: 0.7,
