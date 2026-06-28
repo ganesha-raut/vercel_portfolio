@@ -301,8 +301,8 @@ async function getGlobalOverviewContext(route?: AgentRoute): Promise<string> {
     const isRestricted = route === 'general' || route === 'contact';
     const [configs, projects, services, socials] = await Promise.all([
       db.siteConfig.findMany({ where: { key: 'personalInfo' } }),
-      isRestricted ? Promise.resolve([]) : db.project.findMany({ select: { id: true, title: true, techStack: true, category: true, description: true } }),
-      isRestricted ? Promise.resolve([]) : db.service.findMany({ select: { id: true, title: true, price: true, description: true } }),
+      isRestricted ? Promise.resolve([]) : db.project.findMany({ select: { id: true, slug: true, title: true, techStack: true, category: true, description: true } }),
+      isRestricted ? Promise.resolve([]) : db.service.findMany({ select: { id: true, slug: true, title: true, price: true, description: true } }),
       db.socialLink.findMany({ where: { visible: true } }),
     ]);
 
@@ -329,14 +329,14 @@ async function getGlobalOverviewContext(route?: AgentRoute): Promise<string> {
       lines.push('\nProjects Available:');
       projects.forEach((p) => {
         const stack = parseTags(p.techStack).join(', ');
-        lines.push(`  - Project: "${p.title}" (${p.category}) | Tech Stack: ${stack} | Link: /projects/${p.id} | Description: ${p.description}`);
+        lines.push(`  - Project: "${p.title}" (${p.category}) | Tech Stack: ${stack} | Link: /project/${p.slug} | Description: ${p.description}`);
       });
     }
 
     if (services.length > 0) {
       lines.push('\nServices Offered:');
       services.forEach((s) => {
-        lines.push(`  - Service: "${s.title}" starting at ${s.price || 'flexible rates'} | Link: /services/${s.id} | Description: ${s.description}`);
+        lines.push(`  - Service: "${s.title}" starting at ${s.price || 'flexible rates'} | Link: /services/${s.slug} | Description: ${s.description}`);
       });
     }
 
@@ -394,7 +394,7 @@ You have access to real, deep database context about ${ownerName} below. Leverag
 DATA:
 ${context}
 
-When asked about projects: Provide a deep, comprehensive overview of ${ownerName}'s technical projects, including key architectural decisions, tech stacks, and features. Always mention their indexable details URLs (like /projects/[id]) so search engines and users can access them directly.
+When asked about projects: Provide a deep, comprehensive overview of ${ownerName}'s technical projects, including key architectural decisions, tech stacks, and features. Always mention their indexable details URLs (like /project/[slug]) so search engines and users can access them directly.
 When asked about skills: Deliver a detailed technical synthesis of ${ownerName}'s skills grouped by category, highlighting proficiency levels, relevant frameworks, and experience.
 When asked about certificates: Detail the credentials, their issuers, and technical relevance.`,
 
@@ -403,7 +403,7 @@ When asked about certificates: Detail the credentials, their issuers, and techni
 DATA:
 ${context}
 
-When asked about services: Provide an in-depth breakdown of ${ownerName}'s freelance services, starting rates, standard deliverables, and technical implementation details. Always mention their indexable details URLs (like /services/[id]) so search engines and users can access them. Use tables or lists to structure the services clearly.`,
+When asked about services: Provide an in-depth breakdown of ${ownerName}'s freelance services, starting rates, standard deliverables, and technical implementation details. Always mention their indexable details URLs (like /services/[slug]) so search engines and users can access them. Use tables or lists to structure the services clearly.`,
 
     contact: `${base}
 

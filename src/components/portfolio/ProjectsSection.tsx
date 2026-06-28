@@ -270,11 +270,18 @@ function ProjectCard({
 
       {/* Content */}
       <div className="p-5">
-        <h3 
-          className="text-lg font-bold text-foreground mb-2 group-hover:dark:text-violet-400 group-hover:text-violet-600 transition-colors cursor-pointer"
-          onClick={(e) => { e.stopPropagation(); onSelect(); }}
-        >
-          {initialProject.title}
+        <h3 className="text-lg font-bold text-foreground mb-2 group-hover:dark:text-violet-400 group-hover:text-violet-600 transition-colors">
+          <Link
+            href={`/project/${initialProject.slug || initialProject.id}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              try {
+                fetch(API.PROJECT_VIEW(initialProject.id), { method: 'POST' });
+              } catch {}
+            }}
+          >
+            {initialProject.title}
+          </Link>
         </h3>
 
         <p className="text-sm text-muted-foreground line-clamp-2 mb-4 leading-relaxed">
@@ -333,13 +340,19 @@ function ProjectCard({
                 <ExternalLink className="size-3" />
               </a>
             )}
-            <button
-              onClick={(e) => { e.stopPropagation(); onSelect(); }}
-              className="text-xs dark:text-violet-400 text-violet-600 hover:dark:text-violet-300 hover:text-violet-700 transition-colors font-medium flex items-center gap-1 cursor-pointer bg-transparent border-0 p-0"
+            <Link
+              href={`/project/${initialProject.slug || initialProject.id}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                try {
+                  fetch(API.PROJECT_VIEW(initialProject.id), { method: 'POST' });
+                } catch {}
+              }}
+              className="text-xs dark:text-violet-400 text-violet-600 hover:dark:text-violet-300 hover:text-violet-700 transition-colors font-medium flex items-center gap-1 cursor-pointer"
             >
               Details
               <ExternalLink className="size-3" />
-            </button>
+            </Link>
           </div>
         </div>
       </div>

@@ -20,14 +20,14 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "https://ganeshraut.vercel.app"),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "https://ganesharaut.in"),
   title: {
     default: "Ganesh Raut | Full Stack AI Developer",
     template: "%s | Ganesh Raut Portfolio",
   },
   description: "Passionate Full Stack AI Developer building intelligent web applications, machine learning solutions, and modern user interfaces. Available for freelance & full-time roles.",
   keywords: ["Full Stack Developer", "AI Developer", "React", "Next.js", "TypeScript", "Python", "Machine Learning", "Portfolio", "Web Development", "Freelance Developer", "MERN Stack", "ChatGPT", "LLM"],
-  authors: [{ name: "Ganesh Raut", url: "https://ganeshraut.vercel.app/" }],
+  authors: [{ name: "Ganesh Raut", url: "https://ganesharaut.in/" }],
   creator: "Ganesh Raut",
   publisher: "Ganesh Raut",
   robots: {
@@ -42,7 +42,12 @@ export const metadata: Metadata = {
     },
   },
   icons: {
-    icon: "/favicon.png",
+    icon: [
+      { url: "/favicon.png", type: "image/png" },
+      { url: "/favicon.ico", type: "image/x-icon" },
+    ],
+    shortcut: "/favicon.png",
+    apple: "/favicon.png",
   },
   openGraph: {
     title: "Ganesh Raut | Full Stack AI Developer",
@@ -97,7 +102,7 @@ export default async function RootLayout({
               "@type": "Person",
               "name": "Ganesh Raut",
               "jobTitle": "Full Stack AI Developer",
-              "url": "https://ganeshraut.vercel.app/",
+              "url": "https://ganesharaut.in/",
               "sameAs": [
                 "https://github.com/ganesh",
                 "https://linkedin.com/in/ganesh",

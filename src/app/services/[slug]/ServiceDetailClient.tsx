@@ -837,10 +837,10 @@ export default function ServiceDetailClient({ service }: ServiceDetailClientProp
       </div>
 
       <HeroSection service={service} />
+      <PricingSection service={service} />
       <FeaturesSection service={service} />
       <BenefitsSection service={service} />
       <ProcessSection service={service} />
-      <PricingSection service={service} />
       <TechStackSection service={service} />
       <RelatedProjectsSection service={service} projects={relatedProjects} />
       <TestimonialsSection service={service} />

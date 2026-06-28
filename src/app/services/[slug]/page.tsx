@@ -5,7 +5,7 @@ import Navigation from '@/components/portfolio/Navigation';
 import Footer from '@/components/portfolio/Footer';
 import ServiceDetailClient from './ServiceDetailClient';
 
-const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://ganeshraut.vercel.app';
+const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://ganesharaut.in';
 
 export async function generateStaticParams() {
   try {
@@ -16,25 +16,9 @@ export async function generateStaticParams() {
   }
 }
 
-export async function generateMetadata(
-  { params }: { params: Promise<{ slug: string }> }
-): Promise<Metadata> {
-  const { slug } = await params;
-  const service = await getCachedServiceBySlug(slug);
-
-  if (!service) {
-    return { title: 'Service Not Found' };
-  }
-
-  const s = service as any;
-  const canonical = s.seoCanonical || `${BASE_URL}/services/${s.slug}`;
-  const title = s.seoTitle || `${s.title} | Ganesh Raut`;
+function getServiceSchemas(s: any, canonical: string) {
   const description = s.seoDescription || s.shortDescription || s.description || '';
-  const ogImage = s.seoOgImage || s.featuredImage || s.posterImage;
-  const keywords = s.seoKeywords ? s.seoKeywords.split(',').map((k: string) => k.trim()) : [];
-
-  // JSON-LD schemas
-  const schemas = [
+  return [
     {
       '@context': 'https://schema.org',
       '@type': 'BreadcrumbList',
@@ -74,6 +58,24 @@ export async function generateMetadata(
     }] : []),
     ...(s.seoJsonLd && Object.keys(s.seoJsonLd).length ? [s.seoJsonLd] : []),
   ];
+}
+
+export async function generateMetadata(
+  { params }: { params: Promise<{ slug: string }> }
+): Promise<Metadata> {
+  const { slug } = await params;
+  const service = await getCachedServiceBySlug(slug);
+
+  if (!service) {
+    return { title: 'Service Not Found' };
+  }
+
+  const s = service as any;
+  const canonical = s.seoCanonical || `${BASE_URL}/services/${s.slug}`;
+  const title = s.seoTitle || `${s.title} | Ganesh Raut`;
+  const description = s.seoDescription || s.shortDescription || s.description || '';
+  const ogImage = s.seoOgImage || s.featuredImage || s.posterImage;
+  const keywords = s.seoKeywords ? s.seoKeywords.split(',').map((k: string) => k.trim()) : [];
 
   return {
     title,
@@ -96,9 +98,6 @@ export async function generateMetadata(
       title,
       description,
       images: ogImage ? [ogImage] : [],
-    },
-    other: {
-      'application/ld+json': JSON.stringify(schemas),
     },
   };
 }
@@ -132,8 +131,16 @@ export default async function ServiceDetailPage(
     allServices: allServices as any[],
   };
 
+  const canonical = s.seoCanonical || `${BASE_URL}/services/${s.slug}`;
+  const schemas = getServiceSchemas(s, canonical);
+
   return (
     <div className="min-h-screen bg-slate-950 flex flex-col">
+      {/* Inject Structured Data directly as a script tag */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(schemas) }}
+      />
       <Navigation activeSection="" />
       <main className="flex-1 pt-16">
         <ServiceDetailClient service={enrichedService as any} />

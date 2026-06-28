@@ -7,7 +7,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const info = data?.siteConfig?.personalInfo as any;
   const name = info?.name || 'Ganesh Raut';
   const description = info?.title || 'Full Stack AI Developer Portfolio';
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://ganeshraut.vercel.app';
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://ganesharaut.in';
 
   return {
     title: `${name} | Portfolio`,

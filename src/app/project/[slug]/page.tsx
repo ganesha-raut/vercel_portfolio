@@ -34,7 +34,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const keywords = project.seoKeywords 
     ? project.seoKeywords.split(',').map((k) => k.trim())
     : [project.title, 'Ganesh Raut Project', 'AI Portfolio', 'Full Stack AI Developer'];
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://ganeshraut.vercel.app';
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://ganesharaut.in';
   const canonical = `${baseUrl}/project/${slug}`;
 
   return {
@@ -92,7 +92,7 @@ export default async function ProjectPage({ params }: PageProps) {
       '@type': 'Person',
       'name': 'Ganesh Raut',
       'jobTitle': 'Full Stack AI Developer',
-      'url': 'https://ganeshraut.vercel.app'
+      'url': 'https://ganesharaut.in'
     }
   };
 

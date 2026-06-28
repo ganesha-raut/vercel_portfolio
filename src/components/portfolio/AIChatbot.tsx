@@ -76,7 +76,7 @@ function MarkdownBlock({ text, isUser = false }: MarkdownProps) {
             if (parsed.hostname.includes('github.com')) label = "GitHub Profile 🔗";
             else if (parsed.hostname.includes('linkedin.com')) label = "LinkedIn Profile 🔗";
             else if (parsed.hostname.includes('twitter.com') || parsed.hostname.includes('x.com')) label = "Twitter / X Profile 🔗";
-            else if (parsed.hostname.includes('vercel.app') || parsed.hostname.includes('ganeshraut')) label = "Portfolio Link 🔗";
+            else if (parsed.hostname.includes('vercel.app') || parsed.hostname.includes('ganeshraut') || parsed.hostname.includes('ganesharaut')) label = "Portfolio Link 🔗";
             else label = `Visit Website (${parsed.hostname}) 🔗`;
           } catch {
             label = "Click Here 🔗";

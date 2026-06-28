@@ -2,7 +2,7 @@ import { MetadataRoute } from 'next';
 import { db as prisma } from '@/lib/db';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://ganeshraut.vercel.app';
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://ganesharaut.in';
 
   try {
     // Fetch all projects for dynamic URLs
