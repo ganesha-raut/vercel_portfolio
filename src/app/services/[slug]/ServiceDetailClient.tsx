@@ -195,12 +195,12 @@ function FeaturesSection({ service }: { service: Service }) {
     <section id="features" className="py-20 px-4 bg-white/[0.01] border-t border-white/5">
       <div className="container mx-auto max-w-7xl">
         <SectionHeading badge="✨ What You Get" title="Everything Included" subtitle="A comprehensive suite of features delivered with every project." />
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div className="flex flex-wrap gap-5 justify-center w-full">
           {features.map((feature: any, i) => (
             <motion.div
               key={i}
               {...stagger(i * 0.06)}
-              className="group relative rounded-2xl border border-white/8 bg-slate-900/50 backdrop-blur-sm p-6 hover:border-violet-500/30 hover:bg-slate-900/80 transition-all duration-300 hover:shadow-lg hover:shadow-violet-500/5"
+              className="flex-1 min-w-[300px] max-w-full group relative rounded-2xl border border-white/8 bg-slate-900/50 backdrop-blur-sm p-6 hover:border-violet-500/30 hover:bg-slate-900/80 transition-all duration-300 hover:shadow-lg hover:shadow-violet-500/5"
             >
               <div className="text-4xl mb-4 transition-transform duration-300 group-hover:scale-110">
                 {typeof feature === 'string' ? '✅' : (feature.icon || '✅')}
@@ -230,12 +230,12 @@ function BenefitsSection({ service }: { service: Service }) {
     <section className="py-20 px-4">
       <div className="container mx-auto max-w-7xl">
         <SectionHeading badge="🎁 Benefits" title="Why Choose This Service" subtitle="The advantages that set this service apart from the rest." />
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div className="flex flex-wrap gap-5 justify-center w-full">
           {benefits.map((benefit: any, i) => (
             <motion.div
               key={i}
               {...stagger(i * 0.08)}
-              className="relative rounded-2xl border border-white/8 bg-gradient-to-b from-slate-900/60 to-slate-900/30 p-6 text-center group hover:border-violet-500/30 transition-all duration-300"
+              className="flex-1 min-w-[260px] max-w-full relative rounded-2xl border border-white/8 bg-gradient-to-b from-slate-900/60 to-slate-900/30 p-6 text-center group hover:border-violet-500/30 transition-all duration-300"
             >
               <div className="size-14 rounded-2xl bg-violet-600/10 border border-violet-500/20 flex items-center justify-center text-3xl mx-auto mb-4 group-hover:scale-110 transition-transform duration-300">
                 {benefit.icon || '🎁'}
@@ -307,7 +307,13 @@ function PricingSection({ service }: { service: Service }) {
     <section className="py-20 px-4">
       <div className="container mx-auto max-w-7xl">
         <SectionHeading badge="💰 Pricing" title="Transparent Pricing" subtitle="No hidden fees. Choose the plan that fits your needs." />
-        <div className={`grid gap-6 ${plans.length === 1 ? 'max-w-sm mx-auto' : plans.length === 2 ? 'sm:grid-cols-2 max-w-3xl mx-auto' : 'sm:grid-cols-2 lg:grid-cols-3'}`}>
+        <div className={`grid gap-6 w-full ${
+          plans.length === 1 
+            ? 'grid-cols-1 max-w-3xl mx-auto' 
+            : plans.length === 2 
+              ? 'grid-cols-1 sm:grid-cols-2 max-w-5xl mx-auto' 
+              : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3'
+        }`}>
           {plans.map((plan: any, i) => (
             <motion.div
               key={i}
@@ -316,7 +322,7 @@ function PricingSection({ service }: { service: Service }) {
                 plan.popular
                   ? 'border-violet-500/50 bg-gradient-to-b from-violet-600/10 to-slate-900/80 shadow-xl shadow-violet-500/10 md:scale-[1.05] z-10'
                   : 'border-white/10 bg-slate-900/50 hover:border-white/20'
-              }`}
+              } ${plans.length === 4 && i === 3 ? 'lg:col-span-3 col-span-1' : ''}`}
             >
               {plan.popular && (
                 <div className="absolute -top-3 left-1/2 -translate-x-1/2">
@@ -428,12 +434,12 @@ function RelatedProjectsSection({ service, projects }: { service: Service; proje
     <section className="py-20 px-4">
       <div className="container mx-auto max-w-7xl">
         <SectionHeading badge="📂 Portfolio" title="Related Projects" subtitle="Real-world examples of this service in action." />
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div className="flex flex-wrap gap-5 justify-center w-full">
           {projects.map((project, i) => (
             <motion.div
               key={project.id}
               {...stagger(i * 0.1)}
-              className="group rounded-2xl border border-white/8 bg-slate-900/50 overflow-hidden hover:border-violet-500/30 transition-all duration-300 hover:shadow-xl hover:shadow-violet-500/5"
+              className="flex-1 min-w-[300px] max-w-full group rounded-2xl border border-white/8 bg-slate-900/50 overflow-hidden hover:border-violet-500/30 transition-all duration-300 hover:shadow-xl hover:shadow-violet-500/5"
             >
               {project.image && (
                 <div className="relative h-44 overflow-hidden">

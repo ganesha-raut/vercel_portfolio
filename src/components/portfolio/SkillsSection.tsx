@@ -70,12 +70,19 @@ export default function SkillsSection() {
     return { category: cat.name, level: avg || 0, fullMark: 100 };
   });
 
+  const [activeTab, setActiveTab] = useState('');
   const [hoveredSkill, setHoveredSkill] = useState<string | null>(null);
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  useEffect(() => {
+    if (skillCategories.length > 0 && !activeTab) {
+      setActiveTab(skillCategories[0].name);
+    }
+  }, [skillCategories, activeTab]);
 
   // Skeleton while loading and no data
   if (portfolioData?.loading && skillCategories.length === 0) {
@@ -114,21 +121,33 @@ export default function SkillsSection() {
           transition={{ duration: 0.6, delay: 0.2 }}
         >
       {skillCategories.length > 0 ? (
-          <Tabs defaultValue={skillCategories[0]?.name ?? ''} className="w-full">
-            {/* Tab triggers with glassmorphism */}
-            <div className="flex justify-start sm:justify-center mb-10 overflow-x-auto px-1 pb-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              <TabsList className="glass gap-1 p-1.5 flex-nowrap min-w-0">
-                {skillCategories.map((category) => (
-                  <TabsTrigger
-                    key={category.name}
-                    value={category.name}
-                    className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-600 data-[state=active]:to-cyan-600 data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-purple-500/20 px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all duration-300 whitespace-nowrap"
-                  >
-                    <span className="mr-1.5"><TechIcon name={category.name} size={14} fallback={category.icon} /></span>
-                    {category.name}
-                  </TabsTrigger>
-                ))}
-              </TabsList>
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+            {/* Custom premium sliding category tab triggers */}
+            <div className="flex justify-center mb-12 px-2">
+              <div className="flex flex-wrap justify-center gap-2.5 p-2 rounded-2xl bg-slate-900/40 border border-white/5 backdrop-blur-md max-w-4xl w-full sm:w-auto h-auto">
+                {skillCategories.map((category) => {
+                  const isActive = activeTab === category.name;
+                  return (
+                    <button
+                      key={category.name}
+                      onClick={() => setActiveTab(category.name)}
+                      className={`relative px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-300 flex items-center gap-2 cursor-pointer outline-none select-none ${
+                        isActive ? 'text-white' : 'text-slate-400 hover:text-white hover:bg-white/5'
+                      }`}
+                    >
+                      {isActive && (
+                        <motion.div
+                          layoutId="activeSkillTab"
+                          className="absolute inset-0 bg-gradient-to-r from-purple-600 to-cyan-500 rounded-xl shadow-lg shadow-purple-500/20 -z-10"
+                          transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                        />
+                      )}
+                      <span><TechIcon name={category.name} size={15} fallback={category.icon} /></span>
+                      {category.name}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             {/* Tab content for each category */}
