@@ -43,9 +43,10 @@ const STATUS_COLORS: Record<string, string> = {
 interface ServicesListProps {
   onEdit: (service: ServiceRow) => void;
   onNew: () => void;
+  apiFetch: (url: string, options?: RequestInit) => Promise<any>;
 }
 
-export default function ServicesList({ onEdit, onNew }: ServicesListProps) {
+export default function ServicesList({ onEdit, onNew, apiFetch }: ServicesListProps) {
   const { toast } = useToast();
   const [services, setServices] = useState<ServiceRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -88,15 +89,10 @@ export default function ServicesList({ onEdit, onNew }: ServicesListProps) {
     setAiSuccess(null);
     setAiError(null);
     try {
-      const res = await fetch('/api/admin/services/ai-load', {
+      const data = await apiFetch('/api/admin/services/ai-load', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ rawText }),
       });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || 'Failed to process raw text');
-      }
       setAiSuccess(data.message || 'Service successfully parsed and loaded!');
       setRawText('');
       fetchServices();
@@ -160,13 +156,14 @@ export default function ServicesList({ onEdit, onNew }: ServicesListProps) {
     if (selected.size === 0) return;
     setBulkLoading(true);
     try {
-      await fetch('/api/services/bulk', {
+      await apiFetch('/api/services/bulk', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action, ids: [...selected] }),
       });
       setSelected(new Set());
       fetchServices();
+    } catch (err: any) {
+      toast({ title: 'Error', description: err.message || 'Bulk action failed', variant: 'destructive' });
     } finally {
       setBulkLoading(false);
     }
@@ -174,25 +171,38 @@ export default function ServicesList({ onEdit, onNew }: ServicesListProps) {
 
   const handleDelete = async (id: string) => {
     if (!confirm('Delete this service? This cannot be undone.')) return;
-    await fetch(`/api/services/${id}`, { method: 'DELETE' });
-    fetchServices();
+    try {
+      await apiFetch(`/api/services/${id}`, { method: 'DELETE' });
+      fetchServices();
+    } catch (err: any) {
+      toast({ title: 'Error', description: err.message || 'Delete failed', variant: 'destructive' });
+    }
   };
 
   const handleDuplicate = async (id: string) => {
-    await fetch(`/api/services/duplicate/${id}`, { method: 'POST' });
-    fetchServices();
-    setActiveMenu(null);
+    try {
+      await apiFetch(`/api/services/duplicate/${id}`, { method: 'POST' });
+      fetchServices();
+    } catch (err: any) {
+      toast({ title: 'Error', description: err.message || 'Duplicate failed', variant: 'destructive' });
+    } finally {
+      setActiveMenu(null);
+    }
   };
 
   const handlePublish = async (id: string, currentStatus: string) => {
     const newStatus = currentStatus === 'published' ? 'draft' : 'published';
-    await fetch(`/api/services/${id}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ status: newStatus }),
-    });
-    fetchServices();
-    setActiveMenu(null);
+    try {
+      await apiFetch(`/api/services/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify({ status: newStatus }),
+      });
+      fetchServices();
+    } catch (err: any) {
+      toast({ title: 'Error', description: err.message || 'Update failed', variant: 'destructive' });
+    } finally {
+      setActiveMenu(null);
+    }
   };
 
   const SortIcon = ({ field }: { field: typeof sortField }) => (

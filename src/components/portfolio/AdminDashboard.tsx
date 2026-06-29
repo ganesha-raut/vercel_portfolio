@@ -1259,6 +1259,7 @@ export default function AdminDashboard() {
       return (
         <div className="min-h-[600px] bg-slate-900/50 rounded-2xl border border-white/10 p-6">
           <ServiceWizard
+            apiFetch={apiFetch}
             onComplete={() => { setServicesView('list'); fetchAllData(); }}
             onCancel={() => setServicesView('list')}
           />
@@ -1271,6 +1272,7 @@ export default function AdminDashboard() {
         <div className="min-h-[600px] bg-slate-900/50 rounded-2xl border border-white/10 p-6">
           <ServiceWizard
             serviceId={editingServiceId}
+            apiFetch={apiFetch}
             onComplete={() => { setServicesView('list'); setEditingServiceId(null); fetchAllData(); }}
             onCancel={() => { setServicesView('list'); setEditingServiceId(null); }}
           />
@@ -1281,6 +1283,7 @@ export default function AdminDashboard() {
     return (
       <div className="bg-slate-900/30 rounded-2xl border border-white/10 p-4 sm:p-6">
         <ServicesList
+          apiFetch={apiFetch}
           onEdit={(service) => { setEditingServiceId(service.id); setServicesView('edit'); }}
           onNew={() => setServicesView('create')}
         />
@@ -4018,7 +4021,7 @@ function AccountSettingsPanel({ apiFetch, toast }: {
       }
     };
     fetchAccount();
-  }, [apiFetch, toast]);
+  }, []);
 
   const handleChangeEmail = async (e: React.FormEvent) => {
     e.preventDefault();

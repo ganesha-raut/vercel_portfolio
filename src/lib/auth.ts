@@ -25,7 +25,7 @@ export async function verifyToken(token: string): Promise<TokenPayload | null> {
   try {
     const { payload } = await jwtVerify(token, JWT_SECRET);
     return {
-      userId: payload.userId as string,
+      userId: (payload.userId || payload.id) as string,
       email: payload.email as string,
       role: payload.role as string,
     };

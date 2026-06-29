@@ -6,7 +6,7 @@ import ServicesPageClient from '@/components/portfolio/services-page/ServicesPag
 
 export const dynamic = 'force-dynamic';
 
-const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://ganesharaut.in';
+const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://ganeshraut.vercel.app';
 
 export async function generateMetadata(): Promise<Metadata> {
   const services = await getCachedServices();

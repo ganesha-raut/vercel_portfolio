@@ -40,7 +40,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const keywords = cert.seoKeywords 
     ? cert.seoKeywords.split(',').map((k) => k.trim())
     : [cert.title, cert.organization, 'Verified Certification', 'Ganesh Raut Certificate', 'Full Stack AI Developer Credentials'];
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://ganesharaut.in';
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://ganeshraut.vercel.app';
   const canonical = `${baseUrl}/certificate/${slug}`;
 
   return {

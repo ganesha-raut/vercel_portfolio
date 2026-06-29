@@ -12,7 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const data = await getPortfolioData();
   const info = data?.siteConfig?.personalInfo as any;
   const name = info?.name || 'Ganesh Raut';
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://ganesharaut.in';
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://ganeshraut.vercel.app';
   const canonical = `${baseUrl}/skills`;
 
   return {

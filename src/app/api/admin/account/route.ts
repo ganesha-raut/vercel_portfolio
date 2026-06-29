@@ -10,6 +10,10 @@ export async function GET(request: NextRequest) {
       return unauthorizedResponse();
     }
 
+    if (!admin.userId) {
+      return NextResponse.json({ error: 'Invalid token payload: missing userId' }, { status: 400 });
+    }
+
     const user = await db.user.findUnique({
       where: { id: admin.userId },
       select: { id: true, email: true, name: true, twoFactorEnabled: true },

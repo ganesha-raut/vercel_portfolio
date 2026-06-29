@@ -911,7 +911,7 @@ function Step12SEO({ data, onChange }: { data: ServiceFormData; onChange: (d: Pa
         <p className="text-xs text-slate-400 mb-3">Google Preview</p>
         <div className="space-y-1">
           <p className="text-blue-400 text-lg leading-tight">{data.seoTitle || data.title || 'Page Title'}</p>
-          <p className="text-emerald-600 text-xs">ganesharaut.in/services/{data.slug || 'service-slug'}</p>
+          <p className="text-emerald-600 text-xs">ganeshraut.vercel.app/services/{data.slug || 'service-slug'}</p>
           <p className="text-slate-300 text-sm line-clamp-2">{data.seoDescription || data.shortDescription || 'Meta description will appear here...'}</p>
         </div>
       </div>
@@ -1016,9 +1016,10 @@ interface ServiceWizardProps {
   serviceId?: string; // if provided, we're editing
   onComplete: () => void;
   onCancel: () => void;
+  apiFetch: (url: string, options?: RequestInit) => Promise<any>;
 }
 
-export default function ServiceWizard({ serviceId, onComplete, onCancel }: ServiceWizardProps) {
+export default function ServiceWizard({ serviceId, onComplete, onCancel, apiFetch }: ServiceWizardProps) {
   const [step, setStep] = useState(1);
   const [data, setData] = useState<ServiceFormData>(defaultServiceFormData);
   const [saving, setSaving] = useState(false);
@@ -1030,8 +1031,7 @@ export default function ServiceWizard({ serviceId, onComplete, onCancel }: Servi
   useEffect(() => {
     if (!serviceId) return;
     setLoading(true);
-    fetch(`/api/services/${serviceId}`)
-      .then(r => r.json())
+    apiFetch(`/api/services/${serviceId}`)
       .then(service => {
         setData({
           title: service.title || '',
@@ -1080,14 +1080,13 @@ export default function ServiceWizard({ serviceId, onComplete, onCancel }: Servi
       if (autosaveTimer.current) clearTimeout(autosaveTimer.current);
       autosaveTimer.current = setTimeout(() => {
         setSaveStatus('saving');
-        fetch(`/api/services/${serviceId}`, {
+        apiFetch(`/api/services/${serviceId}`, {
           method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ ...data, ...updates }),
         }).then(() => setSaveStatus('saved')).catch(() => setSaveStatus('error'));
       }, 2000);
     }
-  }, [serviceId, data]);
+  }, [serviceId, data, apiFetch]);
 
   const save = async (publish = false) => {
     setSaving(true);
@@ -1097,28 +1096,21 @@ export default function ServiceWizard({ serviceId, onComplete, onCancel }: Servi
         status: publish ? 'published' : 'draft',
       };
 
-      let res: Response;
       if (serviceId) {
-        res = await fetch(`/api/services/${serviceId}`, {
+        await apiFetch(`/api/services/${serviceId}`, {
           method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload),
         });
       } else {
-        res = await fetch('/api/services', {
+        await apiFetch('/api/services', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload),
         });
       }
 
-      if (!res.ok) {
-        const err = await res.json();
-        alert(err.error || 'Failed to save service');
-        return;
-      }
-
       onComplete();
+    } catch (err: any) {
+      alert(err.message || 'Failed to save service');
     } finally {
       setSaving(false);
     }
