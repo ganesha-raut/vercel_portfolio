@@ -911,7 +911,7 @@ function Step12SEO({ data, onChange }: { data: ServiceFormData; onChange: (d: Pa
         <p className="text-xs text-slate-400 mb-3">Google Preview</p>
         <div className="space-y-1">
           <p className="text-blue-400 text-lg leading-tight">{data.seoTitle || data.title || 'Page Title'}</p>
-          <p className="text-emerald-600 text-xs">ganeshraut.vercel.app/services/{data.slug || 'service-slug'}</p>
+          <p className="text-emerald-600 text-xs">ganesharaut.in/services/{data.slug || 'service-slug'}</p>
           <p className="text-slate-300 text-sm line-clamp-2">{data.seoDescription || data.shortDescription || 'Meta description will appear here...'}</p>
         </div>
       </div>

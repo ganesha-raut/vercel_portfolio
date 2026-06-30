@@ -109,7 +109,7 @@ export async function POST(request: Request) {
           <p style="font-size: 14px; color: #4b5563;">You can review, confirm, or reject this appointment directly in your admin panel.</p>
           
           <div style="text-align: center; margin-top: 30px;">
-             <a href="${process.env.NEXT_PUBLIC_API_URL || 'https://ganeshraut.vercel.app'}/#lordthongs" style="background: #7c3aed; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block;">Go to Admin Dashboard</a>
+             <a href="${process.env.NEXT_PUBLIC_API_URL || 'https://ganesharaut.in'}/#lordthongs" style="background: #7c3aed; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block;">Go to Admin Dashboard</a>
           </div>
         </div>
       </body>

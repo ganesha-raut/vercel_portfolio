@@ -5,7 +5,7 @@ import Navigation from '@/components/portfolio/Navigation';
 import Footer from '@/components/portfolio/Footer';
 import ServiceDetailClient from './ServiceDetailClient';
 
-const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://ganeshraut.vercel.app';
+const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://ganesharaut.in';
 
 export async function generateStaticParams() {
   try {
