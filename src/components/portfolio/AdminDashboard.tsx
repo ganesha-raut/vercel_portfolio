@@ -34,6 +34,7 @@ import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { vscDarkPlus } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import ServicesList from '@/components/portfolio/admin-services/ServicesList';
 import ServiceWizard from '@/components/portfolio/admin-services/ServiceWizard';
+import CmsPanel from '@/components/portfolio/admin-cms/CmsPanel';
 
 // ==================== TYPES ====================
 
@@ -93,7 +94,7 @@ interface SiteConfigData {
   [key: string]: unknown;
 }
 
-type AdminTab = 'dashboard' | 'about' | 'projects' | 'skills' | 'certificates' | 'services' | 'testimonials' | 'timeline' | 'social-links' | 'appointments' | 'messages' | 'emails' | 'smtp' | 'chatbot' | 'site-settings' | 'account';
+type AdminTab = 'dashboard' | 'about' | 'projects' | 'skills' | 'certificates' | 'services' | 'testimonials' | 'timeline' | 'social-links' | 'appointments' | 'messages' | 'emails' | 'smtp' | 'chatbot' | 'site-settings' | 'account' | 'cms';
 
 interface FunFact {
   icon: string;
@@ -139,6 +140,7 @@ const ADMIN_TABS: { id: AdminTab; label: string; icon: React.ElementType }[] = [
   { id: 'smtp', label: 'SMTP Settings', icon: Settings },
   { id: 'chatbot', label: 'Chatbot', icon: Bot },
   { id: 'site-settings', label: 'Site Settings', icon: Shield },
+  { id: 'cms', label: 'CMS (Legal & Blog)', icon: FileCode },
   { id: 'account', label: 'Account', icon: KeyRound },
 ];
 
@@ -2096,6 +2098,7 @@ export default function AdminDashboard() {
       case 'chatbot': return renderChatbotSettings();
       case 'site-settings': return renderSiteSettings();
       case 'account': return renderAccount();
+      case 'cms': return <CmsPanel apiFetch={apiFetch} />;
       default: return renderDashboard();
     }
   };

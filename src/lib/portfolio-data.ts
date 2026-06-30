@@ -781,5 +781,6 @@ export const navItems = [
   { label: "Skills", href: "#skills" },
   { label: "Services", href: "#services" },
   { label: "Certificates", href: "#certificates" },
+  { label: "Blog", href: "#blog" },
   { label: "Contact", href: "#contact" },
 ];

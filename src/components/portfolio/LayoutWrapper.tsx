@@ -67,6 +67,9 @@ export default function LayoutWrapper({
   else if (pathname === '/services') activeSection = 'services';
   else if (pathname === '/skills') activeSection = 'skills';
   else if (pathname === '/contact') activeSection = 'contact';
+  else if (pathname === '/privacy') activeSection = 'privacy';
+  else if (pathname === '/terms') activeSection = 'terms';
+  else if (pathname.startsWith('/blog')) activeSection = 'blog';
   else if (pathname.startsWith('/project/')) activeSection = 'project-detail';
   else if (pathname.startsWith('/services/')) activeSection = 'service-detail';
   else if (pathname.startsWith('/service/')) activeSection = 'service-detail';

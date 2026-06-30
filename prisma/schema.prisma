@@ -208,3 +208,57 @@ model Appointment {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 }
+
+model Document {
+  id             String            @id @default(cuid())
+  type           String            // "page" (legal/static) or "blog" (blog posts)
+  key            String            @unique // e.g. "privacy-policy" or custom slug
+  title          String
+  slug           String            @unique
+  content        String            @db.Text
+  version        String            @default("1.0")
+  status         String            @default("draft") // draft | published
+  
+  // Blog / Excerpt details
+  excerpt        String            @default("")
+  coverImage     String            @default("")
+  category       String            @default("")
+  tags           String            @default("[]") // JSON string: string[]
+  author         String            @default("")
+  featured       Boolean           @default(false)
+  
+  // SEO Configuration
+  seoTitle       String            @default("")
+  seoDescription String            @default("")
+  seoKeywords    String            @default("")
+  seoCanonical   String            @default("")
+  seoOgImage     String            @default("")
+  
+  publishedAt    DateTime?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  versions       DocumentVersion[]
+}
+
+model DocumentVersion {
+  id             String   @id @default(cuid())
+  documentId     String
+  document       Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  version        String
+  title          String
+  content        String   @db.Text
+  excerpt        String   @default("")
+  coverImage     String   @default("")
+  category       String   @default("")
+  tags           String   @default("[]")
+  author         String   @default("")
+  
+  seoTitle       String   @default("")
+  seoDescription String   @default("")
+  seoKeywords    String   @default("")
+  seoCanonical   String   @default("")
+  seoOgImage     String   @default("")
+  
+  createdAt      DateTime @default(now())
+}
+

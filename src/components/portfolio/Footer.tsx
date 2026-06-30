@@ -398,9 +398,13 @@ export default function Footer() {
         {/* ── Bottom bar ── */}
         <div className="border-t border-border/30">
           <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-4">
-            <p className="text-sm text-muted-foreground text-center sm:text-left">
-              &copy; {new Date().getFullYear()} {personalInfo.name || "Ganesha Raut"}. All rights reserved.
-            </p>
+            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-4 gap-y-1 text-sm text-muted-foreground">
+              <span>&copy; {new Date().getFullYear()} {personalInfo.name || "Ganesha Raut"}. All rights reserved.</span>
+              <span className="hidden sm:inline text-border/40">•</span>
+              <Link href="/privacy" className="hover:text-foreground transition-colors">Privacy Policy</Link>
+              <span className="text-border/40">•</span>
+              <Link href="/terms" className="hover:text-foreground transition-colors font-medium">Terms &amp; Conditions</Link>
+            </div>
 
             <button
               onClick={scrollToTop}

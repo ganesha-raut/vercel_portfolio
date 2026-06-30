@@ -22,6 +22,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       select: { slug: true, updatedAt: true },
     });
 
+    const documents = await prisma.document.findMany({
+      where: { status: 'published' },
+      select: { type: true, key: true, slug: true, updatedAt: true },
+    });
+
     // Base pages with sections
     const staticPages: MetadataRoute.Sitemap = [
       {
@@ -61,6 +66,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         priority: 0.8,
       },
       {
+        url: `${baseUrl}/blog`,
+        lastModified: new Date(),
+        changeFrequency: 'weekly',
+        priority: 0.8,
+      },
+      {
         url: `${baseUrl}/contact`,
         lastModified: new Date(),
         changeFrequency: 'weekly',
@@ -92,7 +103,32 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.6,
     }));
 
-    return [...staticPages, ...projectUrls, ...serviceUrls, ...certificateUrls];
+    // Dynamic legal pages
+    const legalPages = documents.filter(d => d.type === 'page');
+    const legalUrls: MetadataRoute.Sitemap = legalPages.map(page => ({
+      url: `${baseUrl}/${page.slug === 'privacy-policy' ? 'privacy' : page.slug === 'terms-conditions' ? 'terms' : page.slug}`,
+      lastModified: page.updatedAt || new Date(),
+      changeFrequency: 'monthly' as const,
+      priority: 0.5,
+    }));
+
+    // Dynamic blog posts
+    const blogPosts = documents.filter(d => d.type === 'blog');
+    const blogUrls: MetadataRoute.Sitemap = blogPosts.map(post => ({
+      url: `${baseUrl}/blog/${post.slug}`,
+      lastModified: post.updatedAt || new Date(),
+      changeFrequency: 'monthly' as const,
+      priority: 0.7,
+    }));
+
+    return [
+      ...staticPages,
+      ...projectUrls,
+      ...serviceUrls,
+      ...certificateUrls,
+      ...legalUrls,
+      ...blogUrls
+    ];
   } catch (error) {
     console.error('Error generating sitemap:', error);
     // Return basic sitemap if DB query fails
