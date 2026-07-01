@@ -220,6 +220,10 @@ export default async function BlogPostPage({ params }: PageProps) {
               li: ({ children }) => <li className="pl-1">{children}</li>,
               blockquote: ({ children }) => <blockquote className="border-l-4 border-violet-500 pl-4 py-2 italic bg-white/2 my-6 rounded-r-lg">{children}</blockquote>,
               hr: () => <hr className="border-white/10 my-10" />,
+              img: ({ node, src, ...rest }) => {
+                if (!src || src === "") return null;
+                return <img src={src} {...rest} />;
+              },
             }}
           >
             {doc.content}

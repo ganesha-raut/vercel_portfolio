@@ -138,24 +138,28 @@ export default function DocumentEditor({ documentId, type, apiFetch, onClose, on
   }, [data, documentId, apiFetch]);
 
   // Manual save (creates revision history entry)
-  const handleSave = async () => {
+  const handleSave = async (statusOverride?: 'draft' | 'published') => {
     setSaving(true);
     try {
+      const targetStatus = statusOverride || data.status;
+      const savePayload = { ...data, status: targetStatus };
+
       if (documentId) {
         // Save updates + trigger revision creation in backend
         const updated = await apiFetch(`/api/admin/cms/documents/${documentId}`, {
           method: 'PUT',
-          body: JSON.stringify({ ...data, isAutosave: false }),
+          body: JSON.stringify({ ...savePayload, isAutosave: false }),
         });
+        setData(prev => ({ ...prev, status: targetStatus }));
         setVersions(updated.versions || []);
-        toast({ title: 'Success', description: 'Changes saved & version created!' });
+        toast({ title: 'Success', description: `Changes saved as ${targetStatus}!` });
       } else {
         // Create new document
         const created = await apiFetch('/api/admin/cms/documents', {
           method: 'POST',
-          body: JSON.stringify(data),
+          body: JSON.stringify(savePayload),
         });
-        toast({ title: 'Success', description: 'Document created successfully!' });
+        toast({ title: 'Success', description: `Document created and saved as ${targetStatus}!` });
         onSaved();
       }
       setSaveStatus('saved');
@@ -327,12 +331,22 @@ export default function DocumentEditor({ documentId, type, apiFetch, onClose, on
           </Button>
 
           <Button
-            onClick={handleSave}
+            onClick={() => handleSave('draft')}
+            disabled={saving || !data.title}
+            variant="outline"
+            className="border-white/10 bg-slate-950/40 text-slate-300 hover:bg-white/5 hover:text-white font-semibold"
+          >
+            <FileText className="w-4 h-4 mr-2" />
+            Save as Draft
+          </Button>
+
+          <Button
+            onClick={() => handleSave('published')}
             disabled={saving || !data.title}
             className="bg-gradient-to-r from-emerald-500 to-teal-500 text-white hover:from-emerald-600 hover:to-teal-600 font-semibold"
           >
             {saving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
-            Save & Publish
+            Save &amp; Publish
           </Button>
         </div>
       </div>
@@ -732,6 +746,10 @@ export default function DocumentEditor({ documentId, type, apiFetch, onClose, on
                   ol: ({ children }) => <ol className="list-decimal pl-5 mb-4 space-y-1.5 text-sm text-slate-300">{children}</ol>,
                   li: ({ children }) => <li className="pl-0.5">{children}</li>,
                   blockquote: ({ children }) => <blockquote className="border-l-4 border-violet-500 pl-4 py-1 italic bg-white/2 my-4 rounded">{children}</blockquote>,
+                  img: ({ node, src, ...rest }) => {
+                    if (!src || src === "") return null;
+                    return <img src={src} {...rest} />;
+                  },
                 }}
               >
                 {data.content}

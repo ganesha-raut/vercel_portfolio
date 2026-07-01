@@ -8,7 +8,7 @@ export default function ProjectDetailClientWrapper({ project }: { project: any }
   const router = useRouter();
 
   const handleBack = () => {
-    router.push('/#projects');
+    router.push('/projects');
   };
 
   return (

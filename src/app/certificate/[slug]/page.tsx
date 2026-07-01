@@ -106,7 +106,7 @@ export default async function CertificatePage({ params }: PageProps) {
         {/* Header */}
         <header className="fixed top-0 left-0 right-0 z-50 glass border-b border-border transition-all duration-300">
           <div className="container mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-            <Link href="/#certificates">
+            <Link href="/certificates">
               <Button
                 variant="outline"
                 size="sm"
