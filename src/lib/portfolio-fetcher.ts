@@ -5,14 +5,27 @@ import { CACHE_TAGS } from '@/lib/cache-utils';
 
 const CACHE_TTL = 3600;
 
+const devCache: Record<string, { data: any; expiry: number }> = {};
+
 // Helper to bypass cache in development mode to avoid stale/empty cache states
+// Uses a 5-second short-lived in-memory cache in development to eliminate remote Supabase DB latency during hot reloads and navigations
 function cacheWrapper<T extends (...args: any[]) => Promise<any>>(
   fn: T,
   keyParts: string[],
   options: { tags: string[]; revalidate: number }
 ): T {
   if (process.env.NODE_ENV === 'development') {
-    return fn;
+    const cacheKey = keyParts.join('-');
+    return (async (...args: any[]) => {
+      const now = Date.now();
+      const cached = devCache[cacheKey];
+      if (cached && cached.expiry > now) {
+        return cached.data;
+      }
+      const data = await fn(...args);
+      devCache[cacheKey] = { data, expiry: now + 5000 }; // 5-second TTL
+      return data;
+    }) as unknown as T;
   }
   return unstable_cache(fn, keyParts, options) as unknown as T;
 }

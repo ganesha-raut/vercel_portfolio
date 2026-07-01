@@ -1,12 +1,11 @@
 import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { db } from '@/lib/db';
-import Navigation from '@/components/portfolio/Navigation';
-import Footer from '@/components/portfolio/Footer';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import rehypeRaw from 'rehype-raw';
 import Link from 'next/link';
+import { cache } from 'react';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,7 +13,7 @@ interface PageProps {
   params: Promise<{ slug: string }>;
 }
 
-async function getBlogDoc(slug: string) {
+const getBlogDoc = cache(async (slug: string) => {
   try {
     return await db.document.findFirst({
       where: {
@@ -27,7 +26,7 @@ async function getBlogDoc(slug: string) {
     console.error('Failed to fetch blog post:', err);
     return null;
   }
-}
+});
 
 // Generate Dynamic metadata
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {

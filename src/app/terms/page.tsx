@@ -4,10 +4,11 @@ import { db } from '@/lib/db';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import rehypeRaw from 'rehype-raw';
+import { cache } from 'react';
 
 export const dynamic = 'force-dynamic';
 
-async function getTermsDoc() {
+const getTermsDoc = cache(async () => {
   try {
     return await db.document.findUnique({
       where: { key: 'terms-conditions' }
@@ -16,7 +17,7 @@ async function getTermsDoc() {
     console.error('Failed to fetch terms conditions:', err);
     return null;
   }
-}
+});
 
 export async function generateMetadata(): Promise<Metadata> {
   const doc = await getTermsDoc();
