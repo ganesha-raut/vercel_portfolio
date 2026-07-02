@@ -7,7 +7,11 @@ import rehypeRaw from 'rehype-raw';
 import Link from 'next/link';
 import { cache } from 'react';
 
-export const dynamic = 'force-dynamic';
+// ✅ ISR: Blog posts are cached for 1 hour after first visit.
+// Result: dramatically faster page loads (served from edge cache, no DB wait).
+// After publishing/editing a post in admin → call /api/admin/revalidate to clear cache.
+// Previously: force-dynamic caused DB hit on every single request = slow!
+export const revalidate = 3600;
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -19,8 +23,8 @@ const getBlogDoc = cache(async (slug: string) => {
       where: {
         slug,
         type: 'blog',
-        status: 'published'
-      }
+        status: 'published',
+      },
     });
   } catch (err) {
     console.error('Failed to fetch blog post:', err);
@@ -37,26 +41,48 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   if (!doc) {
     return {
       title: 'Blog Post Not Found',
-      description: 'The requested blog post could not be found.'
+      description: 'The requested blog post could not be found.',
     };
   }
+
+  const ogImage = doc.coverImage || `${baseUrl}/ganesharautlogo.png`;
 
   return {
     title: doc.seoTitle || `${doc.title} | Ganesh Raut Blog`,
     description: doc.seoDescription || doc.excerpt || 'Read this article on Ganesh Raut Portfolio.',
-    keywords: doc.seoKeywords || `${doc.title}, Tech Blog, Ganesh Raut`,
+    keywords: doc.seoKeywords
+      ? doc.seoKeywords
+      : `${doc.title}, ${doc.category || 'Tech'}, Ganesh Raut Blog, AI Development`,
     alternates: {
-      canonical: doc.seoCanonical || `${baseUrl}/blog/${slug}`
+      canonical: doc.seoCanonical || `${baseUrl}/blog/${slug}`,
     },
+    robots: { index: true, follow: true },
     openGraph: {
       title: doc.seoTitle || doc.title,
       description: doc.seoDescription || doc.excerpt || 'Read this article.',
       url: `${baseUrl}/blog/${slug}`,
       type: 'article',
       publishedTime: doc.publishedAt?.toISOString(),
+      modifiedTime: doc.updatedAt.toISOString(),
       authors: [doc.author],
-      images: [{ url: doc.coverImage || '/favicon.png' }],
-    }
+      section: doc.category || 'Technology',
+      images: [
+        {
+          url: ogImage,
+          width: 1200,
+          height: 630,
+          alt: doc.title,
+        },
+      ],
+      siteName: 'Ganesh Raut Portfolio',
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: doc.seoTitle || doc.title,
+      description: doc.seoDescription || doc.excerpt || 'Read this article.',
+      creator: '@ganeshraut',
+      images: [ogImage],
+    },
   };
 }
 
@@ -77,7 +103,7 @@ function parseTOC(content: string) {
   const lines = content.split('\n');
   const headings: Array<{ text: string; id: string; level: number }> = [];
 
-  lines.forEach(line => {
+  lines.forEach((line) => {
     const match = line.match(/^(##|###)\s+(.+)$/);
     if (match) {
       const level = match[1].length; // 2 for h2, 3 for h3
@@ -98,6 +124,8 @@ export default async function BlogPostPage({ params }: PageProps) {
     notFound();
   }
 
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://ganesharaut.in';
+
   // Calculate Read Time
   const words = doc.content.split(/\s+/).length;
   const readTime = Math.max(1, Math.ceil(words / 200));
@@ -105,29 +133,48 @@ export default async function BlogPostPage({ params }: PageProps) {
   // Generate Table of Contents
   const toc = parseTOC(doc.content);
 
-  // Generate Article Schema
-  const jsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'TechArticle',
-    'headline': doc.title,
-    'description': doc.excerpt,
-    'image': doc.coverImage || 'https://ganesharaut.in/favicon.png',
-    'datePublished': doc.publishedAt?.toISOString(),
-    'dateModified': doc.updatedAt.toISOString(),
-    'author': {
-      '@type': 'Person',
-      'name': doc.author,
-      'url': 'https://ganesharaut.in'
+  // Article JSON-LD Schema (TechArticle + BreadcrumbList combined)
+  const jsonLd = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'TechArticle',
+      headline: doc.title,
+      description: doc.excerpt || doc.title,
+      image: doc.coverImage || `${baseUrl}/ganesharautlogo.png`,
+      datePublished: doc.publishedAt?.toISOString(),
+      dateModified: doc.updatedAt.toISOString(),
+      wordCount: words,
+      timeRequired: `PT${readTime}M`,
+      articleSection: doc.category || 'Technology',
+      url: `${baseUrl}/blog/${slug}`,
+      author: {
+        '@type': 'Person',
+        name: doc.author,
+        url: baseUrl,
+      },
+      publisher: {
+        '@type': 'Organization',
+        name: 'Ganesh Raut',
+        logo: {
+          '@type': 'ImageObject',
+          url: `${baseUrl}/ganesharautlogo.png`,
+        },
+      },
+      mainEntityOfPage: {
+        '@type': 'WebPage',
+        '@id': `${baseUrl}/blog/${slug}`,
+      },
     },
-    'publisher': {
-      '@type': 'Organization',
-      'name': 'Ganesh Raut',
-      'logo': {
-        '@type': 'ImageObject',
-        'url': 'https://ganesharaut.in/favicon.png'
-      }
-    }
-  };
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: baseUrl },
+        { '@type': 'ListItem', position: 2, name: 'Blog', item: `${baseUrl}/blog` },
+        { '@type': 'ListItem', position: 3, name: doc.title, item: `${baseUrl}/blog/${slug}` },
+      ],
+    },
+  ];
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-24 sm:py-32">
@@ -146,7 +193,7 @@ export default async function BlogPostPage({ params }: PageProps) {
         <span className="px-3 py-1 rounded-full text-xs font-bold bg-violet-500/10 text-violet-400 border border-violet-500/20 uppercase tracking-wider">
           {doc.category || 'Tech'}
         </span>
-        
+
         <h1 className="text-3xl sm:text-5xl font-black text-white leading-tight tracking-tight">
           {doc.title}
         </h1>
@@ -165,8 +212,11 @@ export default async function BlogPostPage({ params }: PageProps) {
         <div className="w-full aspect-[21/9] rounded-3xl overflow-hidden border border-white/10 mb-12">
           <img
             src={doc.coverImage}
-            alt={doc.title}
+            alt={`Cover image for ${doc.title}`}
             className="w-full h-full object-cover"
+            loading="eager"
+            decoding="async"
+            fetchPriority="high"
           />
         </div>
       )}
@@ -181,8 +231,8 @@ export default async function BlogPostPage({ params }: PageProps) {
           {toc.length === 0 ? (
             <p className="text-xs text-slate-500 italic">No headings found.</p>
           ) : (
-            <nav className="space-y-2 max-h-[400px] overflow-y-auto pr-1">
-              {toc.map(heading => (
+            <nav aria-label="Table of Contents" className="space-y-2 max-h-[400px] overflow-y-auto pr-1">
+              {toc.map((heading) => (
                 <a
                   key={heading.id}
                   href={`#${heading.id}`}
@@ -203,7 +253,7 @@ export default async function BlogPostPage({ params }: PageProps) {
             remarkPlugins={[remarkGfm]}
             rehypePlugins={[rehypeRaw]}
             components={{
-              h1: ({ children }) => <h1 className="text-3xl font-extrabold text-white mt-0 mb-6 border-b border-white/5 pb-2 leading-tight">{children}</h1>,
+              h1: ({ children }) => <h2 className="text-3xl font-extrabold text-white mt-0 mb-6 border-b border-white/5 pb-2 leading-tight">{children}</h2>,
               h2: ({ children }) => {
                 const text = children?.toString() || '';
                 const id = slugifyHeader(text);
@@ -220,9 +270,18 @@ export default async function BlogPostPage({ params }: PageProps) {
               li: ({ children }) => <li className="pl-1">{children}</li>,
               blockquote: ({ children }) => <blockquote className="border-l-4 border-violet-500 pl-4 py-2 italic bg-white/2 my-6 rounded-r-lg">{children}</blockquote>,
               hr: () => <hr className="border-white/10 my-10" />,
-              img: ({ node, src, ...rest }) => {
-                if (!src || src === "") return null;
-                return <img src={src} {...rest} />;
+              img: ({ node, src, alt, ...rest }) => {
+                if (!src || src === '') return null;
+                return (
+                  <img
+                    src={src}
+                    alt={alt || 'Blog article image'}
+                    loading="lazy"
+                    decoding="async"
+                    className="rounded-xl w-full"
+                    {...rest}
+                  />
+                );
               },
             }}
           >

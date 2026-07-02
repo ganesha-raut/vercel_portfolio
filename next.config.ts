@@ -4,6 +4,9 @@ const nextConfig: any = {
   typescript: {
     ignoreBuildErrors: true,
   },
+  poweredByHeader: false, // Remove X-Powered-By header (security + minor perf)
+  compress: true, // Gzip/Brotli compression for all responses
+
   reactStrictMode: false,
   allowedDevOrigins: [
     ".space-z.ai",

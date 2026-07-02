@@ -8,6 +8,9 @@ interface PageProps {
   params: Promise<{ slug: string }>;
 }
 
+// ISR: project pages cached for 2 hours, rebuilt on admin update
+export const revalidate = 7200;
+
 export async function generateStaticParams() {
   try {
     const items = await (db.project as any).findMany({ select: { slug: true } });
@@ -31,35 +34,32 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   const title = project.seoTitle || project.title;
   const description = project.seoDescription || project.description;
-  const keywords = project.seoKeywords 
-    ? project.seoKeywords.split(',').map((k) => k.trim())
+  const keywords = project.seoKeywords
+    ? project.seoKeywords.split(',').map((k: string) => k.trim())
     : [project.title, 'Ganesh Raut Project', 'AI Portfolio', 'Full Stack AI Developer'];
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://ganesharaut.in';
   const canonical = `${baseUrl}/project/${slug}`;
 
   return {
-    title,
+    title: `${title} | Ganesh Raut`,
     description,
     keywords,
-    alternates: {
-      canonical,
-    },
-    robots: {
-      index: true,
-      follow: true,
-    },
+    alternates: { canonical },
+    robots: { index: true, follow: true },
     openGraph: {
       title: `${title} | Ganesh Raut Project`,
       description,
       type: 'website',
       url: canonical,
-      images: [{ url: project.image || '/favicon.png', alt: project.title }],
+      images: [{ url: project.image || `${baseUrl}/ganesharautlogo.png`, alt: project.title }],
+      siteName: 'Ganesh Raut Portfolio',
     },
     twitter: {
       card: 'summary_large_image',
       title: `${title} | Ganesh Raut Project`,
       description,
-      images: [project.image || '/favicon.png'],
+      creator: '@ganeshraut',
+      images: [project.image || `${baseUrl}/ganesharautlogo.png`],
     },
   };
 }
@@ -72,6 +72,7 @@ export default async function ProjectPage({ params }: PageProps) {
     notFound();
   }
 
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://ganesharaut.in';
   const initialData = await getPortfolioData();
 
   // Parse JSON fields to pass to the client component
@@ -82,19 +83,34 @@ export default async function ProjectPage({ params }: PageProps) {
     images: typeof project.images === 'string' ? JSON.parse(project.images) : project.images,
   };
 
-  const jsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'CreativeWork',
-    'name': project.title,
-    'description': project.description,
-    'image': project.image,
-    'creator': {
-      '@type': 'Person',
-      'name': 'Ganesh Raut',
-      'jobTitle': 'Full Stack AI Developer',
-      'url': 'https://ganesharaut.in'
-    }
-  };
+  // Combined JSON-LD: CreativeWork + BreadcrumbList
+  const jsonLd = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'CreativeWork',
+      name: project.title,
+      description: project.description,
+      image: project.image || `${baseUrl}/ganesharautlogo.png`,
+      url: `${baseUrl}/project/${slug}`,
+      creator: {
+        '@type': 'Person',
+        name: 'Ganesh Raut',
+        jobTitle: 'Full Stack AI Developer',
+        url: baseUrl,
+      },
+      ...(project.liveUrl ? { sameAs: project.liveUrl } : {}),
+      ...(project.githubUrl ? { codeRepository: project.githubUrl } : {}),
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: baseUrl },
+        { '@type': 'ListItem', position: 2, name: 'Projects', item: `${baseUrl}/projects` },
+        { '@type': 'ListItem', position: 3, name: project.title, item: `${baseUrl}/project/${slug}` },
+      ],
+    },
+  ];
 
   return (
     <div className="min-h-screen bg-background text-foreground">

@@ -2,18 +2,22 @@ import { Metadata } from 'next';
 import { db } from '@/lib/db';
 import Link from 'next/link';
 
-export const dynamic = 'force-dynamic';
+// ISR: revalidate every 30 minutes instead of force-dynamic.
+// This means: first visit fetches from DB, then serves cached HTML for 30 min.
+// This makes the blog listing page FAST (served from edge cache, no DB wait).
+// When you publish a new post via admin → trigger revalidate via /api/admin/revalidate.
+export const revalidate = 1800;
 
 async function getPublishedBlogs() {
   try {
     return await db.document.findMany({
       where: {
         type: 'blog',
-        status: 'published'
+        status: 'published',
       },
       orderBy: {
-        publishedAt: 'desc'
-      }
+        publishedAt: 'desc',
+      },
     });
   } catch (err) {
     console.error('Failed to fetch blogs:', err);
@@ -21,22 +25,89 @@ async function getPublishedBlogs() {
   }
 }
 
-export const metadata: Metadata = {
-  title: 'Blog | Ganesh Raut Portfolio',
-  description: 'Articles and insights on Full Stack development, Generative AI integration, and systems design by Ganesh Raut.',
-  keywords: 'Blog, Ganesh Raut, AI Blog, Web Development Insights, Tech Articles',
-};
+// Dynamic metadata — reads actual blog count/categories from DB
+export async function generateMetadata(): Promise<Metadata> {
+  const blogs = await getPublishedBlogs();
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://ganesharaut.in';
+  const canonical = `${baseUrl}/blog`;
+  const categories = Array.from(new Set(blogs.map((b) => b.category).filter(Boolean)));
+
+  const categoryText =
+    categories.length > 0
+      ? `Topics: ${categories.slice(0, 4).join(', ')}.`
+      : 'Articles on AI, web development, and tech.';
+
+  return {
+    title: 'Blog — Tech Insights & Articles',
+    description: `${blogs.length > 0 ? `${blogs.length} articles` : 'Articles'} on Full Stack development, Generative AI, systems design, and coding tutorials by Ganesh Raut. ${categoryText}`,
+    keywords: [
+      'Ganesh Raut Blog',
+      'Tech Articles',
+      'AI Blog',
+      'Full Stack Development Blog',
+      'Next.js Tutorial',
+      'React Tutorial',
+      'Generative AI',
+      'Machine Learning Blog',
+      'Web Development Insights',
+      'Python AI',
+    ],
+    alternates: {
+      canonical,
+    },
+    robots: { index: true, follow: true },
+    openGraph: {
+      title: 'Blog — Tech Insights & Articles | Ganesh Raut',
+      description: `Deep-dives into Generative AI, system design, coding tutorials, and full-stack development by Ganesh Raut.`,
+      type: 'website',
+      url: canonical,
+      siteName: 'Ganesh Raut Portfolio',
+      images: [
+        {
+          url: `${baseUrl}/ganesharautlogo.png`,
+          width: 1200,
+          height: 630,
+          alt: 'Ganesh Raut — Tech Blog',
+        },
+      ],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: 'Blog — Tech Insights & Articles | Ganesh Raut',
+      description: 'Deep-dives into Generative AI, system design, coding tutorials, and full-stack development.',
+      creator: '@ganeshraut',
+      images: [`${baseUrl}/ganesharautlogo.png`],
+    },
+  };
+}
 
 export default async function BlogListingPage() {
   const blogs = await getPublishedBlogs();
-  const categories = Array.from(new Set(blogs.map(b => b.category).filter(Boolean)));
+  const categories = Array.from(new Set(blogs.map((b) => b.category).filter(Boolean)));
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://ganesharaut.in';
+
+  // BreadcrumbList JSON-LD
+  const breadcrumbJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: baseUrl },
+      { '@type': 'ListItem', position: 2, name: 'Blog', item: `${baseUrl}/blog` },
+    ],
+  };
 
   return (
     <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-24 sm:py-32">
+      {/* BreadcrumbList Schema */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+      />
+
       {/* Header */}
       <div className="text-center max-w-2xl mx-auto mb-16">
         <h1 className="text-4xl sm:text-5xl font-extrabold text-white tracking-tight bg-clip-text bg-gradient-to-r from-violet-400 to-cyan-400">
-          Tech Insights & Articles
+          Tech Insights &amp; Articles
         </h1>
         <p className="text-sm text-slate-400 mt-4 leading-relaxed">
           Explore deep-dives into Generative AI, system designs, coding tutorials, and full-stack development.
@@ -64,11 +135,11 @@ export default async function BlogListingPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {blogs.map(blog => {
+          {blogs.map((blog) => {
             const date = blog.publishedAt
               ? new Date(blog.publishedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
               : '';
-            
+
             return (
               <Link
                 key={blog.id}
@@ -81,8 +152,10 @@ export default async function BlogListingPage() {
                     {blog.coverImage ? (
                       <img
                         src={blog.coverImage}
-                        alt={blog.title}
+                        alt={`Cover image for ${blog.title}`}
                         className="w-full h-full object-cover group-hover:scale-105 transition-all duration-500"
+                        loading="lazy"
+                        decoding="async"
                       />
                     ) : (
                       <div className="w-full h-full bg-gradient-to-br from-violet-900/50 to-cyan-900/50 flex items-center justify-center p-4">
@@ -103,10 +176,10 @@ export default async function BlogListingPage() {
                     <div className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">
                       {date} • By {blog.author}
                     </div>
-                    
-                    <h3 className="text-base font-bold text-white leading-snug group-hover:text-cyan-400 transition-colors line-clamp-2">
+
+                    <h2 className="text-base font-bold text-white leading-snug group-hover:text-cyan-400 transition-colors line-clamp-2">
                       {blog.title}
-                    </h3>
+                    </h2>
 
                     <p className="text-xs text-slate-400 line-clamp-3 leading-relaxed">
                       {blog.excerpt || 'Read this article to learn more...'}

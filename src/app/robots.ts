@@ -6,9 +6,33 @@ export default function robots(): MetadataRoute.Robots {
   return {
     rules: [
       {
+        // All crawlers: allow everything except private/admin routes
         userAgent: '*',
         allow: '/',
-        disallow: ['/api/', '/lordthongs'],
+        disallow: [
+          '/api/',
+          '/lordthongs',
+          '/lordthongs/',
+          '/_next/',
+          '/admin/',
+        ],
+      },
+      {
+        // Googlebot: extra crawl budget rules for rich content
+        userAgent: 'Googlebot',
+        allow: '/',
+        disallow: [
+          '/api/',
+          '/lordthongs',
+          '/lordthongs/',
+          '/admin/',
+        ],
+      },
+      {
+        // Bingbot: IndexNow compatible
+        userAgent: 'Bingbot',
+        allow: '/',
+        disallow: ['/api/', '/lordthongs/', '/admin/'],
       },
     ],
     sitemap: `${baseUrl}/sitemap.xml`,

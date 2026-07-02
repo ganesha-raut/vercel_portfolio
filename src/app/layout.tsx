@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
-import Script from "next/script";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { getPortfolioData } from "@/lib/portfolio-fetcher";
 import LayoutWrapper from "@/components/portfolio/LayoutWrapper";
@@ -58,7 +57,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Ganesh | Full Stack AI Developer",
+    title: "Ganesh Raut | Full Stack AI Developer",
     description: "Building the Future with AI & Code. Expert in React, Next.js, Python, Machine Learning, and Full Stack Development.",
     creator: "@ganeshraut",
   },
@@ -92,27 +91,55 @@ export default async function RootLayout({
             `,
           }}
         />
-        {/* JSON-LD Structured Data for SEO */}
-        <Script
-          id="json-ld"
+        {/* JSON-LD Structured Data for SEO — server-rendered (not deferred) so Google crawls instantly */}
+        <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
-            __html: JSON.stringify({
-              "@context": "https://schema.org",
-              "@type": "Person",
-              "name": "Ganesh Raut",
-              "jobTitle": "Full Stack AI Developer",
-              "url": "https://ganesharaut.in/",
-              "sameAs": [
-                "https://github.com/ganesh",
-                "https://linkedin.com/in/ganesh",
-                "https://twitter.com/ganeshdev"
-              ],
-              "knowsAbout": ["React", "Next.js", "TypeScript", "Python", "Machine Learning", "AI", "Full Stack Development"],
-              "description": "Passionate Full Stack AI Developer building intelligent web applications, machine learning solutions, and modern user interfaces."
-            })
+            __html: JSON.stringify([
+              {
+                "@context": "https://schema.org",
+                "@type": "Person",
+                "name": "Ganesh Raut",
+                "jobTitle": "Full Stack AI Developer",
+                "url": "https://ganesharaut.in/",
+                "image": "https://ganesharaut.in/ganesharautlogo.png",
+                "sameAs": [
+                  "https://github.com/ganeshraut",
+                  "https://linkedin.com/in/ganeshraut",
+                  "https://x.com/ganeshraut",
+                  "https://ganesharaut.in"
+                ],
+                "knowsAbout": [
+                  "React", "Next.js", "TypeScript", "Python",
+                  "Machine Learning", "Artificial Intelligence",
+                  "Full Stack Development", "Node.js", "PostgreSQL"
+                ],
+                "description": "Passionate Full Stack AI Developer building intelligent web applications, machine learning solutions, and modern user interfaces.",
+                "nationality": "Indian",
+                "workLocation": { "@type": "Place", "name": "India" }
+              },
+              {
+                "@context": "https://schema.org",
+                "@type": "WebSite",
+                "name": "Ganesh Raut Portfolio",
+                "url": "https://ganesharaut.in/",
+                "description": "Portfolio of Ganesh Raut — Full Stack AI Developer specializing in React, Next.js, Python, and Machine Learning.",
+                "inLanguage": "en-US",
+                "author": {
+                  "@type": "Person",
+                  "name": "Ganesh Raut"
+                },
+                "potentialAction": {
+                  "@type": "SearchAction",
+                  "target": {
+                    "@type": "EntryPoint",
+                    "urlTemplate": "https://ganesharaut.in/blog?q={search_term_string}"
+                  },
+                  "query-input": "required name=search_term_string"
+                }
+              }
+            ])
           }}
-          strategy="afterInteractive"
         />
       </head>
       <body
