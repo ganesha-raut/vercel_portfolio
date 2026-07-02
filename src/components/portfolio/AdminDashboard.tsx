@@ -35,6 +35,7 @@ import { vscDarkPlus } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import ServicesList from '@/components/portfolio/admin-services/ServicesList';
 import ServiceWizard from '@/components/portfolio/admin-services/ServiceWizard';
 import CmsPanel from '@/components/portfolio/admin-cms/CmsPanel';
+import SeoPanel from '@/components/portfolio/SeoPanel';
 
 // ==================== TYPES ====================
 
@@ -94,7 +95,7 @@ interface SiteConfigData {
   [key: string]: unknown;
 }
 
-type AdminTab = 'dashboard' | 'about' | 'projects' | 'skills' | 'certificates' | 'services' | 'testimonials' | 'timeline' | 'social-links' | 'appointments' | 'messages' | 'emails' | 'smtp' | 'chatbot' | 'site-settings' | 'account' | 'cms';
+type AdminTab = 'dashboard' | 'about' | 'projects' | 'skills' | 'certificates' | 'services' | 'testimonials' | 'timeline' | 'social-links' | 'appointments' | 'messages' | 'emails' | 'smtp' | 'chatbot' | 'site-settings' | 'account' | 'cms' | 'seo';
 
 interface FunFact {
   icon: string;
@@ -141,6 +142,7 @@ const ADMIN_TABS: { id: AdminTab; label: string; icon: React.ElementType }[] = [
   { id: 'chatbot', label: 'Chatbot', icon: Bot },
   { id: 'site-settings', label: 'Site Settings', icon: Shield },
   { id: 'cms', label: 'CMS (Legal & Blog)', icon: FileCode },
+  { id: 'seo', label: '🔍 SEO Indexing', icon: Search },
   { id: 'account', label: 'Account', icon: KeyRound },
 ];
 
@@ -2099,6 +2101,7 @@ export default function AdminDashboard() {
       case 'site-settings': return renderSiteSettings();
       case 'account': return renderAccount();
       case 'cms': return <CmsPanel apiFetch={apiFetch} />;
+      case 'seo': return <div className="p-4 md:p-6"><SeoPanel adminToken={typeof window !== 'undefined' ? (document.cookie.split('admin-token=')[1]?.split(';')[0] || localStorage.getItem('admin-token') || '') : ''} /></div>;
       default: return renderDashboard();
     }
   };
