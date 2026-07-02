@@ -39,6 +39,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     : [project.title, 'Ganesh Raut Project', 'AI Portfolio', 'Full Stack AI Developer'];
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://ganesharaut.in';
   const canonical = `${baseUrl}/project/${slug}`;
+  const safeImage = (project.image && !project.image.startsWith('data:')) ? project.image : `${baseUrl}/ganesharautlogo.png`;
 
   return {
     title: `${title} | Ganesh Raut`,
@@ -51,7 +52,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       description,
       type: 'website',
       url: canonical,
-      images: [{ url: project.image || `${baseUrl}/ganesharautlogo.png`, alt: project.title }],
+      images: [{ url: safeImage, alt: project.title }],
       siteName: 'Ganesh Raut Portfolio',
     },
     twitter: {
@@ -59,7 +60,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       title: `${title} | Ganesh Raut Project`,
       description,
       creator: '@ganeshraut',
-      images: [project.image || `${baseUrl}/ganesharautlogo.png`],
+      images: [safeImage],
     },
   };
 }
@@ -90,7 +91,7 @@ export default async function ProjectPage({ params }: PageProps) {
       '@type': 'CreativeWork',
       name: project.title,
       description: project.description,
-      image: project.image || `${baseUrl}/ganesharautlogo.png`,
+      image: (project.image && !project.image.startsWith('data:')) ? project.image : `${baseUrl}/ganesharautlogo.png`,
       url: `${baseUrl}/project/${slug}`,
       creator: {
         '@type': 'Person',

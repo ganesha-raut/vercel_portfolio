@@ -2101,7 +2101,7 @@ export default function AdminDashboard() {
       case 'site-settings': return renderSiteSettings();
       case 'account': return renderAccount();
       case 'cms': return <CmsPanel apiFetch={apiFetch} />;
-      case 'seo': return <div className="p-4 md:p-6"><SeoPanel adminToken={typeof window !== 'undefined' ? (document.cookie.split('admin-token=')[1]?.split(';')[0] || localStorage.getItem('admin-token') || '') : ''} /></div>;
+      case 'seo': return <div className="p-4 md:p-6"><SeoPanel adminToken={authToken || (typeof window !== 'undefined' ? localStorage.getItem('admin_token') : '') || ''} /></div>;
       default: return renderDashboard();
     }
   };

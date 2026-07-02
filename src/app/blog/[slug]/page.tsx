@@ -45,7 +45,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     };
   }
 
-  const ogImage = doc.coverImage || `${baseUrl}/ganesharautlogo.png`;
+  const ogImage = (doc.coverImage && !doc.coverImage.startsWith('data:')) ? doc.coverImage : `${baseUrl}/ganesharautlogo.png`;
 
   return {
     title: doc.seoTitle || `${doc.title} | Ganesh Raut Blog`,
@@ -140,7 +140,7 @@ export default async function BlogPostPage({ params }: PageProps) {
       '@type': 'TechArticle',
       headline: doc.title,
       description: doc.excerpt || doc.title,
-      image: doc.coverImage || `${baseUrl}/ganesharautlogo.png`,
+      image: (doc.coverImage && !doc.coverImage.startsWith('data:')) ? doc.coverImage : `${baseUrl}/ganesharautlogo.png`,
       datePublished: doc.publishedAt?.toISOString(),
       dateModified: doc.updatedAt.toISOString(),
       wordCount: words,
