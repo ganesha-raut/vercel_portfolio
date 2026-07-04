@@ -1,6 +1,6 @@
-import { redirect } from 'next/navigation';
+import { permanentRedirect } from 'next/navigation';
 
-// Redirect old /service/[slug] → /services/[slug]
+// Redirect old /service/[slug] → /services/[slug] permanently (308 code for GSC SEO link-juice)
 // This ensures backward compatibility with any existing links/bookmarks.
 export default async function LegacyServicePage({
   params,
@@ -8,7 +8,7 @@ export default async function LegacyServicePage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  redirect(`/services/${slug}`);
+  permanentRedirect(`/services/${slug}`);
 }
 
 export async function generateMetadata({

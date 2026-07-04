@@ -1,4 +1,4 @@
-import { notFound, redirect } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import { db } from '@/lib/db';
 import { Metadata } from 'next';
 
@@ -20,6 +20,6 @@ export default async function CertificateRedirectPage({ params }: PageProps) {
     notFound();
   }
 
-  // Redirect to the new slug-based certificate route
-  redirect(`/certificate/${cert.slug}`);
+  // Redirect to the new slug-based certificate route permanently (308 code for GSC SEO link-juice)
+  permanentRedirect(`/certificate/${cert.slug}`);
 }
