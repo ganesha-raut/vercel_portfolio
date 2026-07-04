@@ -32,6 +32,19 @@ const getBlogDoc = cache(async (slug: string) => {
   }
 });
 
+export async function generateStaticParams() {
+  try {
+    const items = await db.document.findMany({
+      where: { type: 'blog', status: 'published' },
+      select: { slug: true }
+    });
+    return items.map((item) => ({ slug: item.slug }));
+  } catch (error) {
+    console.error('Failed to generate static params for blogs:', error);
+    return [];
+  }
+}
+
 // Generate Dynamic metadata
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
@@ -40,8 +53,23 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   if (!doc) {
     return {
-      title: 'Blog Post Not Found',
+      title: 'Blog Post Not Found | Ganesh Raut Portfolio',
       description: 'The requested blog post could not be found.',
+      keywords: ['Blog Post Not Found', 'Ganesh Raut'],
+      alternates: { canonical: `${baseUrl}/blog` },
+      robots: { index: false, follow: false },
+      openGraph: {
+        title: 'Blog Post Not Found',
+        description: 'The requested blog post could not be found.',
+        url: `${baseUrl}/blog`,
+        images: [{ url: `${baseUrl}/ganesharautlogo.png` }],
+      },
+      twitter: {
+        card: 'summary',
+        title: 'Blog Post Not Found',
+        description: 'The requested blog post could not be found.',
+        images: [`${baseUrl}/ganesharautlogo.png`],
+      },
     };
   }
 
@@ -132,6 +160,41 @@ export default async function BlogPostPage({ params }: PageProps) {
 
   // Generate Table of Contents
   const toc = parseTOC(doc.content);
+
+  // Fetch up to 3 related articles (published blog documents, excluding current one)
+  // Query for articles in the same category first, otherwise get latest posts.
+  let relatedDocs: any[] = [];
+  try {
+    relatedDocs = await db.document.findMany({
+      where: {
+        type: 'blog',
+        status: 'published',
+        NOT: { id: doc.id },
+        category: doc.category || undefined,
+      },
+      orderBy: { publishedAt: 'desc' },
+      take: 3,
+    });
+
+    if (relatedDocs.length < 3) {
+      const extraDocs = await db.document.findMany({
+        where: {
+          type: 'blog',
+          status: 'published',
+          NOT: {
+            id: {
+              in: [doc.id, ...relatedDocs.map((r) => r.id)],
+            },
+          },
+        },
+        orderBy: { publishedAt: 'desc' },
+        take: 3 - relatedDocs.length,
+      });
+      relatedDocs = [...relatedDocs, ...extraDocs];
+    }
+  } catch (err) {
+    console.error('Failed to fetch related blog posts:', err);
+  }
 
   // Article JSON-LD Schema (TechArticle + BreadcrumbList combined)
   const jsonLd = [
@@ -289,6 +352,67 @@ export default async function BlogPostPage({ params }: PageProps) {
           </ReactMarkdown>
         </article>
       </div>
+
+      {/* Related Articles Section */}
+      {relatedDocs.length > 0 && (
+        <section className="mt-20 pt-16 border-t border-white/10">
+          <h3 className="text-2xl font-bold text-white mb-8 bg-clip-text bg-gradient-to-r from-violet-400 to-cyan-400 w-fit">
+            Related Articles
+          </h3>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {relatedDocs.map((post) => {
+              const date = post.publishedAt
+                ? new Date(post.publishedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
+                : '';
+              return (
+                <Link
+                  key={post.id}
+                  href={`/blog/${post.slug}`}
+                  className="group bg-slate-900/20 border border-white/5 rounded-2xl overflow-hidden hover:bg-slate-900/40 hover:border-white/10 transition-all duration-300 flex flex-col justify-between"
+                >
+                  <div>
+                    <div className="relative aspect-video w-full overflow-hidden bg-slate-950">
+                      {post.coverImage ? (
+                        <img
+                          src={post.coverImage}
+                          alt={post.title}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-all duration-500"
+                          loading="lazy"
+                        />
+                      ) : (
+                        <div className="w-full h-full bg-gradient-to-br from-violet-900/40 to-cyan-900/40 flex items-center justify-center p-4">
+                          <span className="text-xl font-bold text-white/10 group-hover:scale-105 transition-all duration-500">
+                            {post.title.charAt(0)}
+                          </span>
+                        </div>
+                      )}
+                      <div className="absolute top-2.5 left-2.5">
+                        <span className="px-2.5 py-0.5 rounded-md text-[9px] uppercase font-bold tracking-wider bg-violet-600/80 backdrop-blur-sm border border-violet-500/20 text-white">
+                          {post.category || 'Tech'}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="p-4 space-y-2">
+                      <div className="text-[9px] text-slate-500 font-bold uppercase tracking-wider">
+                        {date}
+                      </div>
+                      <h4 className="text-sm font-bold text-white leading-snug group-hover:text-cyan-400 transition-colors line-clamp-2">
+                        {post.title}
+                      </h4>
+                      <p className="text-xs text-slate-400 line-clamp-2 leading-relaxed">
+                        {post.excerpt || 'Read this article to learn more...'}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="px-4 pb-4 pt-2 text-xs text-violet-400 font-bold group-hover:text-cyan-400 transition-all">
+                    Read Article →
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

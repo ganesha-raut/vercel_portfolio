@@ -16,6 +16,17 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: 'Services | Full Stack & AI Development',
     description: `Professional development services: ${categories.slice(0, 3).join(', ')} and more. Enterprise-grade solutions from concept to deployment.`,
+    keywords: [
+      'Full Stack Services',
+      'AI Integration Services',
+      'Next.js Development',
+      'SaaS Development India',
+      'React Developer Services',
+      'Automate Business Workflows',
+      'Chatbot Integration',
+      'E-commerce AI',
+      'Ganesh Raut Services',
+    ],
     alternates: { canonical },
     robots: { index: true, follow: true },
     openGraph: {
@@ -29,6 +40,7 @@ export async function generateMetadata(): Promise<Metadata> {
       card: 'summary_large_image',
       title: 'Services | Ganesh Raut',
       description: 'Premium development services — from concept to deployment.',
+      images: [`${BASE_URL}/og-services.png`],
     },
     other: {
       'application/ld+json': JSON.stringify([

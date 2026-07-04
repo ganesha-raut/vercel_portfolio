@@ -1,8 +1,15 @@
 import { notFound, redirect } from 'next/navigation';
 import { db } from '@/lib/db';
+import { Metadata } from 'next';
 
 interface PageProps {
   params: Promise<{ id: string }>;
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    robots: { index: false, follow: true },
+  };
 }
 
 export default async function CertificateRedirectPage({ params }: PageProps) {

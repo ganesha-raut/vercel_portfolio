@@ -67,7 +67,25 @@ export async function generateMetadata(
   const service = await getCachedServiceBySlug(slug);
 
   if (!service) {
-    return { title: 'Service Not Found' };
+    return {
+      title: 'Service Not Found | Ganesh Raut Portfolio',
+      description: 'The requested development service was not found or has been archived.',
+      keywords: ['Service Not Found', 'Ganesh Raut'],
+      alternates: { canonical: `${BASE_URL}/services` },
+      robots: { index: false, follow: false },
+      openGraph: {
+        title: 'Service Not Found',
+        description: 'The requested development service was not found.',
+        url: `${BASE_URL}/services`,
+        images: [{ url: `${BASE_URL}/ganesharautlogo.png` }],
+      },
+      twitter: {
+        card: 'summary',
+        title: 'Service Not Found',
+        description: 'The requested development service was not found.',
+        images: [`${BASE_URL}/ganesharautlogo.png`],
+      },
+    };
   }
 
   const s = service as any;

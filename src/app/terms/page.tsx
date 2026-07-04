@@ -23,12 +23,16 @@ export async function generateMetadata(): Promise<Metadata> {
   const doc = await getTermsDoc();
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://ganesharaut.in';
 
+  const title = doc?.seoTitle || doc?.title || 'Terms & Conditions | Ganesh Raut Portfolio';
+  const description =
+    doc?.seoDescription ||
+    doc?.excerpt ||
+    'Terms and Conditions for using ganesharaut.in — rules, restrictions, and usage guidelines.';
+  const ogImage = doc?.seoOgImage || `${baseUrl}/ganesharautlogo.png`;
+
   return {
-    title: doc?.seoTitle || doc?.title || 'Terms & Conditions | Ganesh Raut Portfolio',
-    description:
-      doc?.seoDescription ||
-      doc?.excerpt ||
-      'Terms and Conditions for using ganesharaut.in — rules, restrictions, and usage guidelines.',
+    title,
+    description,
     keywords:
       doc?.seoKeywords || 'Terms and Conditions, Legal, Ganesh Raut Portfolio, Usage Policy',
     alternates: {
@@ -36,13 +40,16 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     robots: { index: true, follow: true },
     openGraph: {
-      title: doc?.seoTitle || doc?.title || 'Terms & Conditions | Ganesh Raut Portfolio',
-      description:
-        doc?.seoDescription ||
-        doc?.excerpt ||
-        'Terms and Conditions for using ganesharaut.in.',
+      title,
+      description,
       url: `${baseUrl}/terms`,
-      images: [{ url: doc?.seoOgImage || `${baseUrl}/ganesharautlogo.png` }],
+      images: [{ url: ogImage }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      images: [ogImage],
     },
   };
 }

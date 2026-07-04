@@ -29,22 +29,39 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const cert = await (db.certificate as any).findUnique({ where: { slug } }) as any;
 
   if (!cert) {
+    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://ganesharaut.in';
     return {
-      title: 'Certificate Not Found',
+      title: 'Certificate Not Found | Ganesh Raut Portfolio',
       description: 'The requested certificate was not found.',
+      keywords: ['Certificate Not Found', 'Ganesh Raut'],
+      alternates: { canonical: `${baseUrl}/certificates` },
+      robots: { index: false, follow: false },
+      openGraph: {
+        title: 'Certificate Not Found',
+        description: 'The requested certificate was not found.',
+        url: `${baseUrl}/certificates`,
+        images: [{ url: `${baseUrl}/ganesharautlogo.png` }],
+      },
+      twitter: {
+        card: 'summary',
+        title: 'Certificate Not Found',
+        description: 'The requested certificate was not found.',
+        images: [`${baseUrl}/ganesharautlogo.png`],
+      },
     };
   }
 
-  const title = cert.seoTitle || cert.title;
-  const description = cert.seoDescription || `Verified certificate for ${cert.title} issued by ${cert.organization} to Ganesh Raut.`;
+  const seoTitle = cert.seoTitle || `${cert.title} Certification | ${cert.organization} | Ganesh Raut`;
+  const description = cert.seoDescription || `Verified ${cert.title} credential issued by ${cert.organization} to Ganesh Raut. View validated skills, core technologies, FAQs, and related portfolio projects.`;
   const keywords = cert.seoKeywords 
-    ? cert.seoKeywords.split(',').map((k) => k.trim())
-    : [cert.title, cert.organization, 'Verified Certification', 'Ganesh Raut Certificate', 'Full Stack AI Developer Credentials'];
+    ? cert.seoKeywords.split(',').map((k: string) => k.trim())
+    : [cert.title, cert.organization, 'Verified Certification', 'Ganesh Raut Certificate', 'Full Stack AI Developer Credentials', 'Technical Certificate'];
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://ganesharaut.in';
   const canonical = `${baseUrl}/certificate/${slug}`;
+  const safeImage = (cert.image && !cert.image.startsWith('data:')) ? cert.image : `${baseUrl}/ganesharautlogo.png`;
 
   return {
-    title,
+    title: seoTitle,
     description,
     keywords,
     alternates: {
@@ -55,17 +72,17 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       follow: true,
     },
     openGraph: {
-      title: `${title} | Ganesh Raut Certificate`,
+      title: `${cert.title} | ${cert.organization} | Ganesh Raut Certificate`,
       description,
       type: 'website',
       url: canonical,
-      images: [{ url: cert.image || '/favicon.png', width: 800, height: 600, alt: cert.title }],
+      images: [{ url: safeImage, width: 800, height: 600, alt: cert.title }],
     },
     twitter: {
       card: 'summary_large_image',
-      title: `${title} | Ganesh Raut Certificate`,
+      title: `${cert.title} | ${cert.organization} | Ganesh Raut Certificate`,
       description,
-      images: [cert.image || '/favicon.png'],
+      images: [safeImage],
     },
   };
 }
@@ -80,27 +97,39 @@ export default async function CertificatePage({ params }: PageProps) {
 
   const initialData = await getPortfolioData();
 
-  const jsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'EducationalOccupationalCredential',
-    'name': cert.title,
-    'credentialCategory': 'Certificate',
-    'recognizedBy': {
-      '@type': 'Organization',
-      'name': cert.organization
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://ganesharaut.in';
+  const schemas = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'EducationalOccupationalCredential',
+      'name': cert.title,
+      'credentialCategory': 'Certificate',
+      'recognizedBy': {
+        '@type': 'Organization',
+        'name': cert.organization
+      },
+      'about': {
+        '@type': 'Person',
+        'name': 'Ganesh Raut'
+      }
     },
-    'about': {
-      '@type': 'Person',
-      'name': 'Ganesh Raut'
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: baseUrl },
+        { '@type': 'ListItem', position: 2, name: 'Certificates', item: `${baseUrl}/certificates` },
+        { '@type': 'ListItem', position: 3, name: cert.title, item: `${baseUrl}/certificate/${cert.slug}` }
+      ]
     }
-  };
+  ];
 
   return (
     <div className="min-h-screen bg-background text-foreground selection:bg-violet-500/30 selection:text-white relative overflow-hidden">
         {/* JSON-LD Schema */}
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(schemas) }}
         />
 
         {/* Header */}

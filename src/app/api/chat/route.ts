@@ -299,11 +299,12 @@ async function getGeneralContext(): Promise<{ text: string; summary: string }> {
 async function getGlobalOverviewContext(route?: AgentRoute): Promise<string> {
   try {
     const isRestricted = route === 'general' || route === 'contact';
-    const [configs, projects, services, socials] = await Promise.all([
+    const [configs, projects, services, socials, blogs] = await Promise.all([
       db.siteConfig.findMany({ where: { key: 'personalInfo' } }),
       isRestricted ? Promise.resolve([]) : db.project.findMany({ select: { id: true, slug: true, title: true, techStack: true, category: true, description: true } }),
       isRestricted ? Promise.resolve([]) : db.service.findMany({ select: { id: true, slug: true, title: true, price: true, description: true } }),
       db.socialLink.findMany({ where: { visible: true } }),
+      db.document.findMany({ where: { type: 'blog', status: 'published' }, select: { slug: true, title: true, category: true, excerpt: true } }),
     ]);
 
     let info: Record<string, string> = {};
@@ -340,6 +341,13 @@ async function getGlobalOverviewContext(route?: AgentRoute): Promise<string> {
       });
     }
 
+    if (blogs && blogs.length > 0) {
+      lines.push('\nBlogs & Articles Written by Ganesha:');
+      blogs.forEach((b) => {
+        lines.push(`  - Article: "${b.title}" (${b.category || 'Tech'}) | Link: /blog/${b.slug} | Excerpt: ${b.excerpt}`);
+      });
+    }
+
     return lines.join('\n');
   } catch (e) {
     return 'Developer Profile:\nName: Ganesha Raut\nEmail: ganeshraut.contact@gmail.com\nPhone: +91-93706-91334';
@@ -348,8 +356,16 @@ async function getGlobalOverviewContext(route?: AgentRoute): Promise<string> {
 
 // ─── Specialist System Prompts ───────────────────────────────────────────────
 
-function buildSystemPrompt(route: AgentRoute, context: string, ownerName: string, personalProfile: string): string {
+function buildSystemPrompt(route: AgentRoute, context: string, ownerName: string, personalProfile: string, language = 'english'): string {
   // CRITICAL BEHAVIOR RULES (apply to ALL routes):
+  const langPrompts: Record<string, string> = {
+    english: "You must formulate and write your responses strictly in **English**.",
+    hindi: "You must formulate and write your responses strictly in **Hindi (हिंदी)** using Devanagari script.",
+    marathi: "You must formulate and write your responses strictly in **Marathi (मराठी)** using Devanagari script.",
+    marathish: "You must formulate and write your responses strictly in **colloquial Marathi mixed with English (Marathish)** using the English/Latin alphabet, the way people message in Maharashtra. Mix Marathi grammar with English technical words and speak warmly and naturally (e.g. 'Mi Ganesha cha AI Secretary bolat ahe. Tumhala timeline, projects ki pricing details baddal mahiti pahije ka?')"
+  };
+  const langRule = langPrompts[language.toLowerCase()] || langPrompts.english;
+
   const base = `You are the personal AI Specialist Agent for ${ownerName}, a developer and freelancer.
 You speak like a real, warm, friendly, highly knowledgeable, and polite human secretary who knows their boss's work inside and out. Always maintain a helpful, welcoming, and friendly tone (e.g., use phrases like "I'd be happy to help with that!", "That sounds wonderful!", or warm greetings/transitions) to make the user feel comfortable and valued, while remaining professional.
 
@@ -382,6 +398,10 @@ If the user indicates they want to schedule a meeting, book an appointment, hire
 - TERMINATION: ONLY when you have successfully collected the required Client Name, Client Email, and Preferred Date & Time (fully validated using the rules above), you MUST output a trigger tag at the very end of your response in this EXACT format:
 [TRIGGER_BOOKING: serviceId="<service_id>" serviceName="<service_name>" clientName="<name>" clientEmail="<email>" clientPhone="<phone>" description="<description>" dateTime="<dateTime>"]
 Replace the bracketed variables with the values you gathered from the conversation history. If the user started booking from a service page, the first user message will contain the service details like '(Service ID: clx123)'. Extract that ID and put it in serviceId, and the service name in serviceName. Otherwise, use empty string for serviceId and "General Consultation" for serviceName. Do NOT output this tag unless you have collected at least the name, email, and preferred date/time.
+
+11. LANGUAGE CONSTRAINT (CRITICAL): The user has chosen their interface language as **${language}**.
+Therefore, you MUST translate and write your entire response strictly in accordance with this rule: ${langRule}
+Do not use any other language for your output, even if the user speaks to you in a different language. Your replies must match the selected language perfectly.
 
 DEVELOPER PROFILE SUMMARY:
 ${personalProfile}
@@ -590,7 +610,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 });
   }
 
-  const { message, history = [], stream: wantStream = false } = body;
+  const { message, history = [], stream: wantStream = false, language = 'english' } = body;
 
   if (!message || typeof message !== 'string') {
     return NextResponse.json({ error: 'message is required' }, { status: 400 });
@@ -715,7 +735,7 @@ Status: ${info.status || ''}`;
             ],
           });
 
-          const systemPrompt = buildSystemPrompt(route, combinedContextText, ownerName, personalProfile);
+          const systemPrompt = buildSystemPrompt(route, combinedContextText, ownerName, personalProfile, language);
           const messages: ChatMessage[] = [
             { role: 'system', content: systemPrompt },
             ...history
@@ -883,7 +903,7 @@ Status: ${info.status || ''}`;
     const globalOverview = await getGlobalOverviewContext(route);
     const combinedContextText = `${contextResult.text}\n\n${globalOverview}`;
 
-    const systemPrompt = buildSystemPrompt(route, combinedContextText, ownerName, personalProfile);
+    const systemPrompt = buildSystemPrompt(route, combinedContextText, ownerName, personalProfile, language);
     const msgs: ChatMessage[] = [
       { role: 'system', content: systemPrompt },
       ...history

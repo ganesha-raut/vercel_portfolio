@@ -450,18 +450,23 @@ function RelatedProjectsSection({ service, projects }: { service: Service; proje
               <div className="p-5">
                 <h3 className="font-semibold text-white mb-1 group-hover:text-violet-300 transition-colors">{project.title}</h3>
                 <p className="text-slate-400 text-sm line-clamp-2 mb-4">{project.description}</p>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
+                  <Link href={`/project/${project.slug}`}>
+                    <Button size="sm" className="h-8 text-xs bg-violet-600 hover:bg-violet-700 text-white border-0 shadow-md">
+                      Case Study
+                    </Button>
+                  </Link>
                   {project.liveUrl && (
                     <a href={project.liveUrl} target="_blank" rel="noopener noreferrer">
-                      <Button size="sm" className="h-8 text-xs bg-violet-600/20 text-violet-300 hover:bg-violet-600/30 border border-violet-500/30">
-                        <ExternalLink className="size-3 mr-1.5" /> Live Demo
+                      <Button size="sm" variant="outline" className="h-8 text-xs border-white/10 bg-white/5 hover:bg-white/10 text-slate-300">
+                        <ExternalLink className="size-3 mr-1" /> Live
                       </Button>
                     </a>
                   )}
                   {project.githubUrl && (
                     <a href={project.githubUrl} target="_blank" rel="noopener noreferrer">
                       <Button size="sm" variant="outline" className="h-8 text-xs border-white/10 bg-white/5 hover:bg-white/10 text-slate-300">
-                        <Github className="size-3 mr-1.5" /> Code
+                        <Github className="size-3 mr-1" /> Code
                       </Button>
                     </a>
                   )}

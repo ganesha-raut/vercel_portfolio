@@ -61,7 +61,7 @@ export function useStreamingChat() {
   }, []);
 
   const sendMessage = useCallback(
-    async (text: string) => {
+    async (text: string, language = 'english') => {
       if (!text.trim() || isStreaming) return;
 
       // abort any previous request
@@ -102,7 +102,7 @@ export function useStreamingChat() {
         const res = await fetch('/api/chat', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ message: text.trim(), history, stream: true }),
+          body: JSON.stringify({ message: text.trim(), history, stream: true, language }),
           signal: abortRef.current.signal,
         });
 

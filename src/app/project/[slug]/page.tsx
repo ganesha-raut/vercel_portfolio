@@ -26,9 +26,25 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const project = await (db.project as any).findUnique({ where: { slug } }) as any;
 
   if (!project) {
+    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://ganesharaut.in';
     return {
-      title: 'Project Not Found',
+      title: 'Project Not Found | Ganesh Raut Portfolio',
       description: 'The requested project was not found.',
+      keywords: ['Project Not Found', 'Ganesh Raut'],
+      alternates: { canonical: `${baseUrl}/projects` },
+      robots: { index: false, follow: false },
+      openGraph: {
+        title: 'Project Not Found',
+        description: 'The requested project was not found.',
+        url: `${baseUrl}/projects`,
+        images: [{ url: `${baseUrl}/ganesharautlogo.png` }],
+      },
+      twitter: {
+        card: 'summary',
+        title: 'Project Not Found',
+        description: 'The requested project was not found.',
+        images: [`${baseUrl}/ganesharautlogo.png`],
+      },
     };
   }
 
