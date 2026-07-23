@@ -115,10 +115,10 @@ export default function Navigation({ activeSection, onSectionChange, selectedPro
                 onClick={() => {
                   window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
                 }}
-                className="flex items-center gap-2 group"
+                className="flex items-center gap-2.5 group"
               >
-                <div className="relative w-9 h-9 rounded-lg overflow-hidden flex items-center justify-center shadow-lg group-hover:shadow-violet-500/30 transition-shadow duration-300">
-                  <Image src="/favicon.png" alt="Logo" fill className="object-cover" sizes="36px" />
+                <div className="relative w-10 h-10 sm:w-11 sm:h-11 rounded-xl overflow-hidden flex items-center justify-center shadow-md group-hover:shadow-violet-500/40 transition-all duration-300 group-hover:scale-105 border border-primary/10 bg-background/50">
+                  <Image src="/favicon.png" alt="Logo" fill className="object-contain p-0.5" sizes="44px" priority />
                 </div>
                 <span className="text-xl font-bold gradient-text tracking-tight">
                   {personalInfo.name}

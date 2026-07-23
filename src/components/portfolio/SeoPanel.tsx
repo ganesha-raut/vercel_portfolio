@@ -51,16 +51,6 @@ export default function SeoPanel({ adminToken }: { adminToken: string }) {
   // GSC Property ID input with localStorage persistence
   const [gscProperty, setGscProperty] = useState('sc-domain:ganesharaut.in');
 
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('gsc_property_id');
-      if (saved) {
-        setGscProperty(saved);
-      }
-    }
-    checkGoogleConfig();
-  }, []);
-
   const checkGoogleConfig = async () => {
     try {
       const res = await fetch('/api/seo/google-index');
@@ -70,6 +60,16 @@ export default function SeoPanel({ adminToken }: { adminToken: string }) {
       console.error('Failed to load Google Index config');
     }
   };
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('gsc_property_id');
+      if (saved) {
+        setGscProperty(saved);
+      }
+    }
+    checkGoogleConfig();
+  }, []);
 
   const handlePropertyChange = (value: string) => {
     setGscProperty(value);

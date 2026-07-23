@@ -413,10 +413,10 @@ export default function DocumentEditor({ documentId, type, apiFetch, onClose, on
                 <div className="flex items-center justify-between">
                   <Label htmlFor="content" className="text-slate-300 text-xs">Markdown Content</Label>
                   <div className="flex gap-2">
-                    <Button variant="ghost" size="xs" onClick={handleCopyMarkdown} className="text-slate-400 hover:text-white text-[10px] h-7 px-2">
+                    <Button variant="ghost" size="sm" onClick={handleCopyMarkdown} className="text-slate-400 hover:text-white text-[10px] h-7 px-2">
                       <Copy className="w-3 h-3 mr-1" /> Copy MD
                     </Button>
-                    <Button variant="ghost" size="xs" onClick={handleExportMarkdown} className="text-slate-400 hover:text-white text-[10px] h-7 px-2">
+                    <Button variant="ghost" size="sm" onClick={handleExportMarkdown} className="text-slate-400 hover:text-white text-[10px] h-7 px-2">
                       <FileDown className="w-3 h-3 mr-1" /> Export .md
                     </Button>
                   </div>
@@ -746,9 +746,9 @@ export default function DocumentEditor({ documentId, type, apiFetch, onClose, on
                   ol: ({ children }) => <ol className="list-decimal pl-5 mb-4 space-y-1.5 text-sm text-slate-300">{children}</ol>,
                   li: ({ children }) => <li className="pl-0.5">{children}</li>,
                   blockquote: ({ children }) => <blockquote className="border-l-4 border-violet-500 pl-4 py-1 italic bg-white/2 my-4 rounded">{children}</blockquote>,
-                  img: ({ node, src, ...rest }) => {
+                  img: ({ node, src, alt, ...rest }) => {
                     if (!src || src === "") return null;
-                    return <img src={src} {...rest} />;
+                    return <img src={src} alt={alt || "Markdown image"} {...rest} />;
                   },
                 }}
               >

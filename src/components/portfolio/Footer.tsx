@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import {
   Github,
   Linkedin,
@@ -215,9 +216,8 @@ export default function Footer() {
             <div className="sm:col-span-2 lg:col-span-1">
               {/* Logo + Name */}
               <div className="flex items-center gap-3 mb-5">
-                <div className="relative flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 via-cyan-500 to-pink-500 shadow-lg shadow-violet-500/20">
-                  <Code2 className="h-5 w-5 text-white" />
-                  <div className="absolute inset-0 rounded-xl bg-gradient-to-br from-violet-500 via-cyan-500 to-pink-500 opacity-0 hover:opacity-100 transition-opacity" />
+                <div className="relative flex h-11 w-11 items-center justify-center rounded-xl overflow-hidden shadow-lg shadow-violet-500/20 border border-primary/10 bg-background/50">
+                  <Image src="/favicon.png" alt="Logo" fill className="object-contain p-0.5" sizes="44px" />
                 </div>
                 <FormattedName 
                   name={personalInfo.name}
