@@ -93,6 +93,12 @@ export default async function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning data-scroll-behavior="smooth">
       <head>
+        <meta name="google-adsense-account" content="ca-pub-2083887593712915" />
+        <script
+          async
+          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2083887593712915"
+          crossOrigin="anonymous"
+        />
         {/* Blocking theme color initializer */}
         <script
           dangerouslySetInnerHTML={{

@@ -55,6 +55,23 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
+function AdvertisingDisclosure() {
+  return (
+    <>
+      <h2 className="text-2xl font-bold text-white mt-8 mb-4">Google AdSense and Advertising Cookies</h2>
+      <p className="text-slate-300">
+        This website may display ads served by Google AdSense. Google and its advertising partners may use cookies
+        or similar technologies to serve, personalize, and measure ads based on your visits to this and other
+        websites. You can manage personalized advertising in{' '}
+        <a href="https://adssettings.google.com/" className="text-violet-400 hover:underline">
+          Google Ads Settings
+        </a>{' '}
+        and manage cookies through your browser settings.
+      </p>
+    </>
+  );
+}
+
 export default async function PrivacyPage() {
   const doc = await getPrivacyDoc();
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://ganesharaut.in';
@@ -101,8 +118,10 @@ export default async function PrivacyPage() {
           </p>
           <h2 className="text-2xl font-bold text-white mt-8 mb-4">Cookies</h2>
           <p className="text-slate-300">
-            This site uses minimal essential cookies (e.g., theme preferences). No tracking or advertising cookies are used.
+            This website may use essential cookies, such as those that remember theme preferences. Advertising
+            cookies and similar technologies may also be used as described below.
           </p>
+          <AdvertisingDisclosure />
           <h2 className="text-2xl font-bold text-white mt-8 mb-4">Contact</h2>
           <p className="text-slate-300">
             For privacy-related questions, contact me via the{' '}
@@ -174,6 +193,7 @@ export default async function PrivacyPage() {
         >
           {doc.content}
         </ReactMarkdown>
+        <AdvertisingDisclosure />
       </div>
     </main>
   );

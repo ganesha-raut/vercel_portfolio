@@ -401,6 +401,10 @@ export default function Footer() {
             <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-4 gap-y-1 text-sm text-muted-foreground">
               <span>&copy; {new Date().getFullYear()} {personalInfo.name || "Ganesha Raut"}. All rights reserved.</span>
               <span className="hidden sm:inline text-border/40">•</span>
+              <Link href="/about" className="hover:text-foreground transition-colors">About</Link>
+              <span className="text-border/40">•</span>
+              <Link href="/contact" className="hover:text-foreground transition-colors">Contact</Link>
+              <span className="text-border/40">•</span>
               <Link href="/privacy" className="hover:text-foreground transition-colors">Privacy Policy</Link>
               <span className="text-border/40">•</span>
               <Link href="/terms" className="hover:text-foreground transition-colors font-medium">Terms &amp; Conditions</Link>
