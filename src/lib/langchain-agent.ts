@@ -20,7 +20,7 @@ import {
   buildProfessionalSystemPrompt,
   getLanguageDirective,
 } from '@/lib/langchain-prompts';
-import { CHAT_COPY, normalizeChatLanguage, type ChatLanguage } from '@/lib/chat-language';
+import { BOOKING_COPY, CHAT_COPY, normalizeChatLanguage, type ChatLanguage } from '@/lib/chat-language';
 import { PROJECT_SHOWCASE_COPY } from '@/lib/project-showcase';
 import {
   type ArtifactData,
@@ -1997,7 +1997,7 @@ export async function runPortfolioChatTurn(
         `Used ${mwState.collectedHits.length} vector-matched chunks without fabrication.`,
       ],
     });
-    reply = synthesizeGroundedFallback(
+    reply = mode === 'secretary' && isBookingMsg ? `${BOOKING_COPY[language].detailsPrompt}\n\n[TRIGGER_BOOKING:]` : synthesizeGroundedFallback(
       req.message,
       mwState.collectedHits,
       config,

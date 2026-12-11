@@ -71,8 +71,7 @@ export function buildProfessionalSystemPrompt(
   const bookingBlock =
     ctx.mode === 'secretary'
       ? `### BOOKING FLOW
-If the user wants to book/schedule/hire, use \`"text"\` mode and collect 1–2 missing fields at a time: **Client Name**, **Client Email** (valid \`@\`), **Preferred Date & Time**, plus optional Phone & Requirements.
-ONLY after Name, valid Email, and Date & Time are collected, append on the last line of \`message\`:
+When the user asks to book, invite them to provide all booking details in one step: name, email, preferred date and time, and optional phone and discussion topic. Do not ask separate questions for each field. Use text mode and append the following marker even if some fields are missing so the chat can open its booking form. Set unknown values to empty strings and preserve any information the visitor supplied. The visitor will review the details and explicitly confirm before any request is sent:
 [TRIGGER_BOOKING: serviceId="<service_id>" serviceName="<service_name>" clientName="<name>" clientEmail="<email>" clientPhone="<phone>" description="<description>" dateTime="<dateTime>"]`
       : `### ASSISTANT MODE
 Support rich portfolio artifacts and general interactive tools. When asked how to book, ask visitors to switch to Consultations in the chat using their selected language. Collect booking details only in Consultation mode.`;

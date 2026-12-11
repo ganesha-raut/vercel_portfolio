@@ -807,7 +807,7 @@ function parseTriggerBooking(content: string) {
 }
 
 interface BookingSession {
-  step: 'idle' | 'initiate' | 'name' | 'contact' | 'description' | 'datetime' | 'confirm' | 'completed';
+  step: 'idle' | 'details' | 'confirm' | 'completed';
   serviceId: string;
   serviceName: string;
   clientName: string;
@@ -827,6 +827,19 @@ const EMPTY_BOOKING: BookingSession = {
   description: '',
   dateTime: '',
 };
+
+const BOOKING_FIELDS = [
+  { key: 'clientName', label: 1, type: 'text', autoComplete: 'name', required: true },
+  { key: 'clientEmail', label: 2, type: 'email', autoComplete: 'email', required: true },
+  { key: 'dateTime', label: 5, type: 'text', autoComplete: 'off', required: true },
+  { key: 'clientPhone', label: 3, type: 'tel', autoComplete: 'tel', required: false },
+] as const;
+const BOOKING_INPUT = 'min-h-11 w-full rounded-xl border border-border bg-background px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-primary md:text-sm';
+const BOOKING_BUTTON = 'min-h-11 rounded-xl px-4 py-2 text-sm font-semibold';
+
+function hasBookingDetails(booking: BookingSession): boolean {
+  return Boolean(booking.clientName.trim() && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(booking.clientEmail.trim()) && booking.dateTime.trim());
+}
 
 export interface BookingRequest {
   serviceId: string;
@@ -918,7 +931,7 @@ export default function AIChatbot({ bookingRequest }: { bookingRequest: BookingR
 
   const bookingSubmissionRef = useRef(false);
   const handleConfirmBooking = useCallback(async () => {
-    if (bookingSession.step !== 'confirm' || bookingSubmissionRef.current) return;
+    if (bookingSession.step !== 'confirm' || !hasBookingDetails(bookingSession) || bookingSubmissionRef.current) return;
     bookingSubmissionRef.current = true;
     const { step, ...appointment } = bookingSession;
     setBookingSession({ ...bookingSession, step: 'completed' });
@@ -945,164 +958,39 @@ export default function AIChatbot({ bookingRequest }: { bookingRequest: BookingR
     }
   }, [bookingSession, bookingCopy, selectedLanguage, setConsultationMessages]);
 
-  const handleBookingStepInput = useCallback(async (text: string) => {
-    const trimmed = text.trim();
-    if (!trimmed) return;
-    const command = trimmed.toLowerCase();
+  const cancelBooking = useCallback(() => {
     if (bookingSubmissionRef.current) return;
-    if (bookingSession.step === 'confirm' && (command === 'confirm' || command === bookingCopy.confirm.toLowerCase())) {
-      await handleConfirmBooking();
-      return;
-    }
+    setBookingSession(EMPTY_BOOKING);
+    setConsultationMessages((previous) => [...previous, {
+      id: 'b-' + Date.now(), role: 'assistant', language: selectedLanguage,
+      content: bookingCopy.cancelled, timestamp: new Date(),
+    }]);
+  }, [setConsultationMessages, selectedLanguage, bookingCopy.cancelled]);
 
-    if (command === 'cancel' || command === bookingCopy.cancel.toLowerCase() || command === bookingCopy.no.toLowerCase()) {
-      setBookingSession(EMPTY_BOOKING);
-      setConsultationMessages((prev) => [
-        ...prev,
-        {
-          id: `u-${Date.now()}`,
-          role: 'user',
-          content: text,
-          timestamp: new Date(),
-        },
-        {
-          id: `b-${Date.now() + 1}`,
-          role: 'assistant',
-          language: selectedLanguage,
-          content: bookingCopy.cancelled,
-          timestamp: new Date(),
-        }
-      ]);
-      return;
-    }
-
-    const userMsgId = `u-${Date.now()}`;
-    const userMsg: ChatMessage = {
-      id: userMsgId,
-      role: 'user',
-      content: text,
-      timestamp: new Date(),
-    };
-    setConsultationMessages((prev) => [...prev, userMsg]);
-
-    setBookingSession((curr) => {
-      let nextStep = curr.step;
-      let clientName = curr.clientName;
-      let clientEmail = curr.clientEmail;
-      let clientPhone = curr.clientPhone;
-      let description = curr.description;
-      let dateTime = curr.dateTime;
-      let responseText = '';
-
-      if (curr.step === 'initiate') {
-        const yesWords = ['yes', 'y', 'ho', 'हो', 'हाँ', 'हां', 'confirm', 'sure', 'ok', 'agree', 'please', 'start', 'book', bookingCopy.yes.toLowerCase()];
-        const noWords = ['no', 'n', 'नको', 'नहीं', 'nako', 'cancel', 'stop', 'nay', 'exit', 'sorry'];
-        
-        if (yesWords.includes(command)) {
-          nextStep = 'name';
-          responseText = bookingCopy.name;
-        } else if (noWords.includes(command)) {
-          setTimeout(() => {
-            setBookingSession({
-              step: 'idle',
-              serviceId: '',
-              serviceName: '',
-              clientName: '',
-              clientEmail: '',
-              clientPhone: '',
-              description: '',
-              dateTime: '',
-            });
-          }, 0);
-          responseText = bookingCopy.cancelled;
-          nextStep = 'idle';
-        } else {
-          responseText = bookingCopy.proceed;
-        }
-      }
-      else if (curr.step === 'name') {
-        clientName = trimmed;
-        nextStep = 'contact';
-        responseText = bookingCopy.email;
-      } 
-      else if (curr.step === 'contact') {
-        const emailRegex = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
-        const emails = trimmed.match(emailRegex);
-        
-        const phoneRegex = /(\+?\d{1,4}[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4,6}/g;
-        const phones = trimmed.match(phoneRegex);
-
-        if (emails && emails.length > 0) {
-          clientEmail = emails[0];
-          if (phones && phones.length > 0) {
-            clientPhone = phones[0];
-          } else {
-            const numbers = trimmed.replace(/\D/g, '');
-            if (numbers.length >= 10) {
-              clientPhone = numbers;
-            }
-          }
-          nextStep = description ? 'datetime' : 'description';
-          responseText = description ? bookingCopy.time : bookingCopy.topic;
-        } else {
-          responseText = bookingCopy.invalidEmail;
-        }
-      } 
-      else if (curr.step === 'description') {
-        description = trimmed;
-        nextStep = 'datetime';
-        responseText = bookingCopy.time;
-      } 
-      else if (curr.step === 'datetime') {
-        dateTime = trimmed;
-        nextStep = 'confirm';
-        const values = [curr.serviceName, clientName, clientEmail, clientPhone, description, dateTime];
-        const details = values.flatMap((value, index) =>
-          value ? [`- **${bookingCopy.fields[index]}** — ${value}`] : []
-        );
-        responseText = [bookingCopy.review, '', ...details].join('\n');
-      } 
-      else if (curr.step === 'confirm') {
-        responseText = bookingCopy.review;
-      }
-
-      if (responseText) {
-        setTimeout(() => {
-          setConsultationMessages((prev) => [
-            ...prev,
-            {
-              id: `b-${Date.now()}`,
-              role: 'assistant',
-              language: selectedLanguage,
-              content: responseText,
-              timestamp: new Date(),
-            },
-          ]);
-        }, 600);
-      }
-
-      return {
-        ...curr,
-        step: nextStep,
-        clientName,
-        clientEmail,
-        clientPhone,
-        description,
-        dateTime,
-      };
+  const reviewBooking = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!hasBookingDetails(bookingSession)) return;
+    setBookingSession({
+      ...bookingSession,
+      step: 'confirm',
+      clientName: bookingSession.clientName.trim(),
+      clientEmail: bookingSession.clientEmail.trim(),
+      clientPhone: bookingSession.clientPhone.trim(),
+      description: bookingSession.description.trim(),
+      dateTime: bookingSession.dateTime.trim(),
     });
-  }, [setConsultationMessages, handleConfirmBooking, selectedLanguage, bookingCopy, bookingSession.step]);
+  };
 
   const startBookingFlow = useCallback((serviceId: string, serviceName: string, description = '') => {
     if (bookingSession.step !== 'idle' || consultationStreaming) return;
-    setBookingSession({ ...EMPTY_BOOKING, step: 'name', serviceId, serviceName, description });
+    setBookingSession({ ...EMPTY_BOOKING, step: 'details', serviceId, serviceName, description });
     const now = Date.now();
     setConsultationMessages((previous) => [
       ...previous,
-      { id: 'u-' + now, role: 'user', content: copy.prompts[3] + (serviceName ? ' ? ' + serviceName : ''), timestamp: new Date(now) },
-      { id: 'b-' + now, role: 'assistant', language: selectedLanguage, content: bookingCopy.name, timestamp: new Date(now) },
+      { id: 'u-' + now, role: 'user', content: copy.prompts[3] + (serviceName ? ': ' + serviceName : ''), timestamp: new Date(now) },
+      { id: 'b-' + now, role: 'assistant', language: selectedLanguage, content: bookingCopy.detailsPrompt, timestamp: new Date(now) },
     ]);
-  }, [bookingSession.step, consultationStreaming, setConsultationMessages, copy.prompts, selectedLanguage, bookingCopy.name]);
+  }, [bookingSession.step, consultationStreaming, setConsultationMessages, copy.prompts, selectedLanguage, bookingCopy.detailsPrompt]);
 
   const handledBookingRef = useRef<BookingRequest | null>(null);
   useEffect(() => {
@@ -1128,12 +1016,12 @@ export default function AIChatbot({ bookingRequest }: { bookingRequest: BookingR
     if (!parsed) return;
 
     setConsultationMessages((previous) => previous.map((message) => message.id === latest.id
-      ? { ...message, content: message.content.replace(parsed.fullMatch, '').trim() }
+      ? { ...message, content: message.content.replace(parsed.fullMatch, '').trim() || bookingCopy.detailsPrompt }
       : message));
     const { attrs } = parsed;
-    setBookingSession({
+    const details: BookingSession = {
       ...EMPTY_BOOKING,
-      step: 'confirm',
+      step: 'details',
       serviceId: attrs.serviceId || '',
       serviceName: attrs.serviceName || CHAT_COPY[latest.language ?? selectedLanguage].secretary,
       clientName: attrs.clientName || '',
@@ -1141,8 +1029,9 @@ export default function AIChatbot({ bookingRequest }: { bookingRequest: BookingR
       clientPhone: attrs.clientPhone || '',
       description: attrs.description || '',
       dateTime: attrs.dateTime || '',
-    });
-  }, [consultationStreaming, consultationMessages, setConsultationMessages, selectedLanguage]);
+    };
+    setBookingSession(hasBookingDetails(details) ? { ...details, step: 'confirm' } : details);
+  }, [consultationStreaming, consultationMessages, setConsultationMessages, selectedLanguage, bookingCopy.detailsPrompt]);
 
   // States for AI Secretary welcome introduction overlay
   const [showIntro, setShowIntro] = useState(false);
@@ -1206,13 +1095,8 @@ export default function AIChatbot({ bookingRequest }: { bookingRequest: BookingR
 
   const handleSend = useCallback(
     (text: string) => {
-      if (!text.trim() || !ready || isStreaming) return;
+      if (!text.trim() || !ready || isStreaming || activeBooking) return;
       setInputText('');
-
-      if (activeBooking) {
-        handleBookingStepInput(text);
-        return;
-      }
 
       if (isConsultation && text.trim() === copy.prompts[3]) {
         startBookingFlow('', '');
@@ -1220,7 +1104,7 @@ export default function AIChatbot({ bookingRequest }: { bookingRequest: BookingR
       }
       sendMessage(text, selectedLanguage);
     },
-    [ready, isStreaming, setInputText, activeBooking, handleBookingStepInput, isConsultation, copy.prompts, startBookingFlow, sendMessage, selectedLanguage]
+    [ready, isStreaming, setInputText, activeBooking, isConsultation, copy.prompts, startBookingFlow, sendMessage, selectedLanguage]
   );
 
   const onKey = (e: React.KeyboardEvent) => {
@@ -1503,63 +1387,83 @@ export default function AIChatbot({ bookingRequest }: { bookingRequest: BookingR
                     </div>
                   )}
 
+                  {activeBooking && bookingSession.step === 'details' && (
+                    <form aria-label={copy.prompts[3]} onSubmit={reviewBooking} className="shrink-0 space-y-4 rounded-2xl border border-border bg-card p-4">
+                      <div className="grid gap-3 min-[400px]:grid-cols-2">
+                        {BOOKING_FIELDS.map(({ key, label, type, autoComplete, required }) => (
+                          <label key={key} className="flex min-w-0 flex-col gap-1.5 text-sm font-medium">
+                            <span>{bookingCopy.fields[label]}{!required && <span className="ml-1 text-xs text-muted-foreground">({bookingCopy.optional})</span>}</span>
+                            <input
+                              type={type}
+                              name={key}
+                              autoComplete={autoComplete}
+                              value={bookingSession[key]}
+                              required={required}
+                              aria-describedby={key === 'dateTime' ? 'consultation-time-hint' : undefined}
+                              onChange={(event) => {
+                                const value = event.target.value;
+                                setBookingSession((previous) => ({ ...previous, [key]: value }));
+                              }}
+                              className={BOOKING_INPUT}
+                            />
+                            {key === 'dateTime' && <span id="consultation-time-hint" className="text-xs font-normal text-muted-foreground">{bookingCopy.timeHint}</span>}
+                          </label>
+                        ))}
+                      </div>
+                      <label className="flex flex-col gap-1.5 text-sm font-medium">
+                        <span>{bookingCopy.fields[4]} <span className="text-xs text-muted-foreground">({bookingCopy.optional})</span></span>
+                        <textarea name="description" rows={2} value={bookingSession.description}
+                          onChange={(event) => {
+                            const description = event.target.value;
+                            setBookingSession((previous) => ({ ...previous, description }));
+                          }}
+                          className={`${BOOKING_INPUT} resize-y`}
+                        />
+                      </label>
+                      <div className="flex flex-wrap gap-2">
+                        <button type="submit" disabled={!hasBookingDetails(bookingSession)}
+                          className={`${BOOKING_BUTTON} bg-primary text-primary-foreground disabled:opacity-50`}>
+                          {bookingCopy.reviewButton}
+                        </button>
+                        <button type="button" onClick={cancelBooking} className={`${BOOKING_BUTTON} border border-border hover:bg-muted`}>
+                          {bookingCopy.cancel}
+                        </button>
+                      </div>
+                    </form>
+                  )}
+                  {activeBooking && bookingSession.step === 'confirm' && (
+                    <section aria-label={bookingCopy.reviewButton} className="shrink-0 space-y-4 rounded-2xl border border-border bg-card p-4">
+                      <p className="text-sm font-semibold">{bookingCopy.review}</p>
+                      <dl className="grid gap-2 text-sm min-[400px]:grid-cols-2">
+                        {[bookingSession.serviceName, bookingSession.clientName, bookingSession.clientEmail,
+                          bookingSession.clientPhone, bookingSession.description, bookingSession.dateTime].map((value, index) => value && (
+                          <div key={index} className="min-w-0 break-words">
+                            <dt className="text-xs text-muted-foreground">{bookingCopy.fields[index]}</dt>
+                            <dd>{value}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                      <div className="flex flex-wrap gap-2">
+                        <button type="button" onClick={() => void handleConfirmBooking()} className={`${BOOKING_BUTTON} bg-primary text-primary-foreground`}>
+                          {bookingCopy.confirm}
+                        </button>
+                        <button type="button" onClick={() => setBookingSession((previous) => ({ ...previous, step: 'details' }))}
+                          className={`${BOOKING_BUTTON} border border-border hover:bg-muted`}>
+                          {bookingCopy.edit}
+                        </button>
+                        <button type="button" onClick={cancelBooking} className={`${BOOKING_BUTTON} text-muted-foreground hover:bg-muted`}>
+                          {bookingCopy.cancel}
+                        </button>
+                      </div>
+                    </section>
+                  )}
+                  {activeBooking && bookingSession.step === 'completed' && (
+                    <p role="status" className="text-sm text-muted-foreground">{copy.working}</p>
+                  )}
                   <div ref={bottomRef} />
                 </>
               )}
             </div>
-
-            {/* ── Booking Confirmation Actions ── */}
-            <AnimatePresence>
-              {activeBooking && bookingSession.step !== 'completed' && (
-                <motion.div
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: 'auto' }}
-                  exit={{ opacity: 0, height: 0 }}
-                  className="flex-shrink-0 border-t border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/40 overflow-hidden"
-                >
-                  <div className="px-3 py-2.5 flex gap-2">
-                    {bookingSession.step === 'initiate' ? (
-                      <>
-                        <button
-                          onClick={() => handleBookingStepInput(bookingCopy.yes)}
-                          className="flex-1 py-2 rounded-xl bg-gradient-to-r from-violet-600 to-cyan-500 text-white text-xs font-bold hover:brightness-110 active:scale-[0.98] transition-all cursor-pointer border-0"
-                        >
-                          {bookingCopy.yes}
-                        </button>
-                        <button
-                          onClick={() => handleBookingStepInput(bookingCopy.no)}
-                          className="flex-1 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-600 dark:text-slate-400 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-900 active:scale-[0.98] transition-all cursor-pointer"
-                        >
-                          {bookingCopy.no}
-                        </button>
-                      </>
-                    ) : bookingSession.step === 'confirm' ? (
-                      <>
-                        <button
-                          onClick={() => handleConfirmBooking()}
-                          className="flex-1 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 text-white text-xs font-bold hover:brightness-110 active:scale-[0.98] transition-all cursor-pointer border-0"
-                        >
-                          {bookingCopy.confirm}
-                        </button>
-                        <button
-                          onClick={() => handleSend(bookingCopy.cancel)}
-                          className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-600 dark:text-slate-400 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-900 active:scale-[0.98] transition-all cursor-pointer"
-                        >
-                          {bookingCopy.cancel}
-                        </button>
-                      </>
-                    ) : (
-                      <button
-                        onClick={() => handleSend(bookingCopy.cancel)}
-                        className="w-full py-2 rounded-xl border border-rose-200 dark:border-rose-900/40 bg-rose-50/50 dark:bg-rose-950/20 text-rose-600 dark:text-rose-400 text-xs font-bold hover:bg-rose-50 dark:hover:bg-rose-950/30 active:scale-[0.98] transition-all cursor-pointer"
-                      >
-                        {bookingCopy.cancel}
-                      </button>
-                    )}
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
 
             {/* ── Quick actions ── */}
             <AnimatePresence>
@@ -1586,7 +1490,7 @@ export default function AIChatbot({ bookingRequest }: { bookingRequest: BookingR
             </AnimatePresence>
 
             {/* ── Input bar ── */}
-            {languageSelected && (
+            {languageSelected && !activeBooking && (
               <div className="shrink-0 border-t border-border bg-card px-4 pt-2.5 pb-[max(.75rem,env(safe-area-inset-bottom))] md:px-3">
                 <div className="flex items-end gap-2">
                   <textarea
@@ -1597,12 +1501,12 @@ export default function AIChatbot({ bookingRequest }: { bookingRequest: BookingR
                     placeholder={copy.placeholder}
                     aria-label={copy.placeholder}
                     rows={1}
-                    disabled={isStreaming || !ready || (isConsultation && bookingSession.step === 'completed')}
+                    disabled={isStreaming || !ready}
                     className="min-h-12 min-w-0 flex-1 resize-none rounded-2xl border border-border bg-muted/60 px-4 py-3 text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-60 md:min-h-10 md:py-2 md:text-sm"
                   />
                   <button
                     onClick={() => handleSend(inputText)}
-                    disabled={!inputText.trim() || isStreaming || !ready || (isConsultation && bookingSession.step === 'completed')}
+                    disabled={!inputText.trim() || isStreaming || !ready}
                     className="grid size-12 shrink-0 place-items-center rounded-2xl bg-primary text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-45 md:size-10"
                     aria-label={copy.send}
                   >
