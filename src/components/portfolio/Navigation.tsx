@@ -4,9 +4,8 @@ import { useState, useCallback, useSyncExternalStore } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Menu, Sun, Moon, Terminal, ArrowLeft } from 'lucide-react';
+import { Sun, Moon, ArrowLeft, Home, FolderKanban, Briefcase, Mail, LayoutGrid, User, Cpu, Award, BookOpen, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Sheet, SheetContent, SheetTrigger, SheetTitle } from '@/components/ui/sheet';
 import { useTheme } from 'next-themes';
 import { navItems } from '@/lib/portfolio-data';
 import { usePortfolio } from '@/components/portfolio/PortfolioDataProvider';
@@ -62,6 +61,7 @@ export default function Navigation({ activeSection, onSectionChange, selectedPro
   const isProjectDetailMode = activeSection === 'project-detail' && currentProject;
 
   return (
+    <>
     <motion.nav
       initial={{ y: -100, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
@@ -200,7 +200,7 @@ export default function Navigation({ activeSection, onSectionChange, selectedPro
                 />
               </div>
 
-              {/* Mobile Menu */}
+              {/* Mobile Top Actions (Bottom bar handles primary navigation) */}
               <div className="flex items-center gap-1.5 md:hidden">
                 {mounted && (
                   <>
@@ -220,92 +220,128 @@ export default function Navigation({ activeSection, onSectionChange, selectedPro
                     </Button>
                   </>
                 )}
-
-                <Sheet open={isOpen} onOpenChange={setIsOpen}>
-                  <SheetTrigger asChild>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="text-muted-foreground hover:text-foreground hover:bg-foreground/10 rounded-lg"
-                      aria-label="Open menu"
-                    >
-                      <Menu className="h-5 w-5" />
-                    </Button>
-                  </SheetTrigger>
-                  <SheetContent
-                    side="right"
-                    className="w-72 bg-background border-border"
-                  >
-                    <SheetTitle className="sr-only">Navigation Menu</SheetTitle>
-                    <div className="flex flex-col gap-2 mt-8">
-                      {/* Logo in mobile menu */}
-                      <Link
-                        href="/"
-                        onClick={() => setIsOpen(false)}
-                        className="flex items-center gap-2 mb-6 px-2 group"
-                      >
-                        <div className="relative w-9 h-9 rounded-lg overflow-hidden flex items-center justify-center">
-                          <Image src="/favicon.png" alt="Logo" fill className="object-cover" sizes="36px" />
-                        </div>
-                        <span className="text-xl font-bold gradient-text">
-                          {personalInfo.name}
-                        </span>
-                      </Link>
-
-                      {/* Nav items */}
-                      {navItems.map((item, index) => {
-                        const sectionId = item.href.replace('#', '');
-                        const isActive = mounted && activeSection === sectionId;
-
-                        return (
-                          <motion.div
-                            key={item.href}
-                            initial={{ opacity: 0, x: 20 }}
-                            animate={{ opacity: 1, x: 0 }}
-                            transition={{ delay: index * 0.05 }}
-                          >
-                            <Link
-                              href={sectionId === 'home' ? '/' : `/${sectionId}`}
-                              onClick={() => {
-                                setIsOpen(false);
-                                window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-                              }}
-                              className={cn(
-                                'flex items-center px-4 py-3 rounded-xl text-base font-medium transition-all duration-300 w-full text-left',
-                                isActive
-                                  ? 'bg-primary/10 text-foreground'
-                                  : 'text-muted-foreground hover:text-foreground hover:bg-foreground/5'
-                              )}
-                            >
-                              {item.label}
-                            </Link>
-                          </motion.div>
-                        );
-                      })}
-
-                      {/* Book Appointment Button for Mobile */}
-                      <motion.div
-                        initial={{ opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: navItems.length * 0.05 }}
-                        className="mt-4 px-2"
-                      >
-                        <BookServiceButton
-                          serviceId=""
-                          serviceName="General Booking"
-                          label="Book Appointment"
-                          onClick={() => setIsOpen(false)}
-                          className="w-full bg-gradient-to-r from-violet-600 to-cyan-500 text-white shadow-lg shadow-violet-500/10 hover:shadow-violet-500/25 transition-all rounded-xl py-4 text-sm font-semibold cursor-pointer h-11 shrink-0"
-                        />
-                      </motion.div>
-                    </div>
-                  </SheetContent>
-                </Sheet>
               </div>
             </>
           )}
         </div>
       </div>
     </motion.nav>
+
+    {/* Mobile Bottom Navigation Bar (4 Main Icons + Grid Drawer for More) */}
+    <AnimatePresence>
+      {isOpen && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          onClick={() => setIsOpen(false)}
+          className="fixed inset-0 z-40 bg-slate-950/50 backdrop-blur-sm md:hidden"
+        >
+          <motion.div
+            initial={{ opacity: 0, y: 24, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 24, scale: 0.96 }}
+            transition={{ duration: 0.2 }}
+            onClick={(e) => e.stopPropagation()}
+            className="fixed bottom-20 left-3 right-3 rounded-2xl border border-border bg-background/95 backdrop-blur-xl p-4 shadow-2xl space-y-3"
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Explore Portfolio</span>
+              <button
+                type="button"
+                onClick={() => setIsOpen(false)}
+                className="p-1 rounded-lg hover:bg-foreground/10 text-muted-foreground"
+                aria-label="Close navigation grid"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-2.5">
+              {[
+                { label: 'About', sectionId: 'about', Icon: User, color: 'text-violet-500 bg-violet-500/10' },
+                { label: 'Skills', sectionId: 'skills', Icon: Cpu, color: 'text-cyan-500 bg-cyan-500/10' },
+                { label: 'Certificates', sectionId: 'certificates', Icon: Award, color: 'text-amber-500 bg-amber-500/10' },
+                { label: 'Blog', sectionId: 'blog', Icon: BookOpen, color: 'text-emerald-500 bg-emerald-500/10' },
+              ].map(({ label, sectionId, Icon, color }) => {
+                const active = mounted && activeSection === sectionId;
+                return (
+                  <button
+                    key={sectionId}
+                    type="button"
+                    onClick={() => handleNavClick(sectionId)}
+                    className={cn(
+                      'flex items-center gap-2.5 p-3 rounded-xl border text-left transition-all cursor-pointer',
+                      active
+                        ? 'border-primary/50 bg-primary/10 text-foreground font-semibold'
+                        : 'border-border/70 bg-card/60 hover:bg-foreground/5 text-muted-foreground hover:text-foreground'
+                    )}
+                  >
+                    <span className={cn('w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0', color)}>
+                      <Icon className="w-4 h-4" />
+                    </span>
+                    <span className="text-xs font-semibold">{label}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <BookServiceButton
+              serviceId=""
+              serviceName="General Booking"
+              label="Book Appointment"
+              onClick={() => setIsOpen(false)}
+              className="w-full bg-gradient-to-r from-violet-600 to-cyan-500 text-white shadow-lg shadow-violet-500/15 rounded-xl py-2.5 text-xs font-semibold cursor-pointer h-10"
+            />
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+
+    <nav
+      aria-label="Mobile Bottom Navigation"
+      className="fixed bottom-0 left-0 right-0 z-50 md:hidden border-t border-border/80 bg-background/90 backdrop-blur-xl shadow-[0_-4px_24px_rgba(0,0,0,0.08)]"
+    >
+      <div className="grid grid-cols-5 items-center h-16 px-1">
+        {[
+          { label: 'Home', sectionId: 'home', Icon: Home },
+          { label: 'Projects', sectionId: 'projects', Icon: FolderKanban },
+          { label: 'Services', sectionId: 'services', Icon: Briefcase },
+          { label: 'Contact', sectionId: 'contact', Icon: Mail },
+        ].map(({ label, sectionId, Icon }) => {
+          const active = mounted && activeSection === sectionId;
+          return (
+            <button
+              key={sectionId}
+              type="button"
+              onClick={() => handleNavClick(sectionId)}
+              className={cn(
+                'flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl transition-colors cursor-pointer',
+                active ? 'text-primary font-semibold' : 'text-muted-foreground hover:text-foreground'
+              )}
+            >
+              <span className={cn('p-1.5 rounded-xl transition-all', active && 'bg-primary/15 text-primary')}>
+                <Icon className="w-4 h-4" />
+              </span>
+              <span className="text-[10px] leading-none">{label}</span>
+            </button>
+          );
+        })}
+
+        <button
+          type="button"
+          onClick={() => setIsOpen((v) => !v)}
+          className={cn(
+            'flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl transition-colors cursor-pointer',
+            isOpen ? 'text-primary font-semibold' : 'text-muted-foreground hover:text-foreground'
+          )}
+          aria-label="More navigation options"
+        >
+          <span className={cn('p-1.5 rounded-xl transition-all', isOpen && 'bg-primary/15 text-primary')}>
+            <LayoutGrid className="w-4 h-4" />
+          </span>
+          <span className="text-[10px] leading-none">More</span>
+        </button>
+      </div>
+    </nav>
+    </>
   );
 }
