@@ -26,8 +26,16 @@ export type CacheSection = keyof typeof CACHE_TAGS;
 export async function revalidateSection(section: CacheSection) {
   try {
     const tag = CACHE_TAGS[section];
-    // @ts-ignore
-    revalidateTag(tag);
+    revalidateTag(tag, { expire: 0 });
+    // Clear cached vector store singleton without creating a circular import
+    const g = globalThis as unknown as {
+      __gravitasPortfolioVectorState?: unknown;
+      __gravitasPortfolioVectorPromise?: unknown;
+      __gravitasResponseCache?: Map<string, unknown>;
+    };
+    g.__gravitasPortfolioVectorState = null;
+    g.__gravitasPortfolioVectorPromise = null;
+    g.__gravitasResponseCache?.clear();
     console.log(`Successfully invalidated cache for tag: ${tag}`);
   } catch (error) {
     console.error(`Failed to revalidate section ${section}:`, error);

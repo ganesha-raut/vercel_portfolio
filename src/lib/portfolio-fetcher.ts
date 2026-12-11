@@ -2,21 +2,80 @@ import { db } from '@/lib/db';
 import { safeJsonParse } from '@/lib/json-utils';
 import { unstable_cache } from 'next/cache';
 import { CACHE_TAGS } from '@/lib/cache-utils';
+import {
+  personalInfo as FALLBACK_PERSONAL_INFO,
+  projects as FALLBACK_PROJECTS,
+  skillCategories as FALLBACK_SKILL_CATEGORIES,
+  services as FALLBACK_SERVICES,
+  certificates as FALLBACK_CERTIFICATES,
+  testimonials as FALLBACK_TESTIMONIALS,
+  timeline as FALLBACK_TIMELINE,
+  stats as FALLBACK_STATS,
+} from '@/lib/portfolio-data';
+
+const slugifyFallback = (text: string) =>
+  text.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+
+const FALLBACK_PROJECTS_WITH_SLUGS = FALLBACK_PROJECTS.map((p, idx) => ({
+  ...p,
+  slug: (p as any).slug || slugifyFallback(p.title),
+  order: idx,
+}));
+
+const FALLBACK_SKILLS_FLAT = FALLBACK_SKILL_CATEGORIES.flatMap((cat, cIdx) =>
+  cat.skills.map((s, sIdx) => ({
+    id: `fb-skill-${cIdx}-${sIdx}`,
+    name: s.name,
+    category: cat.name,
+    icon: '',
+    level: s.level,
+    order: sIdx,
+  }))
+);
+
+const FALLBACK_SKILL_CATS_MAP = FALLBACK_SKILL_CATEGORIES.reduce(
+  (acc: Record<string, any[]>, cat, cIdx) => {
+    acc[cat.name] = cat.skills.map((s, sIdx) => ({
+      id: `fb-skill-${cIdx}-${sIdx}`,
+      name: s.name,
+      category: cat.name,
+      icon: '',
+      level: s.level,
+      order: sIdx,
+    }));
+    return acc;
+  },
+  {}
+);
+
+const FALLBACK_CERTIFICATES_WITH_SLUGS = FALLBACK_CERTIFICATES.map((c, idx) => ({
+  ...c,
+  slug: (c as any).slug || slugifyFallback(c.title),
+  order: idx,
+}));
 
 const CACHE_TTL = 3600;
 
 const devCache: Record<string, { data: any; expiry: number }> = {};
 
 const FALLBACK_DATA: Record<string, any> = {
-  'portfolio-projects': [],
-  'portfolio-skills': { skills: [], skillCategories: {} },
-  'portfolio-certificates': [],
-  'portfolio-services': [],
+  'portfolio-projects': FALLBACK_PROJECTS_WITH_SLUGS,
+  'portfolio-skills': { skills: FALLBACK_SKILLS_FLAT, skillCategories: FALLBACK_SKILL_CATS_MAP },
+  'portfolio-certificates': FALLBACK_CERTIFICATES_WITH_SLUGS,
+  'portfolio-services': FALLBACK_SERVICES,
   'portfolio-service-detail': null,
-  'portfolio-testimonials': [],
-  'portfolio-socialLinks': [],
-  'portfolio-timeline': [],
+  'portfolio-testimonials': FALLBACK_TESTIMONIALS,
+  'portfolio-socialLinks': Object.entries(FALLBACK_PERSONAL_INFO.social).map(([platform, url], idx) => ({
+    id: `fb-soc-${idx}`,
+    platform,
+    url,
+    icon: '',
+    order: idx,
+    visible: true,
+  })),
+  'portfolio-timeline': FALLBACK_TIMELINE,
   'portfolio-siteConfig': {
+    stats: FALLBACK_STATS,
     personalInfo: {
       name: "Ganesha Raut",
       title: "Full Stack AI Developer",
@@ -42,17 +101,18 @@ function cacheWrapper<T extends (...args: any[]) => Promise<any>>(
   
   if (process.env.NODE_ENV === 'development') {
     return (async (...args: any[]) => {
+      const argCacheKey = args.length ? `${cacheKey}:${args.map(String).join(':')}` : cacheKey;
       const now = Date.now();
-      const cached = devCache[cacheKey];
+      const cached = devCache[argCacheKey];
       if (cached && cached.expiry > now) {
         return cached.data;
       }
       try {
         const data = await fn(...args);
-        devCache[cacheKey] = { data, expiry: now + 5000 }; // 5-second TTL
+        devCache[argCacheKey] = { data, expiry: now + 5000 }; // 5-second TTL
         return data;
       } catch (e) {
-        console.error(`[Dev Cache Database Error] Failed to fetch key ${cacheKey}:`, e);
+        console.error(`[Dev Cache Database Error] Failed to fetch key ${argCacheKey}:`, e);
         return FALLBACK_DATA[cacheKey] !== undefined ? FALLBACK_DATA[cacheKey] : [];
       }
     }) as unknown as T;
@@ -84,6 +144,7 @@ function cacheWrapper<T extends (...args: any[]) => Promise<any>>(
 
 export const getCachedProjects = cacheWrapper(
   async () => {
+    if (!process.env.DATABASE_URL) return FALLBACK_PROJECTS_WITH_SLUGS;
     const projects = await db.project.findMany({ orderBy: { order: 'asc' } });
     return projects.map((p) => ({
       ...p,
@@ -98,6 +159,7 @@ export const getCachedProjects = cacheWrapper(
 
 export const getCachedSkills = cacheWrapper(
   async () => {
+    if (!process.env.DATABASE_URL) return FALLBACK_DATA['portfolio-skills'];
     const skills = await db.skill.findMany({ orderBy: [{ category: 'asc' }, { order: 'asc' }] });
     const skillCategories = skills.reduce((acc: Record<string, any[]>, skill: any) => {
       if (!acc[skill.category]) {
@@ -113,12 +175,15 @@ export const getCachedSkills = cacheWrapper(
 );
 
 export const getCachedCertificates = cacheWrapper(
-  async () => db.certificate.findMany({ orderBy: { order: 'asc' } }),
+  async () => {
+    if (!process.env.DATABASE_URL) return FALLBACK_CERTIFICATES_WITH_SLUGS;
+    return db.certificate.findMany({ orderBy: { order: 'asc' } });
+  },
   ['portfolio-certificates'],
   { tags: [CACHE_TAGS.CERTIFICATES], revalidate: CACHE_TTL }
 );
 
-const SERVICE_DEFAULTS: Record<string, any> = {
+export const SERVICE_DEFAULTS: Record<string, any> = {
   'full-stack-websites': {
     heroData: {
       title: "High-Performance Full-Stack Websites",
@@ -363,21 +428,27 @@ const SERVICE_DEFAULTS: Record<string, any> = {
   }
 };
 
+function parseField<T>(val: any, fallback: T): T {
+  if (val === null || val === undefined || val === '') return fallback;
+  if (typeof val === 'string') return safeJsonParse<T>(val, fallback);
+  return val as T;
+}
+
 function parseService(s: any) {
   const parsed = {
     ...s,
-    galleryImages: safeJsonParse<string[]>(s.galleryImages, []),
-    heroData: safeJsonParse(s.heroData, {}),
-    features: safeJsonParse(s.features, []),
-    benefits: safeJsonParse(s.benefits, []),
-    process: safeJsonParse(s.process, []),
-    pricingPlans: safeJsonParse(s.pricingPlans, []),
-    techStack: safeJsonParse(s.techStack, []),
-    relatedProjects: safeJsonParse<string[]>(s.relatedProjects, []),
-    serviceTestimonials: safeJsonParse(s.serviceTestimonials, []),
-    faqs: safeJsonParse(s.faqs, []),
-    ctaData: safeJsonParse(s.ctaData, {}),
-    seoJsonLd: safeJsonParse(s.seoJsonLd, {}),
+    galleryImages: parseField<string[]>(s.galleryImages, []),
+    heroData: parseField(s.heroData, {}),
+    features: parseField(s.features, []),
+    benefits: parseField(s.benefits, []),
+    process: parseField(s.process, []),
+    pricingPlans: parseField(s.pricingPlans, []),
+    techStack: parseField(s.techStack, []),
+    relatedProjects: parseField<string[]>(s.relatedProjects, []),
+    serviceTestimonials: parseField(s.serviceTestimonials, []),
+    faqs: parseField(s.faqs, []),
+    ctaData: parseField(s.ctaData, {}),
+    seoJsonLd: parseField(s.seoJsonLd, {}),
   };
 
   // SEO Fallback Content Enrichment if DB fields are empty
@@ -417,6 +488,9 @@ function parseService(s: any) {
 
 export const getCachedServices = cacheWrapper(
   async () => {
+    if (!process.env.DATABASE_URL) {
+      return FALLBACK_SERVICES.map((s) => parseService({ ...s, ...(SERVICE_DEFAULTS[s.slug] || {}) }));
+    }
     const services = await db.service.findMany({ orderBy: { order: 'asc' } });
     return services.map(parseService);
   },
@@ -426,6 +500,10 @@ export const getCachedServices = cacheWrapper(
 
 const getCachedServiceBySlugFetcher = cacheWrapper(
   async (slug: string) => {
+    if (!process.env.DATABASE_URL) {
+      const fb = FALLBACK_SERVICES.find((s) => s.slug === slug);
+      return fb ? parseService({ ...fb, ...(SERVICE_DEFAULTS[fb.slug] || {}) }) : null;
+    }
     console.log(`[DEBUG FETCH] Querying DB for service slug: "${slug}"`);
     const s = await db.service.findUnique({ where: { slug } });
     console.log(`[DEBUG FETCH] Result for slug "${slug}":`, s ? `Found (ID: ${s.id}, Title: ${s.title})` : 'Not Found');
@@ -441,25 +519,35 @@ export const getCachedServiceBySlug = (slug: string) => {
 };
 
 export const getCachedTestimonials = cacheWrapper(
-  async () => db.testimonial.findMany({ where: { status: 'approved' }, orderBy: { createdAt: 'desc' } }),
+  async () => {
+    if (!process.env.DATABASE_URL) return FALLBACK_TESTIMONIALS;
+    return db.testimonial.findMany({ where: { status: 'approved' }, orderBy: { createdAt: 'desc' } });
+  },
   ['portfolio-testimonials'],
   { tags: [CACHE_TAGS.TESTIMONIALS], revalidate: CACHE_TTL }
 );
 
 export const getCachedSocialLinks = cacheWrapper(
-  async () => db.socialLink.findMany({ where: { visible: true }, orderBy: { order: 'asc' } }),
+  async () => {
+    if (!process.env.DATABASE_URL) return FALLBACK_DATA['portfolio-socialLinks'];
+    return db.socialLink.findMany({ where: { visible: true }, orderBy: { order: 'asc' } });
+  },
   ['portfolio-socialLinks'],
   { tags: [CACHE_TAGS.SOCIAL_LINKS], revalidate: CACHE_TTL }
 );
 
 export const getCachedTimeline = cacheWrapper(
-  async () => db.timeline.findMany({ orderBy: { order: 'asc' } }),
+  async () => {
+    if (!process.env.DATABASE_URL) return FALLBACK_TIMELINE;
+    return db.timeline.findMany({ orderBy: { order: 'asc' } });
+  },
   ['portfolio-timeline'],
   { tags: [CACHE_TAGS.TIMELINE], revalidate: CACHE_TTL }
 );
 
 export const getCachedSiteConfig = cacheWrapper(
   async () => {
+    if (!process.env.DATABASE_URL) return FALLBACK_DATA['portfolio-siteConfig'];
     const siteConfigs = await db.siteConfig.findMany();
     const configMap: Record<string, unknown> = {};
     for (const config of siteConfigs) {

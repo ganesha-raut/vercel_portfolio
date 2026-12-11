@@ -1,6 +1,8 @@
 'use client';
 
-import { useState, useCallback, useRef } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
+import type { ArtifactData, ResponseType } from '@/lib/artifact-schema';
+import { VISUAL_COPY, type ChatLanguage } from '@/lib/chat-language';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -16,6 +18,9 @@ export interface CardData {
   id: string;
   title: string;
   description?: string;
+  explanation?: string;
+  category?: string;
+  documentationUrl?: string;
   image?: string;
   tags?: string[];
   link?: string;
@@ -27,24 +32,33 @@ export interface CardData {
   features?: string[];
 }
 
+export type AssistantMode = 'assistant' | 'secretary';
+
 export interface ChatMessage {
   id: string;
   role: 'user' | 'assistant';
   content: string;
+  language?: ChatLanguage;
+  responseType?: ResponseType;
+  artifact?: ArtifactData | null;
   thinking?: ThinkingStep[];
   cards?: CardData[];
+  followUps?: string[];
+  compareProjects?: boolean;
   isError?: boolean;
   timestamp: Date;
 }
 
 // ─── Hook ────────────────────────────────────────────────────────────────────
 
-export function useStreamingChat() {
+export function useStreamingChat(mode: AssistantMode) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [isStreaming, setIsStreaming] = useState(false);
+  const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const messagesRef = useRef<ChatMessage[]>([]);
+  const storageKey = `portfolio-chat:${mode}:v1`;
 
   // keep ref in sync for reading without stale closure
   const syncMessages = useCallback((msgs: ChatMessage[] | ((prev: ChatMessage[]) => ChatMessage[])) => {
@@ -60,13 +74,39 @@ export function useStreamingChat() {
     }
   }, []);
 
-  const sendMessage = useCallback(
-    async (text: string, language = 'english') => {
-      if (!text.trim() || isStreaming) return;
+  useEffect(() => {
+    try {
+      const saved: unknown = JSON.parse(sessionStorage.getItem(storageKey) || '[]');
+      if (Array.isArray(saved)) {
+        const restored = saved.flatMap((message) => {
+          if (!message || typeof message.id !== 'string' || typeof message.content !== 'string' ||
+            (message.role !== 'user' && message.role !== 'assistant')) return [];
+          const timestamp = new Date(message.timestamp);
+          return Number.isNaN(timestamp.getTime()) ? [] : [{ ...message, timestamp }];
+        });
+        syncMessages(restored);
+      }
+    } catch {
+      // Keep the chat usable when browser storage is unavailable.
+    }
+    setReady(true);
+    return () => abortRef.current?.abort();
+  }, [storageKey, syncMessages]);
 
-      // abort any previous request
-      if (abortRef.current) abortRef.current.abort();
-      abortRef.current = new AbortController();
+  useEffect(() => {
+    if (!ready || isStreaming) return;
+    try {
+      sessionStorage.setItem(storageKey, JSON.stringify(messages.slice(-60)));
+    } catch {
+      // The current conversation still works in memory.
+    }
+  }, [messages, ready, isStreaming, storageKey]);
+
+  const sendMessage = useCallback(
+    async (text: string, language: ChatLanguage = 'english') => {
+      if (!text.trim() || !ready || abortRef.current) return;
+      const controller = new AbortController();
+      abortRef.current = controller;
 
       setError(null);
       setIsStreaming(true);
@@ -84,26 +124,37 @@ export function useStreamingChat() {
       const aiMsg: ChatMessage = {
         id: aiId,
         role: 'assistant',
+        language,
         content: '',
         thinking: [],
         cards: [],
         timestamp: new Date(),
       };
 
-      // Build history before updating state
+      // Build history + latest active artifact for conversational modification
       const history = messagesRef.current
         .filter((m) => m.content && !m.isError)
         .map((m) => ({ role: m.role, content: m.content }));
+      const latestArtifact =
+        [...messagesRef.current].reverse().find((m) => m.role === 'assistant' && m.artifact)?.artifact || null;
 
       const nextMessages = [...messagesRef.current, userMsg, aiMsg];
       syncMessages(nextMessages);
 
+      let flushTimeout: ReturnType<typeof setTimeout> | null = null;
       try {
         const res = await fetch('/api/chat', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ message: text.trim(), history, stream: true, language }),
-          signal: abortRef.current.signal,
+          body: JSON.stringify({
+            message: text.trim(),
+            history,
+            stream: true,
+            language,
+            mode,
+            activeArtifact: latestArtifact,
+          }),
+          signal: controller.signal,
         });
 
         if (!res.ok) {
@@ -119,13 +170,15 @@ export function useStreamingChat() {
 
         // local accumulators
         let textAccum = '';
+        let artifactAccum: ArtifactData | null = null;
+        let responseTypeAccum: ResponseType = 'text';
+        let followUps: string[] = [];
+        let compareProjects = false;
         const thinkingMap = new Map<string, ThinkingStep>();
         const cardSet = new Set<string>();
         const cardsAccum: CardData[] = [];
 
         let lastFlush = 0;
-        let flushTimeout: NodeJS.Timeout | null = null;
-
         const flushToState = (force = false) => {
           const now = Date.now();
           if (force || now - lastFlush >= 50) {
@@ -140,8 +193,12 @@ export function useStreamingChat() {
                   ? {
                       ...m,
                       content: textAccum,
+                      responseType: responseTypeAccum,
+                      artifact: artifactAccum,
                       thinking: Array.from(thinkingMap.values()),
                       cards: [...cardsAccum],
+                      followUps,
+                      compareProjects,
                     }
                   : m
               );
@@ -179,47 +236,53 @@ export function useStreamingChat() {
             } else if (chunk.type === 'text') {
               textAccum += chunk.data as string;
               flushToState();
+            } else if (chunk.type === 'artifact') {
+              artifactAccum = chunk.data as ArtifactData;
+              responseTypeAccum = textAccum ? 'hybrid' : 'artifact';
+              flushToState(true);
             } else if (chunk.type === 'card') {
               const card = chunk.data as CardData;
-              if (!cardSet.has(card.id)) {
-                cardSet.add(card.id);
+              const key = `${card.type}:${card.id}`;
+              if (!cardSet.has(key)) {
+                cardSet.add(key);
                 cardsAccum.push(card);
                 flushToState();
               }
+            } else if (chunk.type === 'complete') {
+              const complete = chunk.data as { followUps?: string[]; compareProjects?: boolean };
+              followUps = complete.followUps ?? [];
+              compareProjects = complete.compareProjects === true;
             } else if (chunk.type === 'error') {
               throw new Error(String(chunk.data));
             }
-            // 'complete' — just continue
           }
         }
 
         // Force a final flush to guarantee all content is fully rendered
         flushToState(true);
-        if (flushTimeout) clearTimeout(flushTimeout);
-
-        setIsStreaming(false);
       } catch (err: unknown) {
-        if (err instanceof Error && err.name === 'AbortError') {
-          setIsStreaming(false);
-          return;
-        }
+        if (controller.signal.aborted) return;
         const msg = err instanceof Error ? err.message : 'Unknown error';
         setError(msg);
-        setIsStreaming(false);
         setMessages((prev) => {
           const next = prev.map((m) =>
-            m.id === aiId ? { ...m, content: `⚠️ ${msg}`, isError: true } : m
+            m.id === aiId ? { ...m, content: VISUAL_COPY[language].requestFailed, isError: true } : m
           );
           messagesRef.current = next;
           return next;
         });
+      } finally {
+        if (flushTimeout) clearTimeout(flushTimeout);
+        abortRef.current = null;
+        setIsStreaming(false);
       }
     },
-    [isStreaming]
+    [mode, ready, syncMessages]
   );
 
   return {
     messages,
+    ready,
     setMessages: syncMessages,
     isStreaming,
     error,

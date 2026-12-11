@@ -85,7 +85,7 @@ interface SmtpConfig {
 }
 
 interface ChatbotConfig {
-  chatbot_provider: string; chatbot_api_key: string; chatbot_model: string; chatbot_system_prompt: string;
+  chatbot_provider: string; chatbot_api_key: string; chatbot_model: string; chatbot_base_url: string; chatbot_system_prompt: string;
 }
 
 interface SiteConfigData {
@@ -165,7 +165,7 @@ export default function AdminDashboard() {
     contactMessages: [],
     appointments: [],
     smtpConfig: { smtp_host: '', smtp_port: '', smtp_user: '', smtp_pass: '' },
-    chatbotConfig: { chatbot_provider: 'Groq', chatbot_api_key: '', chatbot_model: 'llama-3.3-70b-versatile', chatbot_system_prompt: '' },
+    chatbotConfig: { chatbot_provider: 'Groq', chatbot_api_key: '', chatbot_model: 'llama-3.3-70b-versatile', chatbot_base_url: '', chatbot_system_prompt: '' },
     siteConfig: {},
     aboutFunFacts: [],
     subscribers: [],
@@ -295,6 +295,7 @@ export default function AdminDashboard() {
         chatbot_provider: (sc.chatbot_provider as string) || 'Groq',
         chatbot_api_key: (sc.chatbot_api_key as string) || '',
         chatbot_model: (sc.chatbot_model as string) || 'llama-3.3-70b-versatile',
+        chatbot_base_url: (sc.chatbot_base_url as string) || '',
         chatbot_system_prompt: (sc.chatbot_system_prompt as string) || '',
       };
 
@@ -2362,6 +2363,9 @@ function ProjectForm({ item, saving, onSave, onClose }: {
                   {form.readme ? 'Edit README' : 'Add README'}
                 </Button>
               </div>
+              <p className="text-xs text-muted-foreground">
+                The portfolio assistant uses this README and the project fields above. Describe who the project helps, the problem it solves, how to use it, and how it works. Add real screenshots to the gallery and record only results you measured.
+              </p>
               {form.readme ? (
                 <div
                   className="relative p-3 rounded-lg border border-border bg-muted/30 cursor-pointer group"
@@ -3528,6 +3532,7 @@ function ChatbotSettingsPanel({ chatbotConfig, apiFetch, toast, fetchAllData }: 
           chatbot_provider: config.chatbot_provider,
           chatbot_api_key: config.chatbot_api_key,
           chatbot_model: config.chatbot_model,
+          chatbot_base_url: config.chatbot_base_url,
           chatbot_system_prompt: config.chatbot_system_prompt,
         }),
       });
@@ -3570,15 +3575,46 @@ function ChatbotSettingsPanel({ chatbotConfig, apiFetch, toast, fetchAllData }: 
               <p className="text-xs text-muted-foreground">Model name for the selected provider</p>
             </div>
             <div className="space-y-2 sm:col-span-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <Label>Custom Endpoint / Base URL (Optional for Groq/OpenAI, Required for Custom)</Label>
+                <div className="flex flex-wrap gap-1.5">
+                  {[
+                    { label: 'Groq', provider: 'Groq', url: 'https://api.groq.com/openai/v1', model: 'openai/gpt-oss-120b' },
+                    { label: 'OpenAI', provider: 'OpenAI', url: 'https://api.openai.com/v1', model: 'gpt-4o-mini' },
+                    { label: 'OpenRouter', provider: 'Custom', url: 'https://openrouter.ai/api/v1', model: 'google/gemini-2.5-flash' },
+                    { label: 'Gemini', provider: 'Custom', url: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-2.5-flash' },
+                    { label: 'Ollama', provider: 'Custom', url: 'http://localhost:11434/v1', model: 'llama3.2' },
+                  ].map(preset => (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      onClick={() => setConfig(s => ({ ...s, chatbot_provider: preset.provider, chatbot_base_url: preset.url, chatbot_model: preset.model }))}
+                      className="text-[11px] px-2 py-0.5 rounded border border-border bg-muted/50 hover:bg-muted text-foreground transition-colors cursor-pointer"
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <Input
+                type="url"
+                placeholder="https://openrouter.ai/api/v1 (or any OpenAI-compatible /v1 endpoint)"
+                value={config.chatbot_base_url || ''}
+                onChange={e => setConfig(s => ({ ...s, chatbot_base_url: e.target.value }))}
+                className="bg-input border-border font-mono text-xs"
+              />
+              <p className="text-xs text-muted-foreground">Paste any OpenAI-compatible base URL (OpenRouter, DeepSeek, Together, Ollama, Gemini, or custom proxy). Leave empty for default provider endpoint.</p>
+            </div>
+            <div className="space-y-2 sm:col-span-2">
               <Label>API Key</Label>
               <Input
                 type="password"
-                placeholder="Enter your API key"
+                placeholder="Enter your API key (e.g. sk-..., gsk_..., or-v1-...)"
                 value={config.chatbot_api_key}
                 onChange={e => setConfig(s => ({ ...s, chatbot_api_key: e.target.value }))}
                 className="bg-input border-border"
               />
-              <p className="text-xs text-muted-foreground">Your API key is stored securely in the database and never exposed to the client</p>
+              <p className="text-xs text-muted-foreground">Your API key and custom endpoint are stored securely in the database and never exposed to the client</p>
             </div>
             <div className="space-y-2 sm:col-span-2">
               <Label>System Prompt (Optional)</Label>
@@ -3601,7 +3637,7 @@ function ChatbotSettingsPanel({ chatbotConfig, apiFetch, toast, fetchAllData }: 
               How it works
             </div>
             <ul className="text-xs text-muted-foreground space-y-1 list-disc list-inside">
-              <li>If an API key is set and provider is &quot;Groq&quot; or &quot;Custom&quot;, the chatbot will use the Groq API directly</li>
+              <li>If a Custom Endpoint URL is set (or provider is &quot;Custom&quot;), LangChain routes requests to that OpenAI-compatible endpoint with your API key and Model</li>
               <li>If no API key is set, the chatbot falls back to the default AI provider</li>
               <li>Portfolio data (projects, skills, services) is automatically included as context for the AI</li>
               <li>The system prompt is prepended with portfolio context so the AI can answer questions about your work</li>

@@ -6,6 +6,7 @@ import Image from 'next/image';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import rehypeRaw from 'rehype-raw';
+import { isPortfolioImageSource } from '@/lib/project-showcase';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { vscDarkPlus } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import { Button } from '@/components/ui/button';
@@ -333,9 +334,10 @@ export default function ProjectDetail({ project, projectId, onBack }: ProjectDet
     );
   }
 
-  const allImages = currentProject.images && currentProject.images.length > 0
-    ? currentProject.images
-    : [currentProject.image];
+  const gallery = (currentProject.images ?? []).filter(isPortfolioImageSource);
+  const cover = isPortfolioImageSource(currentProject.image) ? currentProject.image : '/ganesharautlogo.png';
+  const allImages = gallery.length ? gallery : [cover];
+  const activeImage = allImages[activeThumb] ?? allImages[0];
 
   const openLightbox = (index: number) => {
     setLightboxIndex(index);
@@ -398,7 +400,8 @@ MIT © Ganesh`;
         {/* Blurred backdrop image for premium visual showcase */}
         <div className="absolute inset-0 filter blur-xl opacity-30 scale-105 pointer-events-none">
           <Image
-            src={allImages[activeThumb]}
+            src={activeImage}
+            unoptimized={activeImage.startsWith('http:')}
             alt=""
             fill
             className="object-cover"
@@ -409,7 +412,8 @@ MIT © Ganesh`;
 
         <div className="relative z-10 w-full h-full p-4 flex items-center justify-center">
           <Image
-            src={allImages[activeThumb]}
+            src={activeImage}
+            unoptimized={activeImage.startsWith('http:')}
             alt={currentProject.title}
             fill
             className="object-contain p-4 transition-transform duration-500"
@@ -463,6 +467,7 @@ MIT © Ganesh`;
               >
                 <Image
                   src={img}
+                  unoptimized={img.startsWith('http:')}
                   alt=""
                   fill
                   className="object-cover"
@@ -539,11 +544,11 @@ MIT © Ganesh`;
             </motion.div>
 
             {/* ── README & Live Sandbox Section ─────────────────────────────── */}
-            <motion.div
+            <motion.div id="project-documentation"
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.2 }}
-              className="mb-8"
+              className="mb-8 scroll-mt-24"
             >
               {/* Tabs selector */}
               {currentProject.liveUrl && (
@@ -889,6 +894,7 @@ MIT © Ganesh`;
                       >
                         <Image
                           src={img}
+                          unoptimized={img.startsWith('http:')}
                           alt={`Screenshot ${idx + 1}`}
                           fill
                           className="object-cover group-hover:scale-105 transition-transform duration-300"
@@ -926,7 +932,8 @@ MIT © Ganesh`;
                 <div className="flex items-center justify-center min-h-[60vh] max-h-[85vh] p-6">
                   <div className="relative w-full h-[78vh]">
                     <Image
-                      src={allImages[lightboxIndex]}
+                      src={allImages[lightboxIndex] ?? activeImage}
+                      unoptimized={(allImages[lightboxIndex] ?? activeImage).startsWith('http:')}
                       alt={`${currentProject.title} - ${lightboxIndex + 1}`}
                       fill
                       className="object-contain rounded-xl shadow-2xl"

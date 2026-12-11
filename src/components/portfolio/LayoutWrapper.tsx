@@ -6,6 +6,7 @@ import Navigation from '@/components/portfolio/Navigation';
 import Footer from '@/components/portfolio/Footer';
 import dynamic from 'next/dynamic';
 import { PortfolioProvider } from '@/components/portfolio/PortfolioDataProvider';
+import type { BookingRequest } from '@/components/portfolio/AIChatbot';
 
 // Lazy-load AIChatbot client-side only
 const AIChatbot = dynamic(() => import('@/components/portfolio/AIChatbot'), {
@@ -29,6 +30,7 @@ export default function LayoutWrapper({
     pathname.startsWith('/certificate/');
 
   const [loadChatbot, setLoadChatbot] = useState(false);
+  const [bookingRequest, setBookingRequest] = useState<BookingRequest | null>(null);
 
   useEffect(() => {
     const triggerLoad = () => {
@@ -55,6 +57,18 @@ export default function LayoutWrapper({
     };
   }, []);
 
+  useEffect(() => {
+    if (isAdminRoute) return;
+    const openBookingChat = (event: Event) => {
+      const { detail } = event as CustomEvent<BookingRequest>;
+      if (!detail || typeof detail.serviceId !== 'string' || typeof detail.serviceName !== 'string') return;
+      setBookingRequest({ ...detail });
+      setLoadChatbot(true);
+    };
+    window.addEventListener('trigger-booking', openBookingChat);
+    return () => window.removeEventListener('trigger-booking', openBookingChat);
+  }, [isAdminRoute]);
+
   // For admin routes, bypass global navbar/footer/chatbot
   if (isAdminRoute) {
     return <PortfolioProvider initialData={initialData}>{children}</PortfolioProvider>;
@@ -75,26 +89,16 @@ export default function LayoutWrapper({
   else if (pathname.startsWith('/service/')) activeSection = 'service-detail';
   else if (pathname.startsWith('/certificate/')) activeSection = 'certificate-detail';
 
-  // Detail pages render their own back-nav headers locally
-  if (isDetailPage) {
-    return (
-      <PortfolioProvider initialData={initialData}>
-        {children}
-        {loadChatbot && <AIChatbot />}
-      </PortfolioProvider>
-    );
-  }
-
   return (
     <PortfolioProvider initialData={initialData}>
-      <div className="min-h-screen flex flex-col">
-        <Navigation activeSection={activeSection} />
-        <main className="flex-1">
-          {children}
-        </main>
-        <Footer />
-        {loadChatbot && <AIChatbot />}
-      </div>
+      {isDetailPage ? children : (
+        <div className="flex min-h-screen flex-col">
+          <Navigation activeSection={activeSection} />
+          <main className="flex-1">{children}</main>
+          <Footer />
+        </div>
+      )}
+      {loadChatbot && <AIChatbot bookingRequest={bookingRequest} />}
     </PortfolioProvider>
   );
 }

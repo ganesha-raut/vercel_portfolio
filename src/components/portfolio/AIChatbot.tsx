@@ -1,14 +1,19 @@
 'use client';
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  MessageCircle, X, Bot, Send, Loader2,
-  ChevronDown, ChevronUp, BrainCircuit,
-  ExternalLink, Github, Globe, Copy, Check,
+  MessageCircle, X, Bot, Send, Loader2, CalendarDays,
+  BrainCircuit,
+  Globe, Copy, Check, Maximize2, Sparkles,
 } from 'lucide-react';
-import Image from 'next/image';
-import { useStreamingChat, ChatMessage, ThinkingStep, CardData } from '@/hooks/useStreamingChat';
+import ChatPortfolioCards from '@/components/portfolio/ChatPortfolioCards';
+import ChatProjectComparison from '@/components/portfolio/ChatProjectComparison';
+import { PROJECT_SHOWCASE_COPY } from '@/lib/project-showcase';
+import { useStreamingChat, ChatMessage, ThinkingStep, AssistantMode } from '@/hooks/useStreamingChat';
+import ArtifactRenderer from '@/components/portfolio/ArtifactRenderer';
+import { BOOKING_COPY, CHAT_COPY, CHAT_LANGUAGES, CHAT_LOCALES, normalizeChatLanguage, type ChatLanguage } from '@/lib/chat-language';
 import { usePortfolio } from '@/components/portfolio/PortfolioDataProvider';
 
 // ═══════════════════════════════════════════════════════════════════
@@ -18,8 +23,43 @@ import { usePortfolio } from '@/components/portfolio/PortfolioDataProvider';
 
 interface MarkdownProps { text: string; isUser?: boolean }
 
+function sanitizeMarkdownDisplay(raw: string): string {
+  // Preserve fenced code blocks while cleaning stray HTML in prose and table cells
+  const segments = raw.split(/(```[\s\S]*?```)/g);
+  return segments
+    .map((seg, i) => {
+      if (i % 2 === 1) return seg;
+      let s = seg;
+      s = s.replace(/<!--[\s\S]*?-->/g, ' ');
+      s = s.replace(/<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi, (_m, href: string, body: string) => {
+        const cleanBody = body.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+        const cleanHref = href.split(/["'\s<>]/)[0].trim();
+        return cleanBody && cleanHref ? `[${cleanBody}](${cleanHref})` : cleanBody || '';
+      });
+      s = s.replace(/<(?:strong|b)[^>]*>([\s\S]*?)<\/(?:strong|b)>/gi, '**$1**');
+      s = s.replace(/<(?:em|i)[^>]*>([\s\S]*?)<\/(?:em|i)>/gi, '*$1*');
+      s = s.replace(/<code[^>]*>([\s\S]*?)<\/code>/gi, '`$1`');
+      s = s
+        .split('\n')
+        .map((line) => {
+          if (line.trim().startsWith('|')) {
+            return line.replace(/<br\s*\/?>/gi, '\u000B');
+          }
+          return line.replace(/<br\s*\/?>/gi, '\n');
+        })
+        .join('\n');
+      s = s.replace(/<\/?(?:div|sub|sup|p|span|section|ul|ol|li|table|thead|tbody|tr|th|td|img|details|summary|hr)[^>]*>/gi, '\n');
+      s = s.replace(/<[^>]+>/g, '');
+      s = s.replace(/^>\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*$/gim, (_m, kind: string) => `> **${kind}:**`);
+      s = s.replace(/&nbsp;/gi, ' ').replace(/&amp;/gi, '&');
+      return s;
+    })
+    .join('');
+}
+
 function MarkdownBlock({ text, isUser = false }: MarkdownProps) {
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const cleanText = sanitizeMarkdownDisplay(text);
 
   const copyCode = (code: string, id: string) => {
     navigator.clipboard.writeText(code).catch(() => {});
@@ -27,11 +67,8 @@ function MarkdownBlock({ text, isUser = false }: MarkdownProps) {
     setTimeout(() => setCopiedId(null), 2000);
   };
 
-  const tc = (light: string, dark: string) =>
-    isUser ? light : dark;
-
   // Inline markdown: bold, italic, inline-code, links
-  const renderInline = (raw: string, key?: string): React.ReactNode => {
+  const renderInline = (raw: string): React.ReactNode => {
     const parts: React.ReactNode[] = [];
     let remaining = raw;
     let i = 0;
@@ -43,65 +80,73 @@ function MarkdownBlock({ text, isUser = false }: MarkdownProps) {
       },
       {
         re: /\*\*(.+?)\*\*/,
-        render: (m) => <strong key={`b-${i++}`} className={`font-bold ${isUser ? 'text-white' : 'text-violet-600 dark:text-violet-400'}`}>{m[1]}</strong>,
+        render: (m) => <strong key={`b-${i++}`} className={`font-semibold ${isUser ? 'text-white' : 'text-violet-700 dark:text-violet-300'}`}>{m[1]}</strong>,
       },
       {
         re: /\*(.+?)\*/,
-        render: (m) => <em key={`i-${i++}`} className="italic opacity-90">{m[1]}</em>,
+        render: (m) => <em key={`i-${i++}`} className={`italic ${isUser ? 'opacity-90' : 'text-amber-700 dark:text-amber-300'}`}>{m[1]}</em>,
       },
       {
         re: /`([^`]+)`/,
         render: (m) => (
-          <code key={`ic-${i++}`} className={`font-mono text-[10px] px-1.5 py-0.5 rounded ${isUser ? 'bg-white/20 text-white' : 'bg-slate-100 dark:bg-slate-800 text-indigo-600 dark:text-indigo-400'}`}>
+          <code key={`ic-${i++}`} className={`font-mono text-[10px] px-1.5 py-0.5 rounded-md ${isUser ? 'bg-white/20 text-white' : 'bg-cyan-50 dark:bg-cyan-950/60 text-cyan-700 dark:text-cyan-300 border border-cyan-200/70 dark:border-cyan-800/60'}`}>
             {m[1]}
           </code>
         ),
       },
       {
         re: /\[([^\]]+)\]\(([^)]+)\)/,
-        render: (m) => (
-          <a key={`a-${i++}`} href={m[2]} target="_blank" rel="noopener noreferrer"
-            className={`underline underline-offset-2 font-medium ${isUser ? 'text-indigo-200 hover:text-white' : 'text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300'}`}>
-            {m[1]}
-          </a>
-        ),
+        render: (m) => {
+          const href = m[2].trim();
+          const isInternal = href.startsWith('/') || href.startsWith('#');
+          return (
+            <a
+              key={`a-${i++}`}
+              href={href}
+              target={isInternal ? undefined : '_blank'}
+              rel={isInternal ? undefined : 'noopener noreferrer'}
+              className={`underline underline-offset-2 font-medium transition-colors ${isUser ? 'text-indigo-200 hover:text-white' : 'text-sky-600 dark:text-sky-400 hover:text-indigo-700 dark:hover:text-cyan-300'}`}
+            >
+              {m[1]}
+            </a>
+          );
+        },
       },
       {
         re: /(https?:\/\/[^\s\)]+)/,
         render: (m) => {
           const url = m[1];
-          let label = "Click Here 🔗";
+          let label = 'Visit Link 🔗';
           try {
             const parsed = new URL(url);
-            if (parsed.hostname.includes('github.com')) label = "GitHub Profile 🔗";
-            else if (parsed.hostname.includes('linkedin.com')) label = "LinkedIn Profile 🔗";
-            else if (parsed.hostname.includes('twitter.com') || parsed.hostname.includes('x.com')) label = "Twitter / X Profile 🔗";
-            else if (parsed.hostname.includes('vercel.app') || parsed.hostname.includes('ganeshraut') || parsed.hostname.includes('ganesharaut')) label = "Portfolio Link 🔗";
-            else label = `Visit Website (${parsed.hostname}) 🔗`;
+            if (parsed.hostname.includes('github.com')) label = 'GitHub Repo 🔗';
+            else if (parsed.hostname.includes('linkedin.com')) label = 'LinkedIn 🔗';
+            else if (parsed.hostname.includes('twitter.com') || parsed.hostname.includes('x.com')) label = 'X / Twitter 🔗';
+            else if (parsed.hostname.includes('vercel.app') || parsed.hostname.includes('ganeshraut') || parsed.hostname.includes('ganesharaut')) label = 'Live Demo 🔗';
+            else label = `${parsed.hostname} 🔗`;
           } catch {
-            label = "Click Here 🔗";
+            label = 'Visit Link 🔗';
           }
           return (
             <a key={`raw-a-${i++}`} href={url} target="_blank" rel="noopener noreferrer"
-              className={`underline underline-offset-2 font-bold ${isUser ? 'text-indigo-200 hover:text-white' : 'text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300'}`}>
+              className={`underline underline-offset-2 font-semibold ${isUser ? 'text-indigo-200 hover:text-white' : 'text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300'}`}>
               {label}
             </a>
           );
-        }
+        },
       },
       {
         re: /#\b(home|about|projects|skills|services|certificates|contact|lordthongs)\b/,
         render: (m) => {
           const sectionId = m[1];
           const sectionName = sectionId === 'lordthongs' ? 'Admin' : sectionId.charAt(0).toUpperCase() + sectionId.slice(1);
-          const label = `Go to ${sectionName} Section 🚀`;
           return (
             <a key={`sec-a-${i++}`} href={`#${sectionId}`}
-              className={`underline underline-offset-2 font-bold ${isUser ? 'text-indigo-200 hover:text-white' : 'text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300'}`}>
-              {label}
+              className={`underline underline-offset-2 font-semibold ${isUser ? 'text-indigo-200 hover:text-white' : 'text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300'}`}>
+              {`Go to ${sectionName} 🚀`}
             </a>
           );
-        }
+        },
       },
     ];
 
@@ -130,30 +175,83 @@ function MarkdownBlock({ text, isUser = false }: MarkdownProps) {
     return <>{parts}</>;
   };
 
-  // Table renderer
-  const renderTable = (lines: string[], startKey: string): React.ReactNode => {
-    const rows = lines.map((l) =>
-      l.replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim())
-    );
-    const [head, , ...body] = rows;
+  // Render table cell cleanly with multi-item stacking support (`\u000B` or ` • `)
+  const renderTableCell = (cell: string) => {
+    const items = cell
+      .split(/\u000B|\s+•\s+/)
+      .map((item) => item.trim())
+      .filter(Boolean);
+
+    if (items.length <= 1) {
+      return renderInline(cell);
+    }
+
     return (
-      <div key={startKey} className="overflow-x-auto my-2 rounded-lg border border-slate-200 dark:border-slate-700">
-        <table className="w-full text-[10px] border-collapse">
-          <thead className="bg-slate-100 dark:bg-slate-800">
+      <div className="space-y-1">
+        {items.map((item, idx) => (
+          <div key={idx} className="flex items-start gap-1.5 leading-snug">
+            <span className="mt-1.5 w-1 h-1 rounded-full bg-indigo-400 dark:bg-indigo-500 flex-shrink-0" />
+            <span>{renderInline(item)}</span>
+          </div>
+        ))}
+      </div>
+    );
+  };
+
+  // Attractive, responsive GFM Table renderer
+  const renderTable = (lines: string[], startKey: string): React.ReactNode => {
+    const parseRow = (l: string) =>
+      l
+        .replace(/^\|/, '')
+        .replace(/\|$/, '')
+        .split('|')
+        .map((c) => c.trim());
+
+    const rawRows = lines.map(parseRow).filter((r) => r.some(Boolean));
+    if (rawRows.length === 0) return null;
+
+    const head = rawRows[0];
+    const hasSeparator =
+      rawRows.length >= 2 &&
+      rawRows[1].every((c) => c === '' || /^:?-{2,}:?$/.test(c.replace(/\s+/g, '')));
+    const body = (hasSeparator ? rawRows.slice(2) : rawRows.slice(1)).filter(
+      (r) => !r.every((c) => c === '' || /^:?-{2,}:?$/.test(c.replace(/\s+/g, '')))
+    );
+
+    return (
+      <div
+        key={startKey}
+        className="overflow-x-auto my-2.5 rounded-xl border border-indigo-200/80 dark:border-indigo-800/60 shadow-sm bg-white/95 dark:bg-slate-900/90"
+      >
+        <table className="w-full text-[11px] border-collapse">
+          <thead className="bg-gradient-to-r from-indigo-500/12 via-violet-500/12 to-cyan-500/12 dark:from-indigo-500/20 dark:via-violet-500/20 dark:to-cyan-500/20">
             <tr>
               {head.map((h, hi) => (
-                <th key={hi} className="px-2.5 py-1.5 text-left font-bold text-slate-800 dark:text-slate-100 border-b border-slate-200 dark:border-slate-700">
+                <th
+                  key={hi}
+                  className="px-3 py-2 text-left font-bold text-[10.5px] uppercase tracking-wider text-indigo-950 dark:text-cyan-200 border-b border-indigo-200/80 dark:border-indigo-800/60 whitespace-nowrap"
+                >
                   {renderInline(h)}
                 </th>
               ))}
             </tr>
           </thead>
-          <tbody>
+          <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
             {body.map((row, ri) => (
-              <tr key={ri} className="border-b border-slate-100 dark:border-slate-800 last:border-0 hover:bg-slate-50/50 dark:hover:bg-slate-900/30">
-                {row.map((cell, ci) => (
-                  <td key={ci} className="px-2.5 py-1.5 text-slate-600 dark:text-slate-300">
-                    {renderInline(cell)}
+              <tr
+                key={ri}
+                className="odd:bg-white even:bg-slate-50/75 dark:odd:bg-slate-900/50 dark:even:bg-slate-800/35 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/30 transition-colors"
+              >
+                {head.map((_, ci) => (
+                  <td
+                    key={ci}
+                    className={`px-3 py-2 align-top leading-relaxed ${
+                      ci === 0
+                        ? 'font-semibold text-slate-900 dark:text-slate-100 min-w-[115px]'
+                        : 'text-slate-600 dark:text-slate-300'
+                    }`}
+                  >
+                    {renderTableCell(row[ci] || '—')}
                   </td>
                 ))}
               </tr>
@@ -165,7 +263,7 @@ function MarkdownBlock({ text, isUser = false }: MarkdownProps) {
   };
 
   // Block-level parsing
-  const lines = text.split('\n');
+  const lines = cleanText.split('\n');
   const elements: React.ReactNode[] = [];
   let idx = 0;
 
@@ -179,7 +277,7 @@ function MarkdownBlock({ text, isUser = false }: MarkdownProps) {
     // H1
     if (trimmed.startsWith('# ')) {
       elements.push(
-        <h1 key={idx} className={`text-sm font-extrabold mt-2.5 mb-1 ${isUser ? 'text-white' : 'text-indigo-600 dark:text-indigo-400'}`}>
+        <h1 key={idx} className={`text-sm font-extrabold mt-2.5 mb-1.5 ${isUser ? 'text-white' : 'bg-gradient-to-r from-indigo-600 via-violet-600 to-cyan-600 dark:from-indigo-400 dark:via-violet-400 dark:to-cyan-300 bg-clip-text text-transparent'}`}>
           {renderInline(trimmed.slice(2))}
         </h1>
       );
@@ -189,7 +287,7 @@ function MarkdownBlock({ text, isUser = false }: MarkdownProps) {
     // H2
     if (trimmed.startsWith('## ')) {
       elements.push(
-        <h2 key={idx} className={`text-xs font-extrabold mt-2 mb-1 ${isUser ? 'text-white' : 'text-indigo-600 dark:text-indigo-400'}`}>
+        <h2 key={idx} className={`text-[13px] font-extrabold mt-2.5 mb-1 ${isUser ? 'text-white' : 'bg-gradient-to-r from-indigo-600 via-violet-600 to-cyan-600 dark:from-indigo-400 dark:via-violet-400 dark:to-cyan-300 bg-clip-text text-transparent'}`}>
           {renderInline(trimmed.slice(3))}
         </h2>
       );
@@ -199,8 +297,9 @@ function MarkdownBlock({ text, isUser = false }: MarkdownProps) {
     // H3
     if (trimmed.startsWith('### ')) {
       elements.push(
-        <h3 key={idx} className={`text-xs font-bold mt-1.5 mb-0.5 ${isUser ? 'text-white/90' : 'text-cyan-600 dark:text-cyan-400'}`}>
-          {renderInline(trimmed.slice(4))}
+        <h3 key={idx} className={`flex items-center gap-1.5 text-xs font-bold mt-2.5 mb-1 pb-1 border-b ${isUser ? 'text-white/95 border-white/20' : 'text-cyan-700 dark:text-cyan-300 border-indigo-100/90 dark:border-slate-800'}`}>
+          {!isUser && <span className="w-1.5 h-1.5 rounded-full bg-gradient-to-r from-indigo-500 to-cyan-400 flex-shrink-0" />}
+          <span>{renderInline(trimmed.slice(4))}</span>
         </h3>
       );
       idx++; continue;
@@ -209,9 +308,19 @@ function MarkdownBlock({ text, isUser = false }: MarkdownProps) {
     // H4
     if (trimmed.startsWith('#### ')) {
       elements.push(
-        <h4 key={idx} className={`text-xs font-semibold mt-1 mb-0.5 ${isUser ? 'text-white/80' : 'text-emerald-600 dark:text-emerald-400'}`}>
+        <h4 key={idx} className={`text-xs font-semibold mt-1.5 mb-0.5 ${isUser ? 'text-white/85' : 'text-emerald-600 dark:text-emerald-400'}`}>
           {renderInline(trimmed.slice(5))}
         </h4>
+      );
+      idx++; continue;
+    }
+
+    // H5
+    if (trimmed.startsWith('##### ')) {
+      elements.push(
+        <h5 key={idx} className={`text-[11px] font-semibold mt-1 mb-0.5 ${isUser ? 'text-white/80' : 'text-slate-700 dark:text-slate-300'}`}>
+          {renderInline(trimmed.slice(6))}
+        </h5>
       );
       idx++; continue;
     }
@@ -247,14 +356,28 @@ function MarkdownBlock({ text, isUser = false }: MarkdownProps) {
       continue;
     }
 
-    // Blockquote
-    if (trimmed.startsWith('> ')) {
+    // Blockquote (group consecutive > lines)
+    if (trimmed.startsWith('>')) {
+      const quoteLines: string[] = [];
+      while (idx < lines.length && lines[idx].trim().startsWith('>')) {
+        quoteLines.push(lines[idx].trim().replace(/^>\s?/, ''));
+        idx++;
+      }
       elements.push(
-        <blockquote key={idx} className={`border-l-2 pl-3 py-0.5 my-1 text-xs italic rounded-r ${isUser ? 'border-white/40 text-white/80 bg-white/5' : 'border-indigo-400 text-slate-600 dark:text-slate-400 bg-indigo-50/30 dark:bg-indigo-950/20'}`}>
-          {renderInline(trimmed.slice(2))}
+        <blockquote
+          key={`bq-${idx}`}
+          className={`border-l-2 pl-3 pr-2 py-1.5 my-1.5 text-[11px] space-y-0.5 rounded-r-lg ${
+            isUser
+              ? 'border-white/40 text-white/85 bg-white/10'
+              : 'border-amber-400 dark:border-amber-500 text-slate-700 dark:text-slate-200 bg-gradient-to-r from-amber-50/80 via-indigo-50/40 to-transparent dark:from-amber-950/30 dark:via-indigo-950/20 dark:to-transparent'
+          }`}
+        >
+          {quoteLines.map((ql, qi) => (
+            <div key={qi}>{renderInline(ql)}</div>
+          ))}
         </blockquote>
       );
-      idx++; continue;
+      continue;
     }
 
     // Horizontal rule
@@ -263,8 +386,8 @@ function MarkdownBlock({ text, isUser = false }: MarkdownProps) {
       idx++; continue;
     }
 
-    // Table (detect by pipe chars)
-    if (trimmed.startsWith('|') && trimmed.endsWith('|')) {
+    // Table (detect by leading pipe and at least 2 pipes on line)
+    if (trimmed.startsWith('|') && (trimmed.match(/\|/g)?.length || 0) >= 2) {
       const tableLines: string[] = [];
       while (idx < lines.length && lines[idx].trim().startsWith('|')) {
         tableLines.push(lines[idx].trim());
@@ -272,24 +395,51 @@ function MarkdownBlock({ text, isUser = false }: MarkdownProps) {
       }
       if (tableLines.length >= 2) {
         elements.push(renderTable(tableLines, `tbl-${idx}`));
+        continue;
       }
-      continue;
     }
 
-    // Unordered list
+    // Unordered list (auto-render Tech Stack / Skills values as colorful canvas pills)
     if (/^[-*+] /.test(trimmed)) {
       const listItems: React.ReactNode[] = [];
+      const dotColors = ['bg-indigo-500', 'bg-cyan-500', 'bg-emerald-500', 'bg-violet-500'];
+      const pillPalettes = [
+        'bg-indigo-100/80 text-indigo-700 border-indigo-200/80 dark:bg-indigo-900/50 dark:text-indigo-200 dark:border-indigo-700/60',
+        'bg-cyan-100/80 text-cyan-700 border-cyan-200/80 dark:bg-cyan-900/50 dark:text-cyan-200 dark:border-cyan-700/60',
+        'bg-emerald-100/80 text-emerald-700 border-emerald-200/80 dark:bg-emerald-900/50 dark:text-emerald-200 dark:border-emerald-700/60',
+        'bg-violet-100/80 text-violet-700 border-violet-200/80 dark:bg-violet-900/50 dark:text-violet-200 dark:border-violet-700/60',
+      ];
+      let liCount = 0;
       while (idx < lines.length && /^[-*+] /.test(lines[idx].trim())) {
         const content = lines[idx].trim().slice(2);
-        listItems.push(
-          <li key={idx} className={`flex items-start gap-1.5 ${isUser ? 'text-white/90' : 'text-slate-700 dark:text-slate-300'}`}>
-            <span className={`mt-1 flex-shrink-0 w-1 h-1 rounded-full ${isUser ? 'bg-white/60' : 'bg-indigo-400 dark:bg-indigo-500'}`} />
-            <span>{renderInline(content)}</span>
-          </li>
-        );
+        const techMatch = !isUser ? /^\*{0,2}(Tech Stack|Technologies|Skills|Verified Skills|Tools)\*{0,2}:\s*\*{0,2}(.+)$/i.exec(content) : null;
+        if (techMatch && techMatch[2].includes(',')) {
+          const label = techMatch[1];
+          const tags = techMatch[2].replace(/\*+/g, '').split(',').map((t) => t.trim()).filter(Boolean).slice(0, 12);
+          listItems.push(
+            <li key={idx} className="flex flex-col gap-1 py-0.5">
+              <span className="text-[11px] font-semibold text-violet-700 dark:text-violet-300">{label}:</span>
+              <div className="flex flex-wrap gap-1">
+                {tags.map((tag, ti) => (
+                  <span key={ti} className={`text-[10px] font-medium px-2 py-0.5 rounded-full border ${pillPalettes[ti % pillPalettes.length]}`}>
+                    {tag}
+                  </span>
+                ))}
+              </div>
+            </li>
+          );
+        } else {
+          listItems.push(
+            <li key={idx} className={`flex items-start gap-1.5 ${isUser ? 'text-white/90' : 'text-slate-700 dark:text-slate-300'}`}>
+              <span className={`mt-1.5 flex-shrink-0 w-1.5 h-1.5 rounded-full ${isUser ? 'bg-white/60' : dotColors[liCount % dotColors.length]}`} />
+              <span>{renderInline(content)}</span>
+            </li>
+          );
+        }
+        liCount++;
         idx++;
       }
-      elements.push(<ul key={`ul-${idx}`} className="text-xs space-y-0.5 my-1 ml-0.5">{listItems}</ul>);
+      elements.push(<ul key={`ul-${idx}`} className="my-1 ml-0.5 space-y-1.5 text-sm leading-relaxed">{listItems}</ul>);
       continue;
     }
 
@@ -308,101 +458,95 @@ function MarkdownBlock({ text, isUser = false }: MarkdownProps) {
         num++;
         idx++;
       }
-      elements.push(<ol key={`ol-${idx}`} className="text-xs space-y-0.5 my-1 ml-0.5">{listItems}</ol>);
+      elements.push(<ol key={`ol-${idx}`} className="my-1 ml-0.5 space-y-1 text-sm leading-relaxed">{listItems}</ol>);
       continue;
     }
 
     // Paragraph
     elements.push(
-      <p key={idx} className={`text-xs leading-relaxed mb-1.5 ${isUser ? 'text-white/95' : 'text-slate-700 dark:text-slate-300'}`}>
+      <p key={idx} className={`mb-1.5 text-sm leading-relaxed ${isUser ? 'text-white/95' : 'text-foreground'}`}>
         {renderInline(trimmed)}
       </p>
     );
     idx++;
   }
 
-  return <div className="space-y-0.5">{elements}</div>;
+  if (isUser) {
+    return <div className="space-y-0.5">{elements}</div>;
+  }
+
+  // Group headed blocks (H2/H3/H4) into multi-color Canvas Cards for a rich visual workspace feel
+  const canvasThemes = [
+    {
+      box: 'border-indigo-200/80 dark:border-indigo-800/60 bg-gradient-to-br from-indigo-50/60 via-white/70 to-transparent dark:from-indigo-950/35 dark:via-slate-900/40 dark:to-transparent',
+      bar: 'bg-gradient-to-b from-indigo-500 to-violet-500',
+    },
+    {
+      box: 'border-cyan-200/80 dark:border-cyan-800/60 bg-gradient-to-br from-cyan-50/60 via-white/70 to-transparent dark:from-cyan-950/35 dark:via-slate-900/40 dark:to-transparent',
+      bar: 'bg-gradient-to-b from-cyan-500 to-sky-500',
+    },
+    {
+      box: 'border-emerald-200/80 dark:border-emerald-800/60 bg-gradient-to-br from-emerald-50/60 via-white/70 to-transparent dark:from-emerald-950/35 dark:via-slate-900/40 dark:to-transparent',
+      bar: 'bg-gradient-to-b from-emerald-500 to-teal-500',
+    },
+    {
+      box: 'border-violet-200/80 dark:border-violet-800/60 bg-gradient-to-br from-violet-50/60 via-white/70 to-transparent dark:from-violet-950/35 dark:via-slate-900/40 dark:to-transparent',
+      bar: 'bg-gradient-to-b from-violet-500 to-fuchsia-500',
+    },
+  ];
+
+  const groupedBlocks: React.ReactNode[] = [];
+  let currentGroup: React.ReactNode[] = [];
+  let isHeadedGroup = false;
+  let themeIdx = 0;
+
+  const flushGroup = (keySuffix: number) => {
+    if (currentGroup.length === 0) return;
+    if (!isHeadedGroup) {
+      groupedBlocks.push(<div key={`plain-${keySuffix}`} className="space-y-1">{currentGroup}</div>);
+    } else {
+      const theme = canvasThemes[themeIdx % canvasThemes.length];
+      themeIdx += 1;
+      groupedBlocks.push(
+        <div
+          key={`canvas-sec-${keySuffix}`}
+          className={`relative overflow-hidden rounded-xl border p-2.5 pl-3.5 shadow-sm space-y-1 ${theme.box}`}
+        >
+          <div className={`absolute left-0 top-0 bottom-0 w-1 ${theme.bar}`} />
+          {currentGroup}
+        </div>
+      );
+    }
+    currentGroup = [];
+    isHeadedGroup = false;
+  };
+
+  elements.forEach((el, eIdx) => {
+    const isSectionHeader =
+      React.isValidElement(el) &&
+      (el.type === 'h2' || el.type === 'h3' || el.type === 'h4');
+    if (isSectionHeader) {
+      flushGroup(eIdx);
+      isHeadedGroup = true;
+    }
+    currentGroup.push(el);
+  });
+  flushGroup(elements.length + 1);
+
+  return <div className="space-y-2">{groupedBlocks}</div>;
 }
 
 // ═══════════════════════════════════════════════════════════════════
 //  SECTION 2 — THINKING DISPLAY
 // ═══════════════════════════════════════════════════════════════════
 
-function ThinkingPanel({ steps, streaming }: { steps: ThinkingStep[]; streaming: boolean }) {
-  const [open, setOpen] = useState(false);
-
-  if (!steps || steps.length === 0) return null;
-
-  const doneCount = steps.filter((s) => s.status === 'complete').length;
-  const isThinking = streaming && doneCount < steps.length;
+function ThinkingPanel({ steps, streaming, label }: { steps: ThinkingStep[]; streaming: boolean; label: string }) {
+  if (!streaming || !steps.some((step) => step.status === 'in_progress')) return null;
 
   return (
-    <div className="mb-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/70 overflow-hidden text-[10px]">
-      {/* Toggle header */}
-      <button
-        onClick={() => setOpen((v) => !v)}
-        className="w-full flex items-center gap-2 px-3 py-2 hover:bg-slate-100 dark:hover:bg-slate-800/60 transition-colors cursor-pointer select-none"
-      >
-        <BrainCircuit className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400 flex-shrink-0" />
-        <span className="font-semibold text-slate-700 dark:text-slate-300 flex-1 text-left">
-          AI Thinking Process
-        </span>
-        <span className={`mr-1 font-medium ${isThinking ? 'text-amber-500 animate-pulse' : 'text-emerald-500'}`}>
-          {isThinking ? 'thinking…' : `${doneCount}/${steps.length} done`}
-        </span>
-        {open ? <ChevronUp className="w-3 h-3 text-slate-400" /> : <ChevronDown className="w-3 h-3 text-slate-400" />}
-      </button>
-
-      {/* Collapsible content — closed by default */}
-      <AnimatePresence initial={false}>
-        {open && (
-          <motion.div
-            key="thinking-body"
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.22 }}
-            style={{ overflow: 'hidden' }}
-          >
-            <div className="px-3 pb-3 pt-2 space-y-2 border-t border-slate-200 dark:border-slate-800">
-              {steps.map((step, i) => (
-                <div key={i} className="flex items-start gap-2">
-                  <span className="flex-shrink-0 mt-0.5">
-                    {step.status === 'complete' && <span className="text-emerald-500 font-bold">✓</span>}
-                    {step.status === 'in_progress' && (
-                      <motion.span
-                        className="inline-block text-indigo-500"
-                        animate={{ rotate: 360 }}
-                        transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
-                      >⚙</motion.span>
-                    )}
-                    {step.status === 'pending' && <span className="text-slate-400">○</span>}
-                  </span>
-                  <div className="flex-1 min-w-0">
-                    <span className={`font-semibold block ${
-                      step.status === 'complete' ? 'text-emerald-600 dark:text-emerald-400'
-                      : step.status === 'in_progress' ? 'text-indigo-600 dark:text-indigo-400'
-                      : 'text-slate-500 dark:text-slate-600'
-                    }`}>
-                      {step.title}
-                    </span>
-                    {step.description && (
-                      <span className="text-slate-500 dark:text-slate-400 mt-0.5 block">{step.description}</span>
-                    )}
-                    {step.thoughts && step.thoughts.length > 0 && (
-                      <div className="ml-3 mt-1 pl-2 border-l border-indigo-300/40 dark:border-indigo-700/40 space-y-0.5">
-                        {step.thoughts.map((t, ti) => (
-                          <p key={ti} className="text-slate-400 dark:text-slate-500 italic">↳ {t}</p>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+    <div role="status" className="mb-2 inline-flex items-center gap-2 text-xs text-muted-foreground">
+      <Loader2 aria-hidden="true" className="size-3.5 animate-spin text-primary" />
+      {label}
     </div>
   );
 }
@@ -411,208 +555,142 @@ function ThinkingPanel({ steps, streaming }: { steps: ThinkingStep[]; streaming:
 //  SECTION 3 — CARDS
 // ═══════════════════════════════════════════════════════════════════
 
-function ProjectCard({ c, onClickDetails }: { c: CardData; onClickDetails?: () => void }) {
-  return (
-    <div className="flex-shrink-0 w-56 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-sm overflow-hidden flex flex-col justify-between h-[230px]">
-      <div>
-        {c.image ? (
-          <div className="relative h-28 w-full bg-slate-100 dark:bg-slate-800">
-            <Image src={c.image} alt={c.title} fill className="object-cover" unoptimized />
-          </div>
-        ) : (
-          <div className="h-8 w-full bg-gradient-to-r from-indigo-500/20 to-purple-500/20" />
-        )}
-        <div className="p-2.5 flex flex-col">
-          <p className="text-[11px] font-bold text-slate-900 dark:text-slate-100 line-clamp-1 mb-0.5">{c.title}</p>
-          {c.description && (
-            <p className="text-[9px] text-slate-500 dark:text-slate-400 line-clamp-2 leading-relaxed mb-1.5">{c.description}</p>
-          )}
-          {c.tags && c.tags.length > 0 && (
-            <div className="flex flex-wrap gap-1 mb-1">
-              {c.tags.slice(0, 3).map((tag, i) => (
-                <span key={i} className="text-[8px] font-semibold bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 px-1.5 py-0.5 rounded-md">
-                  {tag}
-                </span>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
-      <div className="p-2.5 border-t border-slate-150 dark:border-slate-800 flex gap-2.5 items-center mt-auto">
-        {c.externalLink && (
-          <a href={c.externalLink} target="_blank" rel="noopener noreferrer"
-            className="flex items-center gap-0.5 text-[9px] font-bold text-indigo-650 dark:text-indigo-400 hover:underline">
-            <Globe className="w-2.5 h-2.5" /> Live
-          </a>
-        )}
-        {c.githubLink && (
-          <a href={c.githubLink} target="_blank" rel="noopener noreferrer"
-            className="flex items-center gap-0.5 text-[9px] font-bold text-slate-655 dark:text-slate-400 hover:underline">
-            <Github className="w-2.5 h-2.5" /> Code
-          </a>
-        )}
-        {c.link && (
-          <a
-            href={c.link}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center gap-0.5 text-[9px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline ml-auto"
-          >
-            <ExternalLink className="w-2.5 h-2.5" /> Details
-          </a>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function CertCard({ c }: { c: CardData }) {
-  return (
-    <div className="flex-shrink-0 w-56 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-sm p-2.5 flex flex-col gap-1">
-      <div className="flex items-center justify-between">
-        <span className="text-[8px] font-bold uppercase tracking-wider text-purple-600 dark:text-purple-400">Certificate</span>
-        {c.date && <span className="text-[8px] text-slate-400">{c.date}</span>}
-      </div>
-      <p className="text-[11px] font-bold text-slate-900 dark:text-slate-100 line-clamp-2">{c.title}</p>
-      {c.issuer && (
-        <p className="text-[9px] text-slate-500 dark:text-slate-400">
-          By <span className="font-semibold text-slate-700 dark:text-slate-300">{c.issuer}</span>
-        </p>
-      )}
-      <div className="flex items-center gap-2.5 mt-auto pt-1.5 border-t border-slate-100 dark:border-slate-800">
-        {c.link && (
-          <a href={c.link} target="_blank" rel="noopener noreferrer"
-            className="flex items-center gap-0.5 text-[9px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline">
-            <ExternalLink className="w-2.5 h-2.5" /> Details
-          </a>
-        )}
-        {c.externalLink && (
-          <a href={c.externalLink} target="_blank" rel="noopener noreferrer"
-            className="flex items-center gap-0.5 text-[9px] font-bold text-slate-655 dark:text-slate-400 hover:underline ml-auto">
-            Verify
-          </a>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function ServiceCard({ c }: { c: CardData }) {
-  return (
-    <div className="flex-shrink-0 w-56 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-sm p-2.5 flex flex-col gap-1">
-      <div className="flex items-center justify-between">
-        <span className="text-[8px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Service</span>
-        {c.price && <span className="text-[11px] font-extrabold text-emerald-600 dark:text-emerald-400">{c.price}</span>}
-      </div>
-      <p className="text-[11px] font-bold text-slate-900 dark:text-slate-100 line-clamp-1">{c.title}</p>
-      {c.description && (
-        <p className="text-[9px] text-slate-500 dark:text-slate-400 line-clamp-2 leading-relaxed">{c.description}</p>
-      )}
-      {c.features && c.features.length > 0 && (
-        <ul className="text-[9px] space-y-0.5 mt-0.5">
-          {c.features.slice(0, 3).map((f, i) => (
-            <li key={i} className="flex items-center gap-1 text-slate-500 dark:text-slate-400">
-              <span className="text-emerald-500 font-bold flex-shrink-0">✓</span>
-              <span className="truncate">{f}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-      <div className="pt-1.5 border-t border-slate-100 dark:border-slate-800 mt-auto flex items-center justify-between">
-        {c.link && c.link.startsWith('/services/') ? (
-          <>
-            <a href={c.link} target="_blank" rel="noopener noreferrer"
-              className="flex items-center gap-0.5 text-[9px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline">
-              <ExternalLink className="w-2.5 h-2.5" /> Details
-            </a>
-            <a href="#contact"
-              className="inline-flex items-center text-[9px] font-bold text-white bg-gradient-to-r from-indigo-600 to-purple-600 px-2.5 py-1 rounded-lg hover:brightness-110 transition-all">
-              Get In Touch
-            </a>
-          </>
-        ) : (
-          <a href={c.link || '#contact'}
-            className="inline-flex items-center text-[9px] font-bold text-white bg-gradient-to-r from-indigo-600 to-purple-600 px-2.5 py-1 rounded-lg hover:brightness-110 transition-all">
-            Get In Touch
-          </a>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function CardCarousel({ cards, onClickDetails }: { cards: CardData[]; onClickDetails?: () => void }) {
-  if (!cards || cards.length === 0) return null;
-  return (
-    <div className="mt-2 -ml-0.5 w-full max-w-full overflow-hidden min-w-0">
-      <p className="text-[9px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-600 mb-1.5 ml-0.5">
-        {cards[0]?.type === 'project' ? '📁 Projects' : cards[0]?.type === 'service' ? '💼 Services' : '🏅 Certificates'}
-      </p>
-      <div className="w-full overflow-x-auto flex gap-2.5 pb-2 snap-x scrollbar-thin scrollbar-thumb-slate-200 dark:scrollbar-thumb-slate-800">
-        {cards.map((card) => {
-          const k = `${card.type}-${card.id}`;
-          if (card.type === 'certificate') return <div key={k} className="snap-start"><CertCard c={card} /></div>;
-          if (card.type === 'service') return <div key={k} className="snap-start"><ServiceCard c={card} /></div>;
-          return <div key={k} className="snap-start"><ProjectCard c={card} onClickDetails={onClickDetails} /></div>;
-        })}
-      </div>
-    </div>
-  );
-}
-
-// ═══════════════════════════════════════════════════════════════════
-//  SECTION 4 — MESSAGE BUBBLE
-// ═══════════════════════════════════════════════════════════════════
-
-function Bubble({ msg, streaming, idx, onClickDetails }: { msg: ChatMessage; streaming: boolean; idx: number; onClickDetails?: () => void }) {
+function Bubble({
+  msg,
+  streaming,
+  idx,
+  language,
+  onClickDetails,
+  onFollowUp,
+  onRetry,
+}: {
+  msg: ChatMessage;
+  streaming: boolean;
+  idx: number;
+  language: ChatLanguage;
+  onClickDetails?: () => void;
+  onFollowUp?: (question: string) => void;
+  onRetry?: () => void;
+}) {
+  const [canvasOpen, setCanvasOpen] = useState(false);
+  const [canvasTab, setCanvasTab] = useState<'answer' | 'cards' | 'visual' | 'compare'>('answer');
+  const [copiedReply, setCopiedReply] = useState(false);
+  const replyLanguage = msg.language ?? language;
+  const copy = CHAT_COPY[replyLanguage];
+  const showcase = PROJECT_SHOWCASE_COPY[replyLanguage];
   const isUser = msg.role === 'user';
   const hasContent = Boolean(msg.content);
-  const hasThinking = !isUser && msg.thinking && msg.thinking.length > 0;
+  const hasArtifact = !isUser && Boolean(msg.artifact);
+  const hasThinking = !isUser && streaming && msg.thinking?.some((step) => step.status === 'in_progress');
   const hasCards = !isUser && msg.cards && msg.cards.length > 0;
+  const projects = isUser ? [] : msg.cards?.filter((card) => card.type === 'project') ?? [];
+  const canCompare = projects.length >= 2;
+  const showComparisonFirst = canCompare && msg.compareProjects;
+  const followUps = !isUser && !streaming && onFollowUp ? msg.followUps ?? [] : [];
+  const tabs = [
+    ...(hasContent ? [{ id: 'answer' as const, label: copy.summary }] : []),
+    ...(hasCards ? [{ id: 'cards' as const, label: copy.matches }] : []),
+    ...(canCompare ? [{ id: 'compare' as const, label: showcase.compare }] : []),
+    ...(hasArtifact ? [{ id: 'visual' as const, label: msg.artifact?.title || copy.workspace }] : []),
+  ];
 
-  if (!isUser && !hasContent && !hasThinking) return null;
+  if (!isUser && !hasContent && !hasArtifact && !hasThinking && !hasCards) return null;
+
+  const handleCopyReply = () => {
+    if (!msg.content) return;
+    navigator.clipboard.writeText(msg.content).catch(() => {});
+    setCopiedReply(true);
+    setTimeout(() => setCopiedReply(false), 1800);
+  };
 
   return (
     <motion.div
+      data-chat-message={msg.id}
+      lang={isUser ? undefined : CHAT_LOCALES[replyLanguage]}
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.25, delay: Math.min(idx * 0.03, 0.2) }}
-      className={`flex gap-2 w-full ${isUser ? 'justify-end' : 'justify-start'}`}
+      className={`flex w-full shrink-0 ${isUser ? 'justify-end' : 'justify-start'}`}
     >
-      {/* Bot avatar */}
-      {!isUser && (
-        <div className="w-7 h-7 rounded-full bg-gradient-to-br from-indigo-500/20 to-purple-500/20 border border-indigo-200 dark:border-indigo-800 flex items-center justify-center flex-shrink-0 mt-0.5">
-          <Bot className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" />
-        </div>
-      )}
-
-      <div className={`flex flex-col gap-1 ${isUser ? 'items-end max-w-[82%]' : 'items-start w-full max-w-[90%] min-w-0'}`}>
-        {/* Bubble */}
-        <div className={`px-3.5 py-2.5 rounded-2xl border shadow-sm ${
+      <div className={`flex flex-col gap-1 ${isUser ? 'items-end max-w-[88%]' : 'items-start w-full max-w-full min-w-0'}`}>
+        <div className={`relative overflow-hidden px-3.5 py-2.5 rounded-2xl border ${
           isUser
-            ? 'bg-gradient-to-br from-indigo-600 to-purple-600 border-indigo-600/20 text-white rounded-tr-sm'
+            ? 'bg-gradient-to-br from-indigo-600 to-purple-600 border-indigo-600/20 text-white rounded-tr-sm shadow-sm'
             : msg.isError
-              ? 'bg-rose-50 dark:bg-rose-950/20 border-rose-200 dark:border-rose-900 rounded-tl-sm w-full'
-              : 'bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-800 rounded-tl-sm w-full'
+              ? 'bg-rose-50 dark:bg-rose-950/20 border-rose-200 dark:border-rose-900 rounded-tl-sm w-full shadow-sm'
+              : 'bg-card text-card-foreground border-border rounded-tl-sm w-full'
         }`}>
           {/* Thinking panel (assistant only) */}
           {hasThinking && (
-            <ThinkingPanel steps={msg.thinking!} streaming={streaming} />
+            <ThinkingPanel steps={msg.thinking!} streaming={streaming} label={copy.working} />
           )}
 
           {/* Content */}
           {hasContent && <MarkdownBlock text={msg.content} isUser={isUser} />}
 
+          {!isUser && !msg.isError && (hasContent || hasArtifact || hasCards) && (
+            <div className="mt-2 flex flex-wrap items-center justify-end gap-2 border-t border-border pt-2">
+              {hasContent && (
+                <button
+                  type="button"
+                  onClick={handleCopyReply}
+                  title={copy.copy}
+                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[9px] font-medium text-slate-500 hover:text-indigo-600 dark:text-slate-400 dark:hover:text-cyan-300 hover:bg-indigo-50/70 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                >
+                  {copiedReply ? <Check className="w-2.5 h-2.5 text-emerald-500" /> : <Copy className="w-2.5 h-2.5" />}
+                  {copiedReply ? copy.copied : copy.copy}
+                </button>
+              )}
+              {(hasArtifact || hasCards || msg.content.length > 1000) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCanvasTab(showComparisonFirst ? 'compare' : hasArtifact ? 'visual' : hasCards ? 'cards' : 'answer');
+                    setCanvasOpen(true);
+                  }}
+                  className="inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-primary/10 px-2.5 text-xs font-semibold text-primary hover:bg-primary/15"
+                >
+                  <Maximize2 className="w-2.5 h-2.5" />
+                  {showComparisonFirst ? showcase.compare : copy.openDetails}
+                </button>
+              )}
+              {canCompare && !showComparisonFirst && (
+                <button type="button" onClick={() => { setCanvasTab('compare'); setCanvasOpen(true); }}
+                  className="min-h-8 rounded-lg border border-border px-2.5 text-xs font-semibold text-primary hover:bg-muted">
+                  {showcase.compare}
+                </button>
+              )}
+            </div>
+          )}
+
           {/* Streaming cursor */}
-          {!isUser && streaming && !hasContent && (
+          {!isUser && streaming && !hasContent && !hasArtifact && !hasThinking && (
             <span className="inline-flex items-center gap-1 text-[10px] text-slate-400">
-              <Loader2 className="w-3 h-3 animate-spin" /> Generating…
+              <Loader2 className="w-3 h-3 animate-spin" /> {copy.working}
             </span>
           )}
         </div>
 
         {/* Cards (outside bubble) */}
-        {hasCards && <CardCarousel cards={msg.cards!} onClickDetails={onClickDetails} />}
+        {hasCards && (
+          <section aria-label={copy.matches} className="mt-2 w-full">
+            <h3 className="px-1 text-xs font-semibold text-muted-foreground">{copy.matches}</h3>
+            <ChatPortfolioCards cards={msg.cards!} language={replyLanguage} compact onContact={onClickDetails} />
+          </section>
+        )}
+        {followUps.length > 0 && (
+          <section aria-label={showcase.followUps} className="mt-2 w-full space-y-2">
+            <h3 className="px-1 text-xs font-semibold text-muted-foreground">{showcase.followUps}</h3>
+            <div className="flex flex-wrap gap-2">
+              {followUps.map((question) => (
+                <button key={question} type="button" onClick={() => onFollowUp?.(question)}
+                  className="min-h-11 rounded-xl border border-border bg-card px-3 py-2 text-left text-xs font-medium text-foreground hover:border-primary hover:text-primary">
+                  {question}
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
 
         {/* Timestamp */}
         <span className={`text-[9px] select-none ${isUser ? 'text-indigo-300 mr-0.5' : 'text-slate-400 dark:text-slate-600 ml-0.5'}`}>
@@ -620,12 +698,84 @@ function Bubble({ msg, streaming, idx, onClickDetails }: { msg: ChatMessage; str
         </span>
       </div>
 
-      {/* User avatar */}
-      {isUser && (
-        <div className="w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center flex-shrink-0 mt-0.5">
-          <span className="text-[10px] font-bold text-slate-500">U</span>
-        </div>
+      {/* Expanded Interactive AI Canvas Modal */}
+      {!isUser && typeof document !== 'undefined' && createPortal(
+        <AnimatePresence>
+          {canvasOpen && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setCanvasOpen(false)}
+              className="fixed inset-0 z-[10000] flex items-center justify-center bg-slate-950/65 md:p-6"
+            >
+              <motion.div
+                initial={{ scale: 0.96, opacity: 0, y: 12 }}
+                animate={{ scale: 1, opacity: 1, y: 0 }}
+                exit={{ scale: 0.96, opacity: 0, y: 12 }}
+                onClick={(e) => e.stopPropagation()}
+                role="dialog"
+                aria-modal="true"
+                aria-label={copy.workspace}
+                lang={CHAT_LOCALES[replyLanguage]}
+                onKeyDown={(event) => { if (event.key === 'Escape') setCanvasOpen(false); }}
+                className="relative flex h-dvh w-full flex-col overflow-hidden bg-background pt-[env(safe-area-inset-top)] text-foreground shadow-2xl md:h-[min(82dvh,820px)] md:max-w-5xl md:rounded-3xl md:border md:border-border md:pt-0"
+              >
+                <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3 md:px-6">
+                  <div className="flex items-center gap-2">
+                    <Sparkles className="w-4 h-4 text-indigo-500 dark:text-cyan-400" />
+                    <h2 className="text-base font-semibold md:text-lg">{copy.workspace}</h2>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {hasContent && <button
+                      type="button"
+                      onClick={handleCopyReply}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-indigo-50 dark:hover:bg-slate-700 cursor-pointer"
+                    >
+                      {copiedReply ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
+                      {copiedReply ? copy.copied : copy.copy}
+                    </button>}
+                    <button
+                      type="button"
+                      onClick={() => setCanvasOpen(false)}
+                      aria-label={copy.close}
+                      autoFocus
+                      className="grid size-11 shrink-0 place-items-center rounded-xl hover:bg-muted"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+                {tabs.length > 1 && (
+                  <div className="flex shrink-0 gap-2 overflow-x-auto border-b border-border px-4 py-2 md:px-6">
+                    {tabs.map((tab) => (
+                      <button key={tab.id} type="button" aria-pressed={canvasTab === tab.id}
+                        onClick={() => setCanvasTab(tab.id)}
+                        className={`min-h-11 max-w-60 shrink-0 truncate rounded-xl px-3 text-sm font-medium ${canvasTab === tab.id ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>
+                        {tab.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <div key={canvasTab} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:px-6 md:pt-6">
+                  {canvasTab === 'answer' && hasContent && (
+                    <section className="mx-auto max-w-2xl rounded-2xl border border-border bg-card p-5 md:p-7">
+                      <MarkdownBlock text={msg.content} isUser={false} />
+                    </section>
+                  )}
+                  {canvasTab === 'visual' && msg.artifact && (
+                    <ArtifactRenderer artifact={msg.artifact} language={replyLanguage} isSidePanel onRetry={onRetry} />
+                  )}
+                  {canvasTab === 'cards' && hasCards && <ChatPortfolioCards cards={msg.cards!} language={replyLanguage} onContact={() => { setCanvasOpen(false); onClickDetails?.(); }} />}
+                  {canvasTab === 'compare' && canCompare && <ChatProjectComparison projects={projects} language={replyLanguage} />}
+                </div>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>,
+        document.body
       )}
+
     </motion.div>
   );
 }
@@ -633,19 +783,6 @@ function Bubble({ msg, streaming, idx, onClickDetails }: { msg: ChatMessage; str
 // ═══════════════════════════════════════════════════════════════════
 //  SECTION 5 — MAIN CHATBOT
 // ═══════════════════════════════════════════════════════════════════
-
-const WELCOME: ChatMessage = {
-  id: 'welcome-msg',
-  role: 'assistant',
-  content: '## Hi there! 👋\n\nI\'m the **AI Secretary** for this portfolio. I can help you with:\n\n- 📁 **Projects** — Explore what\'s been built\n- 💼 **Services** — Freelance offerings & pricing\n- 📬 **Contact** — How to get in touch\n\n*Just ask me anything!*',
-  timestamp: new Date(),
-};
-
-const QUICK = [
-  { e: '📁', t: 'Show me your projects', c: 'border-indigo-200 dark:border-indigo-900/60 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300' },
-  { e: '💼', t: 'What services do you offer?', c: 'border-emerald-200 dark:border-emerald-900/60 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300' },
-  { e: '📬', t: 'How can I contact you?', c: 'border-purple-200 dark:border-purple-900/60 hover:bg-purple-50 dark:hover:bg-purple-950/40 text-purple-700 dark:text-purple-300' },
-];
 
 function parseTriggerBooking(content: string) {
   const regex = /\[TRIGGER_BOOKING:\s*(.*?)\]/i;
@@ -680,155 +817,147 @@ interface BookingSession {
   dateTime: string;
 }
 
-export default function AIChatbot() {
+const EMPTY_BOOKING: BookingSession = {
+  step: 'idle',
+  serviceId: '',
+  serviceName: '',
+  clientName: '',
+  clientEmail: '',
+  clientPhone: '',
+  description: '',
+  dateTime: '',
+};
+
+export interface BookingRequest {
+  serviceId: string;
+  serviceName: string;
+  description?: string;
+}
+
+export default function AIChatbot({ bookingRequest }: { bookingRequest: BookingRequest | null }) {
+  const [assistantMode, setAssistantMode] = useState<AssistantMode>('assistant');
+  const isConsultation = assistantMode === 'secretary';
   const [open, setOpen] = useState(false);
-  const [showQuick, setShowQuick] = useState(true);
   const portfolioData = usePortfolio();
   const ownerName = portfolioData?.personalInfo?.name || 'Ganesh';
-  const [inputText, setInputText] = useState('');
-  const { messages, setMessages, isStreaming, sendMessage } = useStreamingChat();
-  const [selectedLanguage, setSelectedLanguage] = useState<string>('english');
+  const [drafts, setDrafts] = useState({ assistant: '', secretary: '' });
+  const inputText = drafts[assistantMode];
+  const setInputText = useCallback((value: string) => {
+    setDrafts((previous) => ({ ...previous, [assistantMode]: value }));
+  }, [assistantMode]);
+  const assistantChat = useStreamingChat('assistant');
+  const consultationChat = useStreamingChat('secretary');
+  const { messages, setMessages, isStreaming, sendMessage, ready } = isConsultation ? consultationChat : assistantChat;
+  const {
+    messages: consultationMessages,
+    setMessages: setConsultationMessages,
+    isStreaming: consultationStreaming,
+  } = consultationChat;
+  const [selectedLanguage, setSelectedLanguage] = useState<ChatLanguage>('english');
   const [languageSelected, setLanguageSelected] = useState<boolean>(false);
+  const copy = CHAT_COPY[selectedLanguage];
+  const bookingCopy = BOOKING_COPY[selectedLanguage];
+  const chatWindowRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const viewport = window.visualViewport;
+    const phone = window.matchMedia('(width < 768px)');
+    const previousOverflow = document.body.style.overflow;
+    const sync = () => {
+      document.body.style.overflow = phone.matches ? 'hidden' : previousOverflow;
+      if (!viewport) return;
+      chatWindowRef.current?.style.setProperty('--chat-height', `${viewport.height}px`);
+      chatWindowRef.current?.style.setProperty('--chat-top', `${viewport.offsetTop}px`);
+    };
+    sync();
+    phone.addEventListener('change', sync);
+    viewport?.addEventListener('resize', sync);
+    viewport?.addEventListener('scroll', sync);
+    return () => {
+      phone.removeEventListener('change', sync);
+      viewport?.removeEventListener('resize', sync);
+      viewport?.removeEventListener('scroll', sync);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [open]);
 
   useEffect(() => {
     const savedLang = localStorage.getItem('ai_secretary_lang');
     const savedSelected = localStorage.getItem('ai_secretary_lang_selected');
+    const savedMode = localStorage.getItem('ai_chatbot_mode');
     if (savedLang) {
-      setSelectedLanguage(savedLang);
+      setSelectedLanguage(normalizeChatLanguage(savedLang));
     }
     if (savedSelected === 'true') {
       setLanguageSelected(true);
     }
+    if (savedMode === 'assistant' || savedMode === 'secretary') {
+      setAssistantMode(savedMode);
+    }
   }, []);
 
-  const handleSelectLanguage = useCallback((lang: string) => {
+  const handleModeChange = useCallback((mode: AssistantMode) => {
+    setAssistantMode(mode);
+    localStorage.setItem('ai_chatbot_mode', mode);
+  }, []);
+
+  const handleSelectLanguage = useCallback((lang: ChatLanguage) => {
     setSelectedLanguage(lang);
     setLanguageSelected(true);
     localStorage.setItem('ai_secretary_lang', lang);
     localStorage.setItem('ai_secretary_lang_selected', 'true');
 
-    const greetings: Record<string, string> = {
-      english: "Hello! I am Ganesha Raut's personal AI Secretary. How can I help you today?",
-      hindi: "नमस्ते! मैं गणेश राउत की व्यक्तिगत एआई सचिव हूँ। आज मैं आपकी क्या मदद कर सकती हूँ?",
-      marathi: "नमस्कार! मी गणेश राऊत यांची वैयक्तिक एआय सचिव आहे. आज मी तुम्हाला कशी मदत करू?",
-      marathish: "Namaskar! Mi Ganesha cha personal AI Secretary boltoy. Aaj tumhala projects, services ki timeline baddal kay mahiti pahije?"
-    };
-
-    setMessages([
-      {
-        id: `welcome-msg`,
-        role: 'assistant',
-        content: greetings[lang] || greetings.english,
-        timestamp: new Date(),
-      }
-    ]);
-  }, [setMessages]);
+  }, []);
   const bottomRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const visibleReplyRef = useRef<string | null>(null);
 
-  const [bookingSession, setBookingSession] = useState<BookingSession>({
-    step: 'idle',
-    serviceId: '',
-    serviceName: '',
-    clientName: '',
-    clientEmail: '',
-    clientPhone: '',
-    description: '',
-    dateTime: '',
-  });
+  const [bookingSession, setBookingSession] = useState<BookingSession>(EMPTY_BOOKING);
+  const activeBooking = isConsultation && bookingSession.step !== 'idle';
 
+  const bookingSubmissionRef = useRef(false);
   const handleConfirmBooking = useCallback(async () => {
-    setBookingSession((curr) => {
-      if (curr.step !== 'confirm') return curr;
-
-      (async () => {
-        try {
-          const res = await fetch('/api/appointments', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              serviceId: curr.serviceId,
-              serviceName: curr.serviceName,
-              clientName: curr.clientName,
-              clientEmail: curr.clientEmail,
-              clientPhone: curr.clientPhone,
-              description: curr.description,
-              dateTime: curr.dateTime,
-            }),
-          });
-
-          if (!res.ok) {
-            const err = await res.json().catch(() => ({}));
-            throw new Error(err.error || 'Server error');
-          }
-
-          setMessages((prev) => [
-            ...prev,
-            {
-              id: `b-${Date.now()}`,
-              role: 'assistant',
-              content: `🎉 **Success!** Your appointment request has been submitted successfully.\n\n- Ganesh has been notified and will review your request.\n- A structured booking email was sent to you at **${curr.clientEmail}**.\n- You will receive a response as soon as Ganesh confirms the request!`,
-              timestamp: new Date(),
-            },
-          ]);
-          setBookingSession({
-            step: 'idle',
-            serviceId: '',
-            serviceName: '',
-            clientName: '',
-            clientEmail: '',
-            clientPhone: '',
-            description: '',
-            dateTime: '',
-          });
-        } catch (err) {
-          console.error(err);
-          setMessages((prev) => [
-            ...prev,
-            {
-              id: `b-${Date.now()}`,
-              role: 'assistant',
-              content: `⚠️ **Failed to submit booking:** ${err instanceof Error ? err.message : 'Unknown error'}. Please click **Confirm Booking** again to retry, or click **Cancel** to exit.`,
-              timestamp: new Date(),
-            },
-          ]);
-          setBookingSession((s) => ({ ...s, step: 'confirm' }));
-        }
-      })();
-
-      return {
-        ...curr,
-        step: 'completed',
-      };
-    });
-
-    setMessages((prev) => [
-      ...prev,
-      {
-        id: `u-${Date.now()}`,
-        role: 'user',
-        content: 'Confirm Booking',
-        timestamp: new Date(),
-      },
-    ]);
-  }, [setMessages]);
+    if (bookingSession.step !== 'confirm' || bookingSubmissionRef.current) return;
+    bookingSubmissionRef.current = true;
+    const { step, ...appointment } = bookingSession;
+    setBookingSession({ ...bookingSession, step: 'completed' });
+    setConsultationMessages((previous) => [...previous, {
+      id: 'u-' + Date.now(), role: 'user', content: bookingCopy.confirm, timestamp: new Date(),
+    }]);
+    let content = bookingCopy.submitted;
+    try {
+      const response = await fetch('/api/appointments', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(appointment),
+      });
+      if (!response.ok) throw new Error('Appointment request failed');
+      setBookingSession(EMPTY_BOOKING);
+    } catch {
+      content = bookingCopy.failed;
+      setBookingSession({ ...bookingSession, step: 'confirm' });
+    } finally {
+      bookingSubmissionRef.current = false;
+      setConsultationMessages((previous) => [...previous, {
+        id: 'b-' + Date.now(), role: 'assistant', language: selectedLanguage, content, timestamp: new Date(),
+      }]);
+    }
+  }, [bookingSession, bookingCopy, selectedLanguage, setConsultationMessages]);
 
   const handleBookingStepInput = useCallback(async (text: string) => {
     const trimmed = text.trim();
     if (!trimmed) return;
+    const command = trimmed.toLowerCase();
+    if (bookingSubmissionRef.current) return;
+    if (bookingSession.step === 'confirm' && (command === 'confirm' || command === bookingCopy.confirm.toLowerCase())) {
+      await handleConfirmBooking();
+      return;
+    }
 
-    if (trimmed.toLowerCase() === 'cancel') {
-      setBookingSession({
-        step: 'idle',
-        serviceId: '',
-        serviceName: '',
-        clientName: '',
-        clientEmail: '',
-        clientPhone: '',
-        description: '',
-        dateTime: '',
-      });
-      setMessages((prev) => [
+    if (command === 'cancel' || command === bookingCopy.cancel.toLowerCase() || command === bookingCopy.no.toLowerCase()) {
+      setBookingSession(EMPTY_BOOKING);
+      setConsultationMessages((prev) => [
         ...prev,
         {
           id: `u-${Date.now()}`,
@@ -839,7 +968,8 @@ export default function AIChatbot() {
         {
           id: `b-${Date.now() + 1}`,
           role: 'assistant',
-          content: 'Booking request cancelled. What else can I help you with?',
+          language: selectedLanguage,
+          content: bookingCopy.cancelled,
           timestamp: new Date(),
         }
       ]);
@@ -853,7 +983,7 @@ export default function AIChatbot() {
       content: text,
       timestamp: new Date(),
     };
-    setMessages((prev) => [...prev, userMsg]);
+    setConsultationMessages((prev) => [...prev, userMsg]);
 
     setBookingSession((curr) => {
       let nextStep = curr.step;
@@ -865,14 +995,13 @@ export default function AIChatbot() {
       let responseText = '';
 
       if (curr.step === 'initiate') {
-        const yesWords = ['yes', 'y', 'ho', 'confirm', 'sure', 'ok', 'agree', 'please', 'start', 'book'];
-        const noWords = ['no', 'n', 'cancel', 'stop', 'nay', 'exit','sorry'];
-        const lowerInput = trimmed.toLowerCase();
+        const yesWords = ['yes', 'y', 'ho', 'हो', 'हाँ', 'हां', 'confirm', 'sure', 'ok', 'agree', 'please', 'start', 'book', bookingCopy.yes.toLowerCase()];
+        const noWords = ['no', 'n', 'नको', 'नहीं', 'nako', 'cancel', 'stop', 'nay', 'exit', 'sorry'];
         
-        if (yesWords.some(w => lowerInput.includes(w))) {
+        if (yesWords.includes(command)) {
           nextStep = 'name';
-          responseText = `Awesome! Let's get started. First, **what is your name?**`;
-        } else if (noWords.some(w => lowerInput.includes(w))) {
+          responseText = bookingCopy.name;
+        } else if (noWords.includes(command)) {
           setTimeout(() => {
             setBookingSession({
               step: 'idle',
@@ -885,16 +1014,16 @@ export default function AIChatbot() {
               dateTime: '',
             });
           }, 0);
-          responseText = 'Booking request cancelled. What else can I help you with?';
+          responseText = bookingCopy.cancelled;
           nextStep = 'idle';
         } else {
-          responseText = `Please let me know if you would like to proceed with booking an appointment for **${curr.serviceName}**.\n\nType **"yes"** to schedule or **"no"** to cancel.`;
+          responseText = bookingCopy.proceed;
         }
       }
       else if (curr.step === 'name') {
         clientName = trimmed;
         nextStep = 'contact';
-        responseText = `Thanks **${clientName}**! Can I get your **email address** (and optionally phone number) to contact you?`;
+        responseText = bookingCopy.email;
       } 
       else if (curr.step === 'contact') {
         const emailRegex = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
@@ -913,46 +1042,38 @@ export default function AIChatbot() {
               clientPhone = numbers;
             }
           }
-          nextStep = 'description';
-          responseText = `Got it. Please describe your project requirements or the **problem / details** you want to discuss.`;
+          nextStep = description ? 'datetime' : 'description';
+          responseText = description ? bookingCopy.time : bookingCopy.topic;
         } else {
-          responseText = `⚠️ Please include a valid email address (e.g. name@example.com) so Ganesh can get in touch with you.`;
+          responseText = bookingCopy.invalidEmail;
         }
       } 
       else if (curr.step === 'description') {
         description = trimmed;
         nextStep = 'datetime';
-        responseText = `Perfect. When is your **preferred date and time** for our consultation? (e.g., Tomorrow at 3 PM, or next Monday at 10 AM)`;
+        responseText = bookingCopy.time;
       } 
       else if (curr.step === 'datetime') {
         dateTime = trimmed;
         nextStep = 'confirm';
-        responseText = `Please review your booking details:
-
-- 💼 **Service:** ${curr.serviceName}
-- 👤 **Name:** ${clientName}
-- ✉️ **Email:** ${clientEmail}
-${clientPhone ? `- 📞 **Phone:** ${clientPhone}\n` : ''}- 📝 **Details:** ${description}
-- 📅 **Preferred Date/Time:** ${dateTime}
-
-Type **"confirm"** or click **Confirm Booking** below to submit!`;
+        const values = [curr.serviceName, clientName, clientEmail, clientPhone, description, dateTime];
+        const details = values.flatMap((value, index) =>
+          value ? [`- **${bookingCopy.fields[index]}** — ${value}`] : []
+        );
+        responseText = [bookingCopy.review, '', ...details].join('\n');
       } 
       else if (curr.step === 'confirm') {
-        if (trimmed.toLowerCase() === 'confirm') {
-          handleConfirmBooking();
-          return curr;
-        } else {
-          responseText = `I didn't quite catch that. Please type **"confirm"** to submit the appointment, or click the **Confirm Booking** button below. Type **"cancel"** to exit.`;
-        }
+        responseText = bookingCopy.review;
       }
 
       if (responseText) {
         setTimeout(() => {
-          setMessages((prev) => [
+          setConsultationMessages((prev) => [
             ...prev,
             {
               id: `b-${Date.now()}`,
               role: 'assistant',
+              language: selectedLanguage,
               content: responseText,
               timestamp: new Date(),
             },
@@ -970,79 +1091,58 @@ Type **"confirm"** or click **Confirm Booking** below to submit!`;
         dateTime,
       };
     });
-  }, [setMessages, handleConfirmBooking]);
+  }, [setConsultationMessages, handleConfirmBooking, selectedLanguage, bookingCopy, bookingSession.step]);
 
-  const startBookingFlow = useCallback((serviceId: string, serviceName: string) => {
-    const initialSession: BookingSession = {
-      step: 'idle',
-      serviceId,
-      serviceName,
-      clientName: '',
-      clientEmail: '',
-      clientPhone: '',
-      description: '',
-      dateTime: '',
-    };
-    setBookingSession(initialSession);
-    setShowQuick(false);
-    
-    if (serviceId) {
-      sendMessage(`I would like to book a consultation for "${serviceName}" (Service ID: ${serviceId})`, selectedLanguage);
-    } else {
-      sendMessage(`I would like to book a general consultation`, selectedLanguage);
-    }
-  }, [sendMessage, selectedLanguage]);
+  const startBookingFlow = useCallback((serviceId: string, serviceName: string, description = '') => {
+    if (bookingSession.step !== 'idle' || consultationStreaming) return;
+    setBookingSession({ ...EMPTY_BOOKING, step: 'name', serviceId, serviceName, description });
+    const now = Date.now();
+    setConsultationMessages((previous) => [
+      ...previous,
+      { id: 'u-' + now, role: 'user', content: copy.prompts[3] + (serviceName ? ' ? ' + serviceName : ''), timestamp: new Date(now) },
+      { id: 'b-' + now, role: 'assistant', language: selectedLanguage, content: bookingCopy.name, timestamp: new Date(now) },
+    ]);
+  }, [bookingSession.step, consultationStreaming, setConsultationMessages, copy.prompts, selectedLanguage, bookingCopy.name]);
+
+  const handledBookingRef = useRef<BookingRequest | null>(null);
+  useEffect(() => {
+    if (!bookingRequest) return;
+    setOpen(true);
+    handleModeChange('secretary');
+  }, [bookingRequest, handleModeChange]);
 
   useEffect(() => {
-    const handleTriggerBooking = (e: Event) => {
-      const customEvent = e as CustomEvent<{ serviceId: string; serviceName: string }>;
-      const { serviceId, serviceName } = customEvent.detail;
-      setOpen(true);
-      startBookingFlow(serviceId, serviceName);
-    };
-
-    window.addEventListener('trigger-booking', handleTriggerBooking);
-    return () => {
-      window.removeEventListener('trigger-booking', handleTriggerBooking);
-    };
-  }, [startBookingFlow]);
+    if (!bookingRequest || bookingRequest === handledBookingRef.current || !isConsultation ||
+      !ready || !languageSelected || consultationStreaming) return;
+    handledBookingRef.current = bookingRequest;
+    if (bookingSession.step === 'idle') {
+      startBookingFlow(bookingRequest.serviceId, bookingRequest.serviceName, bookingRequest.description);
+    }
+  }, [bookingRequest, isConsultation, ready, languageSelected, startBookingFlow, bookingSession.step, consultationStreaming]);
 
   useEffect(() => {
-    if (isStreaming) return;
+    if (consultationStreaming) return;
+    const latest = consultationMessages.at(-1);
+    if (!latest || latest.role !== 'assistant') return;
+    const parsed = parseTriggerBooking(latest.content);
+    if (!parsed) return;
 
-    const lastMsg = messages[messages.length - 1];
-    if (lastMsg && lastMsg.role === 'assistant' && lastMsg.content.includes('[TRIGGER_BOOKING:')) {
-      const parsed = parseTriggerBooking(lastMsg.content);
-      if (parsed) {
-        const cleanContent = lastMsg.content.replace(parsed.fullMatch, '').trim();
-        setMessages((prev) =>
-          prev.map((m) => (m.id === lastMsg.id ? { ...m, content: cleanContent } : m))
-        );
-
-        const { attrs } = parsed;
-        const serviceId = attrs.serviceId || '';
-        const serviceName = attrs.serviceName || 'General Consultation';
-        const clientName = attrs.clientName || '';
-        const clientEmail = attrs.clientEmail || '';
-        const clientPhone = attrs.clientPhone || '';
-        const description = attrs.description || '';
-        const dateTime = attrs.dateTime || '';
-
-        setBookingSession({
-          step: 'confirm',
-          serviceId,
-          serviceName,
-          clientName,
-          clientEmail,
-          clientPhone,
-          description,
-          dateTime,
-        });
-        setShowQuick(false);
-        setOpen(true);
-      }
-    }
-  }, [isStreaming, messages, setMessages]);
+    setConsultationMessages((previous) => previous.map((message) => message.id === latest.id
+      ? { ...message, content: message.content.replace(parsed.fullMatch, '').trim() }
+      : message));
+    const { attrs } = parsed;
+    setBookingSession({
+      ...EMPTY_BOOKING,
+      step: 'confirm',
+      serviceId: attrs.serviceId || '',
+      serviceName: attrs.serviceName || CHAT_COPY[latest.language ?? selectedLanguage].secretary,
+      clientName: attrs.clientName || '',
+      clientEmail: attrs.clientEmail || '',
+      clientPhone: attrs.clientPhone || '',
+      description: attrs.description || '',
+      dateTime: attrs.dateTime || '',
+    });
+  }, [consultationStreaming, consultationMessages, setConsultationMessages, selectedLanguage]);
 
   // States for AI Secretary welcome introduction overlay
   const [showIntro, setShowIntro] = useState(false);
@@ -1052,6 +1152,7 @@ Type **"confirm"** or click **Confirm Booking** below to submit!`;
 
   // Onboarding welcome glass card for first-time visitors
   useEffect(() => {
+    if (isConsultation) return;
     const shown = localStorage.getItem('ai_secretary_intro_done');
     if (!shown) {
       const openTimer = setTimeout(() => {
@@ -1059,7 +1160,7 @@ Type **"confirm"** or click **Confirm Booking** below to submit!`;
       }, 1500); // delay showing by 1.5s on first load
       return () => clearTimeout(openTimer);
     }
-  }, []);
+  }, [isConsultation]);
 
   // Text typing animation effect
   useEffect(() => {
@@ -1079,50 +1180,51 @@ Type **"confirm"** or click **Confirm Booking** below to submit!`;
     return () => clearInterval(interval);
   }, [showIntro, ownerName]);
 
-  // init welcome
   useEffect(() => {
-    if (messages.length === 0 && languageSelected) {
-      const greetings: Record<string, string> = {
-        english: "Hello! I am Ganesha Raut's personal AI Secretary. How can I help you today?",
-        hindi: "नमस्ते! मैं गणेश राउत की व्यक्तिगत एआई सचिव हूँ। आज मैं आपकी क्या मदद कर सकती हूँ?",
-        marathi: "नमस्कार! मी गणेश राऊत यांची वैयक्तिक एआय सचिव आहे. आज मी तुम्हाला कशी मदत करू?",
-        marathish: "Namaskar! Mi Ganesha cha personal AI Secretary boltoy. Aaj tumhala projects, services ki timeline baddal kay mahiti pahije?"
-      };
-      setMessages([
-        {
-          id: 'welcome-msg',
-          role: 'assistant',
-          content: greetings[selectedLanguage] || greetings.english,
-          timestamp: new Date(),
-        }
-      ]);
+    if (!ready || !languageSelected) return;
+    const welcome = isConsultation ? copy.consultationWelcome : copy.welcome;
+    if (!messages.length || (messages.length === 1 && messages[0].id === 'welcome-msg' && messages[0].content !== welcome)) {
+      setMessages((previous) => previous.length === 0 || (previous.length === 1 && previous[0].id === 'welcome-msg')
+        ? [{ id: 'welcome-msg', role: 'assistant', language: selectedLanguage, content: welcome, timestamp: new Date() }]
+        : previous);
     }
-  }, [messages.length, languageSelected, selectedLanguage, setMessages]);
+  }, [messages, ready, languageSelected, selectedLanguage, copy.welcome, copy.consultationWelcome, isConsultation, setMessages]);
 
-  // auto scroll
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages]);
+    if (!open) return;
+    const latest = messages.at(-1);
+    if (!latest || latest.id === 'welcome-msg') return;
+    if (isStreaming && !latest.content && !latest.cards?.length && !latest.artifact) {
+      bottomRef.current?.scrollIntoView({ block: 'end' });
+      return;
+    }
+    if (!isStreaming && visibleReplyRef.current !== latest.id) {
+      visibleReplyRef.current = latest.id;
+      chatWindowRef.current?.querySelector(`[data-chat-message="${latest.id}"]`)?.scrollIntoView({ block: 'start' });
+    }
+  }, [messages, open, isStreaming]);
 
   const handleSend = useCallback(
     (text: string) => {
-      if (!text.trim()) return;
+      if (!text.trim() || !ready || isStreaming) return;
       setInputText('');
-      
-      if (bookingSession.step !== 'idle') {
+
+      if (activeBooking) {
         handleBookingStepInput(text);
         return;
       }
-      
-      if (isStreaming) return;
-      setShowQuick(false);
+
+      if (isConsultation && text.trim() === copy.prompts[3]) {
+        startBookingFlow('', '');
+        return;
+      }
       sendMessage(text, selectedLanguage);
     },
-    [isStreaming, sendMessage, bookingSession.step, handleBookingStepInput, selectedLanguage]
+    [ready, isStreaming, setInputText, activeBooking, handleBookingStepInput, isConsultation, copy.prompts, startBookingFlow, sendMessage, selectedLanguage]
   );
 
   const onKey = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
+    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault();
       handleSend(inputText);
     }
@@ -1147,13 +1249,13 @@ Type **"confirm"** or click **Confirm Booking** below to submit!`;
           AI SECRETARY INTRO GLASS OVERLAY
       ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */}
       <AnimatePresence>
-        {showIntro && (
+        {showIntro && !open && (
           <motion.div
             variants={holsterVariants}
             initial="initial"
             animate="animate"
             exit="exit"
-            className="fixed bottom-[88px] right-6 z-[9999] flex flex-col rounded-3xl overflow-hidden border border-white/20 bg-slate-950/40 backdrop-blur-2xl w-[350px] sm:w-[380px] p-6 shadow-[0_0_50px_rgba(99,102,241,0.25)] text-white select-none pointer-events-auto"
+            className="fixed bottom-[88px] right-3 z-[9999] flex w-[min(380px,calc(100%-1.5rem))] flex-col overflow-hidden rounded-3xl border border-white/20 bg-slate-950/80 p-6 text-white shadow-xl backdrop-blur-2xl md:right-6"
           >
             {/* Soft glowing decorative background blobs */}
             <div className="absolute -top-12 -left-12 w-32 h-32 rounded-full bg-indigo-500/15 blur-3xl pointer-events-none" />
@@ -1211,12 +1313,9 @@ Type **"confirm"** or click **Confirm Booking** below to submit!`;
         )}
       </AnimatePresence>
 
-      {/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-          FLOATING BUTTON — fixed bottom-right, always visible
-      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */}
-      <div className="fixed bottom-6 right-6 z-[9999]">
+      <div className={`fixed bottom-20 right-4 z-[9999] md:bottom-6 md:right-6 ${open ? 'hidden md:block' : ''}`}>
         <AnimatePresence mode="wait">
-          {!showIntro && (
+          {(!showIntro || open) && (
             open ? (
               <motion.button
                 key="btn-close"
@@ -1263,46 +1362,83 @@ Type **"confirm"** or click **Confirm Booking** below to submit!`;
       <AnimatePresence>
         {open && (
           <motion.div
+            ref={chatWindowRef}
             initial={{ opacity: 0, y: 20, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.95 }}
             transition={{ type: 'spring', stiffness: 320, damping: 28 }}
-            className="fixed bottom-[88px] right-6 z-[9998] flex flex-col rounded-2xl overflow-hidden shadow-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 w-[360px] sm:w-[400px]"
-            style={{ height: 'min(580px, calc(100dvh - 110px))' }}
+            aria-label={copy[assistantMode]}
+            lang={CHAT_LOCALES[selectedLanguage]}
+            className="fixed inset-x-0 top-[var(--chat-top,0px)] z-[9998] flex h-[var(--chat-height,100dvh)] flex-col overflow-hidden bg-background text-foreground md:inset-x-auto md:top-auto md:right-6 md:bottom-[88px] md:h-[min(640px,calc(100dvh-110px))] md:w-[460px] md:rounded-2xl md:border md:border-border md:shadow-2xl"
           >
             {/* ── Header ── */}
-            <div className="flex-shrink-0 px-4 py-3 bg-gradient-to-r from-indigo-600 to-purple-700 flex items-center gap-3">
-              <div className="w-8 h-8 rounded-full bg-white/15 flex items-center justify-center flex-shrink-0">
-                <Bot className="w-4 h-4 text-white" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                  <span className="text-sm font-bold text-white tracking-wide">AI Secretary</span>
+            <div className={`flex shrink-0 flex-col gap-2 border-b border-border px-4 pt-[max(.75rem,env(safe-area-inset-top))] pb-3 md:pt-3 ${
+              isConsultation
+                ? 'bg-emerald-950 px-4 text-white md:px-6'
+                : 'bg-card md:border-0 md:bg-gradient-to-r md:from-indigo-600 md:to-purple-700 md:text-white'
+            }`}>
+              <div className="flex items-center gap-3">
+                <div className="grid size-10 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary md:size-8 md:bg-white/15 md:text-white">
+                  {isConsultation
+                    ? <CalendarDays aria-hidden="true" className="size-5 text-emerald-300" />
+                    : <Bot aria-hidden="true" className="size-5 md:size-4" />}
                 </div>
-                <span className="text-[10px] text-white/65 font-medium">Representative for {ownerName}</span>
-              </div>
-              {languageSelected && (
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-base font-semibold md:text-sm">
+                      {copy[assistantMode]}
+                    </span>
+                  </div>
+                  <span className={`text-xs md:text-white/75 ${isConsultation ? 'text-emerald-100/85' : 'text-muted-foreground'}`}>{ownerName}</span>
+                </div>
+                {languageSelected && (
+                  <button
+                    onClick={() => setLanguageSelected(false)}
+                    className={`flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-xs font-semibold md:min-h-8 md:bg-white/15 ${isConsultation ? 'bg-white/15' : 'bg-muted'}`}
+                    aria-label={copy.language}
+                  >
+                    <Globe className="w-3 h-3" />
+                    <span>{CHAT_LANGUAGES[selectedLanguage]}</span>
+                  </button>
+                )}
                 <button
-                  onClick={() => setLanguageSelected(false)}
-                  className="px-2 py-0.5 rounded-lg bg-white/10 hover:bg-white/20 text-[10px] font-semibold text-white/85 transition-colors flex items-center gap-1 cursor-pointer border-0"
-                  title="Change language"
+                  onClick={() => setOpen(false)}
+                  className={`grid size-11 shrink-0 place-items-center rounded-xl md:size-8 md:bg-white/15 ${isConsultation ? 'bg-white/15' : 'bg-muted'}`}
+                  aria-label={copy.close}
                 >
-                  <Globe className="w-3 h-3" />
-                  <span className="capitalize">{selectedLanguage}</span>
+                  <X className="size-5 md:size-4" />
                 </button>
-              )}
-              <button
-                onClick={() => setOpen(false)}
-                className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white/80 hover:text-white transition-colors cursor-pointer"
-                aria-label="Minimize"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
+              </div>
+              <div className={`flex items-center gap-1 rounded-xl p-1 md:bg-black/20 ${isConsultation ? 'bg-black/20' : 'bg-muted'}`}>
+                  <button
+                    type="button"
+                    onClick={() => handleModeChange('assistant')}
+                    aria-pressed={assistantMode === 'assistant'}
+                    className={`min-h-10 flex-1 rounded-lg px-2 text-xs font-semibold md:min-h-7 ${
+                      assistantMode === 'assistant'
+                        ? 'bg-white text-indigo-700 shadow-sm'
+                        : isConsultation ? 'text-white/75' : 'text-muted-foreground md:text-white/75'
+                    }`}
+                  >
+                    {copy.assistant}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleModeChange('secretary')}
+                    aria-pressed={assistantMode === 'secretary'}
+                    className={`min-h-10 flex-1 rounded-lg px-2 text-xs font-semibold md:min-h-7 ${
+                      assistantMode === 'secretary'
+                        ? 'bg-white text-emerald-800 shadow-sm'
+                        : 'text-muted-foreground md:text-white/75'
+                    }`}
+                  >
+                    {copy.secretary}
+                  </button>
+              </div>
             </div>
 
             {/* ── Messages ── */}
-            <div className="flex-1 overflow-y-auto px-3 py-4 space-y-4 bg-slate-50/40 dark:bg-slate-950/40 min-h-0 flex flex-col justify-start">
+            <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain bg-muted/35 px-4 py-4 md:px-3">
               {!languageSelected ? (
                 <div className="flex flex-col items-center justify-center p-6 text-center space-y-5 my-auto">
                   <div className="w-12 h-12 rounded-full bg-gradient-to-br from-indigo-500/20 to-purple-500/20 border border-white/20 flex items-center justify-center shadow-lg">
@@ -1310,26 +1446,20 @@ Type **"confirm"** or click **Confirm Booking** below to submit!`;
                   </div>
                   <div>
                     <h4 className="text-sm font-bold text-slate-800 dark:text-slate-100">
-                      Choose Chat Language
+                      {copy.language}
                     </h4>
                     <p className="text-[10px] text-slate-400 dark:text-slate-500 mt-1">
                       संभाषणाची भाषा निवडा / बातचीत की भाषा चुनें
                     </p>
                   </div>
                   <div className="grid grid-cols-2 gap-2.5 w-full">
-                    {[
-                      { id: 'english', label: 'English', sub: 'Default' },
-                      { id: 'hindi', label: 'हिंदी', sub: 'Hindi' },
-                      { id: 'marathi', label: 'मराठी', sub: 'Marathi' },
-                      { id: 'marathish', label: 'मराठी + English', sub: 'Marathi mix in Latin' }
-                    ].map((lang) => (
+                    {(Object.keys(CHAT_LANGUAGES) as ChatLanguage[]).map((lang) => (
                       <button
-                        key={lang.id}
-                        onClick={() => handleSelectLanguage(lang.id)}
-                        className="flex flex-col items-center justify-center p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-indigo-500 dark:hover:border-indigo-500 hover:bg-slate-50 dark:hover:bg-slate-800 active:scale-[0.98] transition-all cursor-pointer text-slate-800 dark:text-slate-100"
+                        key={lang}
+                        onClick={() => handleSelectLanguage(lang)}
+                        className="min-h-14 rounded-xl border border-border bg-card p-3 text-sm font-semibold text-card-foreground hover:border-primary"
                       >
-                        <span className="text-xs font-bold">{lang.label}</span>
-                        <span className="text-[9px] text-slate-400 dark:text-slate-500">{lang.sub}</span>
+                        {CHAT_LANGUAGES[lang]}
                       </button>
                     ))}
                   </div>
@@ -1337,7 +1467,19 @@ Type **"confirm"** or click **Confirm Booking** below to submit!`;
               ) : (
                 <>
                   {messages.map((msg, i) => (
-                    <Bubble key={msg.id} msg={msg} streaming={isStreaming} idx={i} onClickDetails={() => setOpen(false)} />
+                    <Bubble
+                      key={`${assistantMode}-${msg.id}`}
+                      msg={msg}
+                      streaming={isStreaming}
+                      idx={i}
+                      language={selectedLanguage}
+                      onClickDetails={() => setOpen(false)}
+                      onFollowUp={i === messages.length - 1 && !activeBooking ? handleSend : undefined}
+                      onRetry={() => {
+                        const prevUser = [...messages].slice(0, i).reverse().find((m) => m.role === 'user');
+                        if (prevUser) sendMessage(prevUser.content, selectedLanguage);
+                      }}
+                    />
                   ))}
 
                   {/* Typing indicator while waiting for first chunk */}
@@ -1349,7 +1491,7 @@ Type **"confirm"** or click **Confirm Booking** below to submit!`;
                   ) && (
                     <div className="flex items-center gap-2 pl-9 text-[10px] text-slate-400">
                       <Loader2 className="w-3 h-3 animate-spin text-indigo-500" />
-                      <span>AI is thinking</span>
+                      <span>{copy.working}</span>
                       {[0, 1, 2].map((i) => (
                         <motion.div
                           key={i}
@@ -1368,7 +1510,7 @@ Type **"confirm"** or click **Confirm Booking** below to submit!`;
 
             {/* ── Booking Confirmation Actions ── */}
             <AnimatePresence>
-              {bookingSession.step !== 'idle' && (
+              {activeBooking && bookingSession.step !== 'completed' && (
                 <motion.div
                   initial={{ opacity: 0, height: 0 }}
                   animate={{ opacity: 1, height: 'auto' }}
@@ -1379,16 +1521,16 @@ Type **"confirm"** or click **Confirm Booking** below to submit!`;
                     {bookingSession.step === 'initiate' ? (
                       <>
                         <button
-                          onClick={() => handleBookingStepInput('yes')}
+                          onClick={() => handleBookingStepInput(bookingCopy.yes)}
                           className="flex-1 py-2 rounded-xl bg-gradient-to-r from-violet-600 to-cyan-500 text-white text-xs font-bold hover:brightness-110 active:scale-[0.98] transition-all cursor-pointer border-0"
                         >
-                          Yes, Let's Book! ✅
+                          {bookingCopy.yes}
                         </button>
                         <button
-                          onClick={() => handleBookingStepInput('no')}
+                          onClick={() => handleBookingStepInput(bookingCopy.no)}
                           className="flex-1 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-600 dark:text-slate-400 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-900 active:scale-[0.98] transition-all cursor-pointer"
                         >
-                          No, Cancel ❌
+                          {bookingCopy.no}
                         </button>
                       </>
                     ) : bookingSession.step === 'confirm' ? (
@@ -1397,21 +1539,21 @@ Type **"confirm"** or click **Confirm Booking** below to submit!`;
                           onClick={() => handleConfirmBooking()}
                           className="flex-1 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 text-white text-xs font-bold hover:brightness-110 active:scale-[0.98] transition-all cursor-pointer border-0"
                         >
-                          Confirm Booking ✅
+                          {bookingCopy.confirm}
                         </button>
                         <button
-                          onClick={() => handleSend('cancel')}
+                          onClick={() => handleSend(bookingCopy.cancel)}
                           className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-600 dark:text-slate-400 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-900 active:scale-[0.98] transition-all cursor-pointer"
                         >
-                          Cancel
+                          {bookingCopy.cancel}
                         </button>
                       </>
                     ) : (
                       <button
-                        onClick={() => handleSend('cancel')}
+                        onClick={() => handleSend(bookingCopy.cancel)}
                         className="w-full py-2 rounded-xl border border-rose-200 dark:border-rose-900/40 bg-rose-50/50 dark:bg-rose-950/20 text-rose-600 dark:text-rose-400 text-xs font-bold hover:bg-rose-50 dark:hover:bg-rose-950/30 active:scale-[0.98] transition-all cursor-pointer"
                       >
-                        Cancel Booking Request
+                        {bookingCopy.cancel}
                       </button>
                     )}
                   </div>
@@ -1421,29 +1563,23 @@ Type **"confirm"** or click **Confirm Booking** below to submit!`;
 
             {/* ── Quick actions ── */}
             <AnimatePresence>
-              {showQuick && messages.length <= 1 && !isStreaming && bookingSession.step === 'idle' && (
+              {languageSelected && ready && messages.length <= 1 && !isStreaming && !activeBooking && (
                 <motion.div
                   initial={{ opacity: 0, height: 0 }}
                   animate={{ opacity: 1, height: 'auto' }}
                   exit={{ opacity: 0, height: 0 }}
                   className="flex-shrink-0 border-t border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/40 overflow-hidden"
                 >
-                  <div className="px-3 py-2">
-                    <p className="text-[9px] font-bold uppercase tracking-widest text-slate-400 dark:text-slate-600 mb-1.5">
-                      Suggested
-                    </p>
-                    <div className="flex flex-col gap-1.5">
-                      {QUICK.map((q) => (
+                  <div className="flex gap-2 overflow-x-auto px-4 py-2 md:flex-wrap md:px-3">
+                      {copy.prompts.slice(assistantMode === 'assistant' ? 0 : 3, assistantMode === 'assistant' ? 3 : 6).map((question) => (
                         <button
-                          key={q.t}
-                          onClick={() => handleSend(q.t)}
-                          className={`flex items-center gap-2 text-xs font-medium text-left px-3 py-2 rounded-xl bg-white dark:bg-slate-950 border transition-all active:scale-[0.98] cursor-pointer ${q.c}`}
+                          key={question}
+                          onClick={() => handleSend(question)}
+                          className="min-h-11 shrink-0 rounded-full border border-border bg-card px-3 text-left text-xs font-medium text-card-foreground hover:border-primary md:min-h-8"
                         >
-                          <span>{q.e}</span>
-                          <span>{q.t}</span>
+                          {question}
                         </button>
                       ))}
-                    </div>
                   </div>
                 </motion.div>
               )}
@@ -1451,33 +1587,30 @@ Type **"confirm"** or click **Confirm Booking** below to submit!`;
 
             {/* ── Input bar ── */}
             {languageSelected && (
-              <div className="flex-shrink-0 border-t border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-slate-950/90 px-3 py-2.5 backdrop-blur-sm">
+              <div className="shrink-0 border-t border-border bg-card px-4 pt-2.5 pb-[max(.75rem,env(safe-area-inset-bottom))] md:px-3">
                 <div className="flex items-end gap-2">
                   <textarea
                     ref={textareaRef}
                     value={inputText}
                     onChange={(e) => setInputText(e.target.value)}
                     onKeyDown={onKey}
-                    placeholder="Ask anything…"
+                    placeholder={copy.placeholder}
+                    aria-label={copy.placeholder}
                     rows={1}
-                    disabled={isStreaming}
-                    className="flex-1 resize-none rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-xs text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 disabled:opacity-50 transition-all"
-                    style={{ maxHeight: 80 }}
+                    disabled={isStreaming || !ready || (isConsultation && bookingSession.step === 'completed')}
+                    className="min-h-12 min-w-0 flex-1 resize-none rounded-2xl border border-border bg-muted/60 px-4 py-3 text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-60 md:min-h-10 md:py-2 md:text-sm"
                   />
                   <button
                     onClick={() => handleSend(inputText)}
-                    disabled={!inputText.trim() || isStreaming}
-                    className="flex-shrink-0 w-9 h-9 rounded-xl flex items-center justify-center bg-gradient-to-br from-indigo-600 to-purple-600 hover:brightness-110 active:scale-95 transition-all disabled:opacity-40 disabled:cursor-not-allowed shadow-sm cursor-pointer"
-                    aria-label="Send"
+                    disabled={!inputText.trim() || isStreaming || !ready || (isConsultation && bookingSession.step === 'completed')}
+                    className="grid size-12 shrink-0 place-items-center rounded-2xl bg-primary text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-45 md:size-10"
+                    aria-label={copy.send}
                   >
                     {isStreaming
                       ? <Loader2 className="w-4 h-4 text-white animate-spin" />
                       : <Send className="w-3.5 h-3.5 text-white" />}
                   </button>
                 </div>
-                <p className="text-center text-[9px] text-slate-400 dark:text-slate-600 mt-1 select-none">
-                  🔒 Powered by {ownerName}
-                </p>
               </div>
             )}
           </motion.div>

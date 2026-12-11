@@ -4,7 +4,6 @@ import { PortfolioProvider } from '@/components/portfolio/PortfolioDataProvider'
 import Navigation from '@/components/portfolio/Navigation';
 import CertificatesSection from '@/components/portfolio/CertificatesSection';
 import Footer from '@/components/portfolio/Footer';
-import AIChatbot from '@/components/portfolio/AIChatbot';
 
 export async function generateMetadata(): Promise<Metadata> {
   const data = await getPortfolioData();
@@ -71,7 +70,6 @@ export default async function CertificatesPage() {
           <CertificatesSection />
         </main>
         <Footer />
-        <AIChatbot />
       </div>
     </PortfolioProvider>
   );
