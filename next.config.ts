@@ -8,6 +8,7 @@ const nextConfig: any = {
   compress: true, // Gzip/Brotli compression for all responses
 
   reactStrictMode: false,
+  serverExternalPackages: ['langsmith', 'ws', 'langchain', '@langchain/core'],
   allowedDevOrigins: [
     ".space-z.ai",
   ],
