@@ -3,6 +3,21 @@ import { notFound } from 'next/navigation';
 import { db } from '@/lib/db';
 import ProjectDetailClientWrapper from '@/components/portfolio/ProjectDetailClientWrapper';
 import { getPortfolioData } from '@/lib/portfolio-fetcher';
+import { projects as FALLBACK_PROJECTS } from '@/lib/portfolio-data';
+
+async function findProjectBySlug(slug: string) {
+  if (process.env.DATABASE_URL) {
+    try {
+      const p = await (db.project as any).findUnique({ where: { slug } });
+      if (p) return p;
+    } catch {
+      // fall through to fallback
+    }
+  }
+  return FALLBACK_PROJECTS.find(
+    (p) => ((p as any).slug || p.title.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')) === slug
+  ) || null;
+}
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -12,18 +27,22 @@ interface PageProps {
 export const revalidate = 7200;
 
 export async function generateStaticParams() {
+  if (!process.env.DATABASE_URL) {
+    return FALLBACK_PROJECTS.map((item) => ({
+      slug: (item as any).slug || item.title.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''),
+    }));
+  }
   try {
     const items = await (db.project as any).findMany({ select: { slug: true } });
     return (items as any[]).map((item) => ({ slug: item.slug }));
-  } catch (error) {
-    console.error('Failed to generate static params for projects:', error);
+  } catch {
     return [];
   }
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
-  const project = await (db.project as any).findUnique({ where: { slug } }) as any;
+  const project = await findProjectBySlug(slug) as any;
 
   if (!project) {
     const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://ganesharaut.in';
@@ -83,7 +102,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function ProjectPage({ params }: PageProps) {
   const { slug } = await params;
-  const project = await (db.project as any).findUnique({ where: { slug } }) as any;
+  const project = await findProjectBySlug(slug) as any;
 
   if (!project) {
     notFound();

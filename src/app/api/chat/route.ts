@@ -69,9 +69,12 @@ export async function POST(req: NextRequest) {
   }
 
   if (wantStream) {
+    const upstream = new AbortController();
+    const signal = AbortSignal.any([req.signal, upstream.signal]);
     const readable = new ReadableStream({
       async start(controller) {
         const send = (type: string, data: unknown) => {
+          if (signal.aborted) return;
           try {
             controller.enqueue(makeSSE(type, data));
           } catch {
@@ -92,7 +95,9 @@ export async function POST(req: NextRequest) {
               activeArtifact,
             },
             {
+              signal,
               onThinking: (step) => send('thinking', step),
+              onPreview: (text) => send('preview', text),
               onToken: (token) => send('text', token),
               onArtifact: (artifact) => send('artifact', artifact),
             }
@@ -115,11 +120,16 @@ export async function POST(req: NextRequest) {
             tokenMetrics: result.tokenMetrics,
           });
         } catch (err) {
-          console.error('SSE LangChain stream error:', err);
-          send('error', err instanceof Error ? err.message : 'Stream error');
+          if (!signal.aborted) {
+            console.error('SSE LangChain stream error:', err);
+            send('error', err instanceof Error ? err.message : 'Stream error');
+          }
         } finally {
-          controller.close();
+          if (!upstream.signal.aborted) controller.close();
         }
+      },
+      cancel() {
+        upstream.abort();
       },
     });
 

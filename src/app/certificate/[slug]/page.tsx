@@ -7,6 +7,21 @@ import { Button } from '@/components/ui/button';
 import { ThemeToggle } from '@/components/portfolio/ThemeToggle';
 import CertificateDetailClient from '@/components/portfolio/CertificateDetailClient';
 import { getPortfolioData } from '@/lib/portfolio-fetcher';
+import { certificates as FALLBACK_CERTIFICATES } from '@/lib/portfolio-data';
+
+async function findCertificateBySlug(slug: string) {
+  if (process.env.DATABASE_URL) {
+    try {
+      const c = await (db.certificate as any).findUnique({ where: { slug } });
+      if (c) return c;
+    } catch {
+      // fall through
+    }
+  }
+  return FALLBACK_CERTIFICATES.find(
+    (c) => ((c as any).slug || c.title.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')) === slug
+  ) || null;
+}
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -14,11 +29,15 @@ interface PageProps {
 
 // Pre-render dynamic certificate paths during build time
 export async function generateStaticParams() {
+  if (!process.env.DATABASE_URL) {
+    return FALLBACK_CERTIFICATES.map((item) => ({
+      slug: (item as any).slug || item.title.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''),
+    }));
+  }
   try {
     const items = await (db.certificate as any).findMany({ select: { slug: true } });
     return (items as any[]).map((item) => ({ slug: item.slug }));
-  } catch (error) {
-    console.error('Failed to generate static params for certificates:', error);
+  } catch {
     return [];
   }
 }
@@ -26,7 +45,7 @@ export async function generateStaticParams() {
 // Generate dynamic SEO metadata
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
-  const cert = await (db.certificate as any).findUnique({ where: { slug } }) as any;
+  const cert = await findCertificateBySlug(slug) as any;
 
   if (!cert) {
     const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://ganesharaut.in';
@@ -89,7 +108,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function CertificatePage({ params }: PageProps) {
   const { slug } = await params;
-  const cert = await (db.certificate as any).findUnique({ where: { slug } }) as any;
+  const cert = await findCertificateBySlug(slug) as any;
 
   if (!cert) {
     notFound();

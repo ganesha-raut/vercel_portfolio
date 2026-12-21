@@ -45,6 +45,7 @@ export interface ChatMessage {
   cards?: CardData[];
   followUps?: string[];
   compareProjects?: boolean;
+  isPreview?: boolean;
   isError?: boolean;
   timestamp: Date;
 }
@@ -170,6 +171,7 @@ export function useStreamingChat(mode: AssistantMode) {
 
         // local accumulators
         let textAccum = '';
+        let previewText = '';
         let artifactAccum: ArtifactData | null = null;
         let responseTypeAccum: ResponseType = 'text';
         let followUps: string[] = [];
@@ -192,7 +194,8 @@ export function useStreamingChat(mode: AssistantMode) {
                 m.id === aiId
                   ? {
                       ...m,
-                      content: textAccum,
+                      content: textAccum || previewText,
+                      isPreview: Boolean(!textAccum && previewText),
                       responseType: responseTypeAccum,
                       artifact: artifactAccum,
                       thinking: Array.from(thinkingMap.values()),
@@ -233,7 +236,11 @@ export function useStreamingChat(mode: AssistantMode) {
               const step = chunk.data as ThinkingStep;
               thinkingMap.set(step.title, { ...thinkingMap.get(step.title), ...step });
               flushToState();
+            } else if (chunk.type === 'preview' && typeof chunk.data === 'string') {
+              previewText = chunk.data;
+              flushToState();
             } else if (chunk.type === 'text') {
+              previewText = '';
               textAccum += chunk.data as string;
               flushToState();
             } else if (chunk.type === 'artifact') {
@@ -258,6 +265,7 @@ export function useStreamingChat(mode: AssistantMode) {
           }
         }
 
+        previewText = '';
         // Force a final flush to guarantee all content is fully rendered
         flushToState(true);
       } catch (err: unknown) {
@@ -266,7 +274,7 @@ export function useStreamingChat(mode: AssistantMode) {
         setError(msg);
         setMessages((prev) => {
           const next = prev.map((m) =>
-            m.id === aiId ? { ...m, content: VISUAL_COPY[language].requestFailed, isError: true } : m
+            m.id === aiId ? { ...m, content: VISUAL_COPY[language].requestFailed, isPreview: false, isError: true } : m
           );
           messagesRef.current = next;
           return next;

@@ -621,14 +621,14 @@ function Bubble({
               : 'bg-card text-card-foreground border-border rounded-tl-sm w-full'
         }`}>
           {/* Thinking panel (assistant only) */}
-          {hasThinking && (
+          {hasThinking && !msg.isPreview && (
             <ThinkingPanel steps={msg.thinking!} streaming={streaming} label={copy.working} />
           )}
 
           {/* Content */}
           {hasContent && <MarkdownBlock text={msg.content} isUser={isUser} />}
 
-          {!isUser && !msg.isError && (hasContent || hasArtifact || hasCards) && (
+          {!isUser && !msg.isError && !msg.isPreview && (hasContent || hasArtifact || hasCards) && (
             <div className="mt-2 flex flex-wrap items-center justify-end gap-2 border-t border-border pt-2">
               {hasContent && (
                 <button

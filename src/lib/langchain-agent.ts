@@ -2,7 +2,8 @@ import { z } from 'zod';
 import { createAgent, tool } from 'langchain';
 import { ChatGroq } from '@langchain/groq';
 import { ChatOpenAI } from '@langchain/openai';
-import { AIMessage, HumanMessage, SystemMessage } from '@langchain/core/messages';
+import { AIMessage, HumanMessage, SystemMessage, isAIMessage } from '@langchain/core/messages';
+import { createChatPreview } from '@/lib/chat-preview';
 import { db } from '@/lib/db';
 import {
   type EntityType,
@@ -105,7 +106,9 @@ export interface ChatTurnResult {
 }
 
 export interface StreamCallbacks {
+  signal?: AbortSignal;
   onThinking?: (step: ThinkingStep) => void;
+  onPreview?: (text: string) => void;
   onToken?: (token: string) => void;
   onArtifact?: (artifact: ArtifactData) => void;
 }
@@ -1841,8 +1844,10 @@ export async function runPortfolioChatTurn(
     config.provider === 'custom' ||
     (!config.apiKey && Boolean(process.env.OPENAI_API_KEY));
   const hasExternalLLM = Boolean((config.apiKey && config.apiKey.trim()) || config.baseUrl);
+  const signal = callbacks.signal;
+  const preview = callbacks.onPreview ? createChatPreview(callbacks.onPreview) : null;
 
-  const extractContent = (msg: any): string => {
+  const extractContent = (msg: { content: unknown } | undefined): string => {
     if (!msg) return '';
     if (typeof msg.content === 'string') return msg.content.trim();
     if (Array.isArray(msg.content)) {
@@ -1859,12 +1864,14 @@ export async function runPortfolioChatTurn(
           configuration: config.baseUrl ? { baseURL: config.baseUrl } : undefined,
           temperature: mode === 'secretary' ? 0.3 : 0.35,
           maxTokens: 4096,
+          maxRetries: preview ? 0 : undefined,
         })
       : new ChatGroq({
           apiKey: config.apiKey,
           model: modelName,
           temperature: mode === 'secretary' ? 0.3 : 0.35,
           maxTokens: 4096,
+          maxRetries: preview ? 0 : undefined,
         });
 
   if (hasExternalLLM) {
@@ -1915,8 +1922,38 @@ export async function runPortfolioChatTurn(
             tools,
             systemPrompt: reactSystemPrompt,
           });
-          const result = await agent.invoke({ messages: lcMessages }, { recursionLimit: 8 });
-          const rawText = extractContent(result?.messages?.[result.messages.length - 1]);
+          let finalMessage;
+          if (preview) {
+            const stream = await agent.stream({ messages: lcMessages }, {
+              streamMode: ['messages', 'values'],
+              recursionLimit: 8,
+              signal,
+            });
+            let modelStep: unknown;
+            for await (const [kind, event] of stream) {
+              if (kind === 'values') {
+                const message = event.messages.at(-1);
+                finalMessage = message && isAIMessage(message) && !message.tool_calls?.length ? message : undefined;
+                if (!finalMessage) preview.reset();
+                continue;
+              }
+              const [token, metadata] = event;
+              if (metadata.langgraph_node !== 'model' || !isAIMessage(token)) continue;
+              if (modelStep !== metadata.langgraph_step) {
+                preview.reset();
+                modelStep = metadata.langgraph_step;
+              }
+              if (token.tool_calls?.length) {
+                preview.reset();
+                continue;
+              }
+              preview.push(token.contentBlocks.filter((block) => block.type === 'text').map((block) => block.text).join(''));
+            }
+          } else {
+            const result = await agent.invoke({ messages: lcMessages }, { recursionLimit: 8, signal });
+            finalMessage = result.messages.at(-1);
+          }
+          const rawText = extractContent(finalMessage);
           if (rawText) {
             const parsed = extractThoughtAndReply(rawText);
             reply = parsed.body;
@@ -1926,6 +1963,8 @@ export async function runPortfolioChatTurn(
             break;
           }
         } catch (err) {
+          signal?.throwIfAborted();
+          preview?.reset();
           lastErr = err instanceof Error ? err.message : String(err);
           const is429 = lastErr.includes('429') || lastErr.toLowerCase().includes('rate_limit');
           recordModelUsage(chosen, ragInputTokens, is429);
@@ -1941,8 +1980,17 @@ export async function runPortfolioChatTurn(
       for (const modelName of budgetModels) {
         try {
           const llm = makeChatModel(modelName);
-          const aiMsg = await llm.invoke([new SystemMessage(noToolPrompt), ...lcMessages]);
-          const rawText = extractContent(aiMsg);
+          const prompt = [new SystemMessage(noToolPrompt), ...lcMessages];
+          let rawText = '';
+          if (preview) {
+            for await (const chunk of await llm.stream(prompt, { signal })) {
+              const text = chunk.contentBlocks.filter((block) => block.type === 'text').map((block) => block.text).join('');
+              rawText += text;
+              preview.push(text);
+            }
+          } else {
+            rawText = extractContent(await llm.invoke(prompt, { signal }));
+          }
           if (rawText) {
             const parsed = extractThoughtAndReply(rawText);
             reply = parsed.body;
@@ -1952,6 +2000,8 @@ export async function runPortfolioChatTurn(
             break;
           }
         } catch (err) {
+          signal?.throwIfAborted();
+          preview?.reset();
           lastErr = err instanceof Error ? err.message : String(err);
           const is429 = lastErr.includes('429') || lastErr.toLowerCase().includes('rate_limit');
           recordModelUsage(modelName, ragInputTokens, is429);
