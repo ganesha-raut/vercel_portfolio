@@ -2,21 +2,12 @@ import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { db } from '@/lib/db';
 import ProjectDetailClientWrapper from '@/components/portfolio/ProjectDetailClientWrapper';
-import { getPortfolioData } from '@/lib/portfolio-fetcher';
+import { getCachedProjects } from '@/lib/portfolio-fetcher';
 import { projects as FALLBACK_PROJECTS } from '@/lib/portfolio-data';
 
 async function findProjectBySlug(slug: string) {
-  if (process.env.DATABASE_URL) {
-    try {
-      const p = await (db.project as any).findUnique({ where: { slug } });
-      if (p) return p;
-    } catch {
-      // fall through to fallback
-    }
-  }
-  return FALLBACK_PROJECTS.find(
-    (p) => ((p as any).slug || p.title.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')) === slug
-  ) || null;
+  const projects = await getCachedProjects();
+  return projects.find((p: any) => p.slug === slug) ?? null;
 }
 
 interface PageProps {
@@ -109,7 +100,6 @@ export default async function ProjectPage({ params }: PageProps) {
   }
 
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://ganesharaut.in';
-  const initialData = await getPortfolioData();
 
   // Parse JSON fields to pass to the client component
   const parsedProject = {

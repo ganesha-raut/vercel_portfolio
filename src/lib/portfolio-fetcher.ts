@@ -74,7 +74,7 @@ const FALLBACK_DATA: Record<string, any> = {
     visible: true,
   })),
   'portfolio-timeline': FALLBACK_TIMELINE,
-  'portfolio-siteConfig': {
+  'portfolio-siteConfig-public-v2': {
     stats: FALLBACK_STATS,
     personalInfo: {
       name: "Ganesha Raut",
@@ -498,24 +498,10 @@ export const getCachedServices = cacheWrapper(
   { tags: [CACHE_TAGS.SERVICES], revalidate: CACHE_TTL }
 );
 
-const getCachedServiceBySlugFetcher = cacheWrapper(
-  async (slug: string) => {
-    if (!process.env.DATABASE_URL) {
-      const fb = FALLBACK_SERVICES.find((s) => s.slug === slug);
-      return fb ? parseService({ ...fb, ...(SERVICE_DEFAULTS[fb.slug] || {}) }) : null;
-    }
-    console.log(`[DEBUG FETCH] Querying DB for service slug: "${slug}"`);
-    const s = await db.service.findUnique({ where: { slug } });
-    console.log(`[DEBUG FETCH] Result for slug "${slug}":`, s ? `Found (ID: ${s.id}, Title: ${s.title})` : 'Not Found');
-    if (!s) return null;
-    return parseService(s);
-  },
-  ['portfolio-service-detail'],
-  { tags: [CACHE_TAGS.SERVICE_DETAIL], revalidate: CACHE_TTL }
-);
-
-export const getCachedServiceBySlug = (slug: string) => {
-  return getCachedServiceBySlugFetcher(slug);
+// Do not create a new data-cache entry for every arbitrary URL slug.
+export const getCachedServiceBySlug = async (slug: string) => {
+  const services = await getCachedServices();
+  return services.find((service: any) => service.slug === slug) ?? null;
 };
 
 export const getCachedTestimonials = cacheWrapper(
@@ -545,17 +531,24 @@ export const getCachedTimeline = cacheWrapper(
   { tags: [CACHE_TAGS.TIMELINE], revalidate: CACHE_TTL }
 );
 
+export const PUBLIC_SITE_CONFIG_KEYS = [
+  'personalInfo', 'stats', 'typingTexts', 'categoryIcons',
+  'about_fun_facts', 'profile_photo', 'resume_url', 'socialLinks',
+];
+
 export const getCachedSiteConfig = cacheWrapper(
   async () => {
-    if (!process.env.DATABASE_URL) return FALLBACK_DATA['portfolio-siteConfig'];
-    const siteConfigs = await db.siteConfig.findMany();
+    if (!process.env.DATABASE_URL) return FALLBACK_DATA['portfolio-siteConfig-public-v2'];
+    const siteConfigs = await db.siteConfig.findMany({
+      where: { key: { in: PUBLIC_SITE_CONFIG_KEYS } },
+    });
     const configMap: Record<string, unknown> = {};
     for (const config of siteConfigs) {
       configMap[config.key] = safeJsonParse(config.value, config.value);
     }
     return configMap;
   },
-  ['portfolio-siteConfig'],
+  ['portfolio-siteConfig-public-v2'],
   { tags: [CACHE_TAGS.SITE_CONFIG], revalidate: CACHE_TTL }
 );
 

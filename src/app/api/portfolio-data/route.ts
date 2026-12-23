@@ -1,18 +1,16 @@
 import { NextResponse } from 'next/server';
 import { getPortfolioData } from '@/lib/portfolio-fetcher';
 
-export const dynamic = 'force-dynamic';
+// Cache the aggregated public portfolio response. The underlying data loaders
+// already use tagged caches, and the admin revalidation route clears this path
+// after an authorised content update.
+export const revalidate = 3600;
 
 export async function GET() {
   try {
     const data = await getPortfolioData();
     const response = NextResponse.json(data);
 
-    // Prevent browser and CDN caching so client relies completely on API response
-    response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
-    response.headers.set('Pragma', 'no-cache');
-    response.headers.set('Expires', '0');
-    
     return response;
   } catch (error) {
     console.error('Failed to fetch portfolio data:', error);

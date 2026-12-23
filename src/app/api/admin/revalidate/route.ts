@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { revalidatePath, revalidateTag } from 'next/cache';
-import { verifyToken } from '@/lib/auth';
+import { revalidatePath } from 'next/cache';
+import { getAuthenticatedAdmin } from '@/lib/admin-auth';
 
 const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://ganesharaut.in';
 const INDEXNOW_KEY = process.env.INDEXNOW_KEY || '';
@@ -94,9 +94,7 @@ async function pingIndexNow(urls: string[]): Promise<{ ok: boolean; message: str
 export async function POST(request: NextRequest) {
   try {
     // Auth check
-    const authHeader = request.headers.get('authorization') || '';
-    const token = authHeader.replace('Bearer ', '');
-    const payload = await verifyToken(token);
+    const payload = await getAuthenticatedAdmin(request);
     if (!payload) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }

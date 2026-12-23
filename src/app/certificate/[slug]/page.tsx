@@ -6,21 +6,12 @@ import { ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ThemeToggle } from '@/components/portfolio/ThemeToggle';
 import CertificateDetailClient from '@/components/portfolio/CertificateDetailClient';
-import { getPortfolioData } from '@/lib/portfolio-fetcher';
+import { getCachedCertificates } from '@/lib/portfolio-fetcher';
 import { certificates as FALLBACK_CERTIFICATES } from '@/lib/portfolio-data';
 
 async function findCertificateBySlug(slug: string) {
-  if (process.env.DATABASE_URL) {
-    try {
-      const c = await (db.certificate as any).findUnique({ where: { slug } });
-      if (c) return c;
-    } catch {
-      // fall through
-    }
-  }
-  return FALLBACK_CERTIFICATES.find(
-    (c) => ((c as any).slug || c.title.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')) === slug
-  ) || null;
+  const certificates = await getCachedCertificates();
+  return certificates.find((c: any) => c.slug === slug) ?? null;
 }
 
 interface PageProps {
@@ -114,7 +105,6 @@ export default async function CertificatePage({ params }: PageProps) {
     notFound();
   }
 
-  const initialData = await getPortfolioData();
 
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://ganesharaut.in';
   const schemas = [

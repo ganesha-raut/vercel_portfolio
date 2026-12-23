@@ -1,11 +1,13 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { safeJsonParse } from '@/lib/json-utils';
+import { getAuthenticatedAdmin, unauthorizedResponse } from '@/lib/admin-auth';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
+    if (!await getAuthenticatedAdmin(request)) return unauthorizedResponse();
     const [
       projects,
       skills,
@@ -82,7 +84,7 @@ export async function GET() {
       siteConfig: configMap,
       subscribers,
       appointments,
-    });
+    }, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (error) {
     console.error('Failed to fetch all admin data:', error);
     return NextResponse.json(

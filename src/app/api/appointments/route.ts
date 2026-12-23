@@ -2,26 +2,10 @@ import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { sendEmail } from '@/lib/email';
 import { getAuthenticatedAdmin, unauthorizedResponse } from '@/lib/admin-auth';
-import { rateLimit } from '@/lib/rate-limiter';
 
 // POST /api/appointments - Public route for chatbot to create appointment
 export async function POST(request: Request) {
   try {
-    const clientIp = (request.headers.get('x-forwarded-for') || '').split(',')[0].trim() || '127.0.0.1';
-    const limitRes = await rateLimit(`appointment:${clientIp}`, 3, 60);
-    if (!limitRes.success) {
-      return NextResponse.json(
-        { error: 'Too many requests. Please try again later.' },
-        {
-          status: 429,
-          headers: {
-            'X-RateLimit-Limit': String(limitRes.limit),
-            'X-RateLimit-Remaining': String(limitRes.remaining),
-            'X-RateLimit-Reset': String(limitRes.reset),
-          },
-        }
-      );
-    }
 
     const body = await request.json();
     const {

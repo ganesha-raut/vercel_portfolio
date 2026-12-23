@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { rateLimit } from '@/lib/rate-limiter';
 import { runPortfolioChatTurn } from '@/lib/langchain-agent';
 import { getPortfolioVectorStats, getPortfolioVectorStore } from '@/lib/vector-store';
 import { type AssistantMode } from '@/lib/langchain-prompts';
@@ -33,21 +32,6 @@ export async function GET(req: NextRequest) {
 
 // POST /api/chat — LangChain ReAct + Vector DB RAG endpoint
 export async function POST(req: NextRequest) {
-  const clientIp = (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() || '127.0.0.1';
-  const limitRes = await rateLimit(`chat:${clientIp}`, 15, 60);
-  if (!limitRes.success) {
-    return NextResponse.json(
-      { error: 'Too many requests. Please try again later.' },
-      {
-        status: 429,
-        headers: {
-          'X-RateLimit-Limit': String(limitRes.limit),
-          'X-RateLimit-Remaining': String(limitRes.remaining),
-          'X-RateLimit-Reset': String(limitRes.reset),
-        },
-      }
-    );
-  }
 
   let body: Record<string, unknown>;
   try {

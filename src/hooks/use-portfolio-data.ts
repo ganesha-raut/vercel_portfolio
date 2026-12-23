@@ -136,17 +136,8 @@ export function usePortfolioData(initialData?: any): PortfolioData {
 
     async function fetchData() {
       try {
-        // Add cache-busting headers and timestamp to force fresh data
         const timestamp = Date.now();
-        const url = `${API.PORTFOLIO_DATA}?t=${timestamp}`;
-        
-        const res = await fetch(url, {
-          headers: {
-            'Cache-Control': 'no-cache, no-store, must-revalidate',
-            'Pragma': 'no-cache',
-            'Expires': '0',
-          },
-        });
+        const res = await fetch(API.PORTFOLIO_DATA);
         
         if (!res.ok) {
           throw new Error('API request failed');

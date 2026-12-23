@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { sendEmail, buildConfirmationEmailHtml, buildAdminNotificationEmailHtml } from '@/lib/email';
+import { getAuthenticatedAdmin, unauthorizedResponse } from '@/lib/admin-auth';
 
 export async function POST(request: NextRequest) {
   try {
@@ -55,12 +56,13 @@ export async function POST(request: NextRequest) {
   }
 }
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
+    if (!await getAuthenticatedAdmin(request)) return unauthorizedResponse();
     const messages = await db.contactMessage.findMany({
       orderBy: { createdAt: 'desc' },
     });
-    return NextResponse.json(messages);
+    return NextResponse.json(messages, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (error) {
     console.error('Fetch messages error:', error);
     return NextResponse.json(

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { sendEmail, buildWelcomeEmailHtml } from '@/lib/email';
+import { getAuthenticatedAdmin, unauthorizedResponse } from '@/lib/admin-auth';
 
 export async function POST(request: NextRequest) {
   try {
@@ -62,12 +63,13 @@ export async function POST(request: NextRequest) {
   }
 }
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
+    if (!await getAuthenticatedAdmin(request)) return unauthorizedResponse();
     const subscribers = await db.subscriber.findMany({
       orderBy: { createdAt: 'desc' },
     });
-    return NextResponse.json(subscribers);
+    return NextResponse.json(subscribers, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (error) {
     console.error('Fetch subscribers error:', error);
     return NextResponse.json(

@@ -4,8 +4,9 @@ import { safeJsonParse } from '@/lib/json-utils';
 import { getAuthenticatedAdmin, unauthorizedResponse } from '@/lib/admin-auth';
 import { revalidateSection } from '@/lib/cache-utils';
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
+    if (!await getAuthenticatedAdmin(request)) return unauthorizedResponse();
     const configs = await db.siteConfig.findMany();
 
     const configMap: Record<string, unknown> = {};
@@ -14,7 +15,7 @@ export async function GET() {
       configMap[config.key] = safeJsonParse(config.value, config.value);
     }
 
-    return NextResponse.json(configMap);
+    return NextResponse.json(configMap, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (error) {
     console.error('Failed to fetch site config:', error);
     return NextResponse.json({ error: 'Failed to fetch site config' }, { status: 500 });
