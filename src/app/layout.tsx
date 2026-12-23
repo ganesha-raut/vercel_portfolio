@@ -6,6 +6,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { getPortfolioData } from "@/lib/portfolio-fetcher";
 import LayoutWrapper from "@/components/portfolio/LayoutWrapper";
+import WebsiteAnalytics from "@/components/portfolio/WebsiteAnalytics";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -237,6 +238,7 @@ export default async function RootLayout({
           </LayoutWrapper>
           <Toaster />
         </ThemeProvider>
+        <WebsiteAnalytics />
         <Script
           src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2083887593712915"
           strategy="afterInteractive"

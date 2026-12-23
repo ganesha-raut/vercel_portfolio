@@ -36,6 +36,7 @@ import ServicesList from '@/components/portfolio/admin-services/ServicesList';
 import ServiceWizard from '@/components/portfolio/admin-services/ServiceWizard';
 import CmsPanel from '@/components/portfolio/admin-cms/CmsPanel';
 import SeoPanel from '@/components/portfolio/SeoPanel';
+import AdminAnalytics from '@/components/portfolio/AdminAnalytics';
 
 // ==================== TYPES ====================
 
@@ -173,18 +174,6 @@ export default function AdminDashboard() {
     loginLoading: false,
   });
 
-  const [liveVisitors, setLiveVisitors] = useState(6);
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setLiveVisitors(prev => {
-        const delta = Math.random() > 0.5 ? 1 : -1;
-        const next = prev + delta;
-        return next >= 3 && next <= 12 ? next : prev;
-      });
-    }, 5000);
-    return () => clearInterval(interval);
-  }, []);
   
   const stateRef = useRef(state);
   useEffect(() => {
@@ -871,70 +860,7 @@ export default function AdminDashboard() {
 
           {/* Right Panel: Analytics & Recent Messages */}
           <div className="lg:col-span-5 space-y-6">
-            {/* Live Visitor Traffic & Site Analytics Card */}
-            <Card className="glass-card border-border p-6 space-y-6 relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-cyan-500/10 rounded-full blur-3xl" />
-              
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-lg font-bold flex items-center gap-2">
-                  <Users className="w-5 h-5 text-cyan-400" />
-                  <span>Live Traffic Analytics</span>
-                </CardTitle>
-                <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-semibold">
-                  <span className="relative flex h-2 w-2">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-                  </span>
-                  <span>{liveVisitors} Online</span>
-                </div>
-              </div>
-
-              {/* Day, Week, Month Visits */}
-              <div className="grid grid-cols-3 gap-2.5">
-                {[
-                  { label: 'Today', value: 164 + (liveVisitors % 3), change: '+12%', color: 'text-cyan-400' },
-                  { label: 'This Week', value: 1145 + (liveVisitors % 5), change: '+8%', color: 'text-violet-400' },
-                  { label: 'This Month', value: 4892 + (liveVisitors % 7), change: '+15%', color: 'text-emerald-400' },
-                ].map(visit => (
-                  <div key={visit.label} className="bg-white/[0.02] border border-white/5 rounded-xl p-3 text-center space-y-1 hover:bg-white/[0.04] transition-all duration-300">
-                    <div className="text-[10px] uppercase font-bold text-muted-foreground">{visit.label}</div>
-                    <div className={cn("text-base font-extrabold", visit.color)}>{visit.value}</div>
-                    <div className="text-[9px] font-bold text-emerald-400">{visit.change} ▲</div>
-                  </div>
-                ))}
-              </div>
-
-              {/* Traffic Sources Splits */}
-              <div className="space-y-3 pt-2 border-t border-white/5">
-                <div className="space-y-1">
-                  <div className="flex justify-between text-xs text-muted-foreground font-semibold">
-                    <span>Direct Traffic</span>
-                    <span>42%</span>
-                  </div>
-                  <div className="w-full bg-white/10 h-1 rounded-full overflow-hidden">
-                    <div className="h-full bg-cyan-500" style={{ width: '42%' }} />
-                  </div>
-                </div>
-                <div className="space-y-1">
-                  <div className="flex justify-between text-xs text-muted-foreground font-semibold">
-                    <span>Social Referral</span>
-                    <span>35%</span>
-                  </div>
-                  <div className="w-full bg-white/10 h-1 rounded-full overflow-hidden">
-                    <div className="h-full bg-violet-500" style={{ width: '35%' }} />
-                  </div>
-                </div>
-                <div className="space-y-1">
-                  <div className="flex justify-between text-xs text-muted-foreground font-semibold">
-                    <span>Organic Search</span>
-                    <span>23%</span>
-                  </div>
-                  <div className="w-full bg-white/10 h-1 rounded-full overflow-hidden">
-                    <div className="h-full bg-emerald-500" style={{ width: '23%' }} />
-                  </div>
-                </div>
-              </div>
-            </Card>
+            <AdminAnalytics apiFetch={apiFetch} />
 
             {state.contactMessages.length > 0 && (
               <Card className="glass-card border-border p-6 space-y-4">
